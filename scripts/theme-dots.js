@@ -63,22 +63,9 @@ export function mountThemeDots(container, { onSelect } = {}) {
     btn.title = LABELS[name] || name;
     btn.style.background = themes?.[name]?.btn || FALLBACK_COLORS[name] || '#888';
 
-    let previewPrev = null;
-
-    btn.addEventListener('mouseenter', () => {
-      previewPrev = currentTheme();
-      applyInstant(name);
-    });
-    btn.addEventListener('mouseleave', () => {
-      if (previewPrev !== null) {
-        applyInstant(previewPrev);
-        previewPrev = null;
-      }
-    });
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      previewPrev = null;
       persistTheme(name);
       markActive();
       onSelect?.(name);
