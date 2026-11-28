@@ -440,6 +440,7 @@ footer {
   & #sections-ultcaps-historial {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 374px;
+    grid-template-rows: max-content minmax(0, 1fr);
     gap: 2rem;
     align-items: start;
   }
@@ -453,6 +454,10 @@ footer {
     grid-column: 1;
     grid-row: 2;
     min-width: 0;
+
+    &.expandir-todo {
+      grid-column: 1 / -1;
+    }
   }
 
   & #section-historial {

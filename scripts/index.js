@@ -2118,6 +2118,20 @@ document.getElementById('Colapsar-aside')?.addEventListener('click', () => {
 window.addEventListener('resize', actualizarLayout);
 actualizarLayout(); // Se ejecuta al iniciar para aplicar el estado guardado en localStorage
 
+const ultcaps = document.getElementById('section-ultcaps');
+const historial = document.getElementById('section-historial');
+const populares = document.getElementById('section-populares-preview');
+
+if (ultcaps && historial && populares) {
+  const ajustarPopulares = new ResizeObserver(() => {
+    const cabeEnTodoElAncho = historial.offsetHeight <= ultcaps.offsetHeight;
+    populares.classList.toggle('expandir-todo', cabeEnTodoElAncho);
+  });
+
+  ajustarPopulares.observe(ultcaps);
+  ajustarPopulares.observe(historial);
+}
+
 // =========================================
 // 3. TOOLTIP ULTRA-OPTIMIZADO V2 (EXTENDIDO)
 // =========================================
