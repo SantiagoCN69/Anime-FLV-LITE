@@ -1760,6 +1760,7 @@ h4 {
 
 /* Dentro del menú modal: fila propia al final, sin heredar estilos de botón */
 .logout-modal .theme-dots {
+  margin-inline: auto;
   justify-content: center;
   padding: 13px 0 7px;
   margin-top: 4px;
