@@ -581,7 +581,7 @@ body:has(header.search-active) .logout-modal {
 }
 
 .sidebar span {
-  font-weight: 500; 
+  /* font-weight: 500;  */
   font-family: 'Oxanium', sans-serif;
 }
 
