@@ -497,6 +497,7 @@ footer {
         filter: unset;
         transform: unset;
         will-change: unset;
+        transition: transform 0s !important;
 
         &::after {
           display: none;
@@ -510,6 +511,8 @@ footer {
         height: 22px !important;
         transform: none;
         background: #ffffff33;
+        z-index: 1;
+        transition: opacity .15s ease, background-color .2s ease;
       }
 
       & .estado {
@@ -522,6 +525,8 @@ footer {
         text-wrap: nowrap;
         color: var(--t1);
         padding-block: 10px;
+        z-index: 1;
+        transition: opacity .15s ease, transform .15s ease, background-color .2s ease;
 
         &:has(img[src="../icons/circle-solid-blue.svg"]) {
           background-color: color-mix(in srgb, #63e6be 10%, transparent);
@@ -542,6 +547,8 @@ footer {
         color: var(--t1);
         background-color: color-mix(in srgb, var(--t2) 10%, transparent);
         width: 64px;
+        z-index: 1;
+        transition: opacity .15s ease, transform .15s ease, background-color .2s ease;
       }
 
       & .rating {
