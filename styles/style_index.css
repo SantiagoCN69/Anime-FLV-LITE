@@ -1059,6 +1059,7 @@ nav.filtros {
 .hero-slide__bg {
   position: absolute;
   inset: 0;
+  background-color: var(--b);
   background-size: cover;
   background-position: center center;
   z-index: 0;

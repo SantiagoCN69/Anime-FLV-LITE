@@ -877,8 +877,8 @@ function generarSlideHTML(a, i, usarBannerDinamico = false) {
     : (a.banner || '');
 
   return `
-    <article class="hero-slide ${i === 0 ? 'active' : ''}" data-id="${a.id}" style="--bg-image: url('${bannerUrl}')">
-      <div class="hero-background"><div class="hero-slide__bg" style="background-image: url('${bannerUrl}')"></div></div>
+    <article class="hero-slide ${i === 0 ? 'active' : ''}" data-id="${a.id}" data-banner="${bannerUrl}">
+      <div class="hero-background"><div class="hero-slide__bg"></div></div>
       <div class="hero-slide__content">
         ${statusBadge ? `<div class="hero-slide__badges">${statusBadge}</div>` : ''}
         <h2 class="hero-slide__title">${a.title || 'Sin título'}</h2>
@@ -961,6 +961,18 @@ async function generarSlidesPersonalizados() {
   }
 }
 
+// Las imágenes banner se aplican bajo demanda: los textos del slide se
+// muestran de inmediato y cada fondo solo se descarga cuando el slide
+// está a punto de activarse (evita saturar la conexión con todos los
+// banners a la vez).
+function aplicarFondoSlide(slide) {
+  const url = slide?.dataset.banner;
+  const fondo = slide?.querySelector('.hero-slide__bg');
+  if (!url || !fondo || fondo.dataset.cargado) return;
+  fondo.dataset.cargado = '1';
+  fondo.style.backgroundImage = `url('${url}')`;
+}
+
 async function cargarHeroSlider() {
   const container = document.getElementById('hero-slider');
   if (!container) return;
@@ -992,6 +1004,20 @@ async function cargarHeroSlider() {
     `;
 
     const sliderControls = initHeroSliderControls(container, animes.length);
+
+    // El slide activo muestra sus textos al instante; solo se descarga su
+    // imagen y se precarga la del siguiente en segundo plano.
+    const slidesIniciales = Array.from(container.querySelectorAll('.hero-slide'));
+    const indiceActivo = slidesIniciales.findIndex(s => s.classList.contains('active'));
+    aplicarFondoSlide(slidesIniciales[indiceActivo === -1 ? 0 : indiceActivo]);
+    const precargarSiguiente = () => {
+      aplicarFondoSlide(slidesIniciales[(indiceActivo + 1) % slidesIniciales.length]);
+    };
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(precargarSiguiente);
+    } else {
+      setTimeout(precargarSiguiente, 300);
+    }
 
     // 3. Cargar slides personalizados en segundo plano
     generarSlidesPersonalizados().then(slidesPersonalizados => {
@@ -1064,6 +1090,11 @@ function initHeroSliderControls(container, len) {
     curr = next;
     clearLeavingState(slides[curr]);
     slides[curr].classList.add('active');
+
+    // Descargar el fondo del slide entrante y adelantar el del siguiente
+    // para que el autoplay no muestre fondos vacíos.
+    aplicarFondoSlide(slides[next]);
+    aplicarFondoSlide(slides[(next + 1) % slides.length]);
   };
 
   const play = () => autoId = autoId || setInterval(() => goTo(curr + 1), 5500);
