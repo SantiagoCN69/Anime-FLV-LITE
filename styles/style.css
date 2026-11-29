@@ -626,7 +626,7 @@ body:has(header.search-active) .logout-modal {
   align-self: center;
 }
 /* El icono de Lista (bookmark) se ve deformado a 20px: 2px menos que el resto */
-#btn-lista svg {
+/* #btn-lista svg {
   min-width: 18px;
   width: 18px;
   max-width: 18px;
@@ -2197,7 +2197,7 @@ h4 {
   max-width: 25px;
   height: 25px;
 }
-.sidebar-Colapsard #btn-lista svg {
+/* .sidebar-Colapsard #btn-lista svg {
   min-width: 23px;
   width: 23px;
   max-width: 23px;
