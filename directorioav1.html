@@ -165,7 +165,19 @@
             <!-- Aquí se insertarán los resultados dinámicamente -->
             <span id="init-loading-av1" class="span-carga">Iniciando servidores... <span id="contador-av1"></span></span>
         </div>
-        <div id="pagination-directorio-av1" class="pagination">
+        <div class="pagination-wrapper">
+            <button type="button" class="scroll-btn paginacion-scroll-prev" aria-label="Anterior">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M15 18l-6-6 6-6"/>
+                </svg>
+            </button>
+            <div id="pagination-directorio-av1" class="pagination">
+            </div>
+            <button type="button" class="scroll-btn paginacion-scroll-next" aria-label="Siguiente">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 18l6-6-6-6"/>
+                </svg>
+            </button>
         </div>
   </main>
 </body>

@@ -938,6 +938,33 @@ nav.filtros {
   scroll-snap-type: x mandatory;
   padding-block: 10px;
   margin-top: calc(2rem - 10px);
+  scrollbar-width: none;
+}
+
+.pagination::-webkit-scrollbar {
+  display: none;
+}
+
+.pagination-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: calc(2rem - 10px);
+}
+
+.pagination-wrapper .pagination {
+  margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.pagination-wrapper .scroll-btn {
+  background-color: var(--p);
+  filter: brightness(1.1);
+  border-radius: 5px;
+  position: static;
+  flex: 0 0 auto;
 }
 
 .page-button {

@@ -1,4 +1,4 @@
-import { observerAnimeCards, aplicarViewTransition, crearAnimeCard, attachWheelScrollHorizontal } from './utils.js';
+import { observerAnimeCards, aplicarViewTransition, crearAnimeCard, attachWheelScrollHorizontal, scrollFilaUnaTarjeta } from './utils.js';
 import { mostrarSeccionDesdesearch } from './index.js';
 
 // --- CONSTANTES GLOBALES ---
@@ -380,6 +380,13 @@ function bindFilterEvents() {
     // Scroll Horizontal
     ['#filtro-letras-av1', '#pagination-directorio-av1'].forEach(selector => {
         attachWheelScrollHorizontal(document.querySelector(selector));
+    });
+
+    // Flechas de la paginación: mismo patrón que los botones de "Continuar Viendo"
+    const paginacionWrapper = DOM.paginacion?.closest('.pagination-wrapper');
+    ['prev', 'next'].forEach(dir => {
+        const btn = paginacionWrapper?.querySelector(`.paginacion-scroll-${dir}`);
+        if (btn && DOM.paginacion) btn.onclick = () => scrollFilaUnaTarjeta(DOM.paginacion, dir);
     });
 }
 

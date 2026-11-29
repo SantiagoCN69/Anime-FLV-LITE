@@ -1,4 +1,4 @@
-import { observerAnimeCards, crearAnimeCard, attachWheelScrollHorizontal } from "./utils.js";
+import { observerAnimeCards, crearAnimeCard, attachWheelScrollHorizontal, scrollFilaUnaTarjeta } from "./utils.js";
 import { fetchMALRanking, MAL_RANKING_TYPES } from "./mal-api.js";
 
 let currentPage = 1;
@@ -173,3 +173,10 @@ document.addEventListener('visibilitychange', () => {
 
 const scrollContainer = document.querySelector('#pagination-populares');
 attachWheelScrollHorizontal(scrollContainer);
+
+// Flechas de la paginación: mismo patrón que los botones de "Continuar Viendo"
+const paginacionWrapper = scrollContainer?.closest('.pagination-wrapper');
+['prev', 'next'].forEach(dir => {
+  const btn = paginacionWrapper?.querySelector(`.paginacion-scroll-${dir}`);
+  if (btn && scrollContainer) btn.onclick = () => scrollFilaUnaTarjeta(scrollContainer, dir);
+});

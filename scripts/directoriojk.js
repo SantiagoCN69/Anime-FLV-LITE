@@ -1,5 +1,5 @@
 import { mostrarSeccionDesdesearch } from './index.js';
-import { observerAnimeCards, aplicarViewTransition, crearAnimeCard } from './utils.js';
+import { observerAnimeCards, aplicarViewTransition, crearAnimeCard, scrollFilaUnaTarjeta, attachWheelScrollHorizontal } from './utils.js';
 
 let paginaActual = 1;
 let totalPaginas = 1;
@@ -370,3 +370,12 @@ initFiltros();
 document.querySelector('#btnfiltrosjk').addEventListener('click', function() {
     document.querySelector('#filtrosjk').classList.toggle('mobile-active');
 });
+
+// Flechas de la paginación: mismo patrón que los botones de "Continuar Viendo"
+const paginacionEl = $('pagination-directorio');
+const paginacionWrapper = paginacionEl?.closest('.pagination-wrapper');
+['prev', 'next'].forEach(dir => {
+  const btn = paginacionWrapper?.querySelector(`.paginacion-scroll-${dir}`);
+  if (btn && paginacionEl) btn.onclick = () => scrollFilaUnaTarjeta(paginacionEl, dir);
+});
+attachWheelScrollHorizontal(paginacionEl);
