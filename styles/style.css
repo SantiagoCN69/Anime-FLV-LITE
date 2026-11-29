@@ -2206,6 +2206,7 @@ h4 {
   max-width: 23px;
   height: 23px;
 }
+*/
 .sidebar-Colapsard .sidebar li:not(:has(> a)), .sidebar-Colapsard .sidebar a:not(.btn-siguiente-episodio) {
   padding-inline: 22.5px;
 }
@@ -2219,7 +2220,7 @@ h4 {
   transform: unset;
 }
 
-*/
+
 .sidebar-Colapsard #Colapsar-aside {
   padding-inline:15.5px ;
   margin-inline: .5rem;
