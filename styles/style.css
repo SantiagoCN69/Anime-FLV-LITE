@@ -1960,8 +1960,11 @@ h4 {
   width: 250px;
   height: fit-content;
   flex-shrink: 0;
+  
+  .container-img {
+    transform: translate(0);
+  }
 }
-
 #anime-grid-ia-busqueda .anime-card div > img:first-of-type,
 #anime-grid-sugerencias .anime-card div > img:first-of-type {
   height: 130px !important;
