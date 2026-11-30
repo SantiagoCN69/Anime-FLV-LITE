@@ -631,7 +631,7 @@ body:has(header.search-active) .logout-modal {
   width: 18px;
   max-width: 18px;
   height: 18px;
-}
+} */
 /* Sidebar oculto por defecto en móvil */
 .sidebar {
   transition: transform 0.3s ease, filter 0.5s ease, backdrop-filter 0.3s ease, background-color .3s ease, border-bottom .3s ease, height 0.3s ease, padding-bottom 0.3s ease, width 0.3s ease, opacity 0.3s ease, border-color 0.3s ease;
