@@ -148,7 +148,7 @@ body.pagina-anime .title {
   content: "";
   position: absolute;
   inset: 0;
-  transform: scale(1.4);
+  transform: scale(1.5);
   background: radial-gradient(
     ellipse at center,
     color-mix(in srgb, var(--btn) 55%, transparent) 0%,
@@ -600,12 +600,20 @@ svg.cta__play {
   border-radius: 5px;
   position: relative;
   overflow: hidden;
-  background-color: transparent;
+  cursor: default;
   color: transparent;
+  background: linear-gradient(
+    50deg,
+    color-mix(in srgb, var(--t1) 8%, transparent) 30%,
+    color-mix(in srgb, var(--t1) 20%, transparent) 50%,
+    color-mix(in srgb, var(--t1) 8%, transparent) 70%
+  );
+  background-size: 200% 100%;
+  animation: anime-shimmer 1.5s linear infinite;
 }
 #ratingcargando, #scorecargando {
   width: 30px;
-} 
+}
 #titulocargando {
   height: 1lh!important;
 }
@@ -620,9 +628,6 @@ svg.cta__play {
 #anocargando, #scorecargando {
   width: 52px;
 }
-#statuscargando::before {
-  width: 98px;
-}
 #descripcion-cargando {
   width: 100%;
   height: 60px;
@@ -632,23 +637,6 @@ svg.cta__play {
   width: unset;
   height: calc(1lh + 10px);
 }
-/* Shimmer diagonal */
-#titulocargando::before, #ratingcargando::before, #scorecargando::before, .genre-link-cargando::before, #covercarga::before, #statuscargando::before, #anocargando::before, #categoriacargando::before, #descripcion-cargando::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -150%;
-  width: 150%;
-  z-index: 1;
-  height: 100%;
-  background: linear-gradient(
-    45deg,
-    transparent 30%,
-    rgba(var(--bgt), .2) 50%,
-    transparent 70%
-  );
-  animation: shimmer 1.5s infinite;
-}
 #covercarga {
   border-radius: 12px;
   pointer-events: none;
@@ -657,17 +645,11 @@ svg.cta__play {
   height: unset;
   aspect-ratio: 5/7;
 }
-#covercarga::before {
- width: 300%;  
- animation: shimmer 1.7s infinite; 
-}
-#covercarga.cargado::before {
-  animation-duration: 10s; 
- }
+
 /* Keyframes */
-@keyframes shimmer {
-  from { transform: translateX(0); }
-  to { transform: translateX(150%); }
+@keyframes anime-shimmer {
+  from { background-position: 100% 0%; }
+  to { background-position: 0% 100%; }
 }
 
 
