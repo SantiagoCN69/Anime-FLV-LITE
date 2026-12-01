@@ -1144,6 +1144,11 @@ svg.cta__play {
   .ep-visto .icon-eye {
   background: color-mix(in srgb, var(--btn) 30%, transparent) !important;
 }
+@media (hover: hover) and (pointer: fine) {
+  .icon-eye:hover {
+    background-color: var(--br);
+  }
+}
 }
 /* =========================================
    ESTILOS DE PAGINACIÓN DE EPISODIOS
@@ -1285,11 +1290,7 @@ svg.cta__play {
   backdrop-filter: blur(10px);
   transition: filter 0.2s, background-color 0.2s;
 }
-@media (hover: hover) and (pointer: fine) {
-  .icon-eye:hover {
-    background-color: var(--br);
-  }
-}
+
 .ep-visto .episode-thumb {
   opacity: 1;
 }
