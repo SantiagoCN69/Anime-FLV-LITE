@@ -78,13 +78,14 @@ z-index: -1;
   display: none;
 }
 
-.anime-card.Recomendaciones-card.active {
-  transform: translateY(-5px);
-  border: 1px solid var(--btn);
+.grid-animes.Recomendaciones .anime-card {
+  width: 180px;
+  min-width: 180px;
+  border: 1px solid transparent;
 }
 
 .grid-animes.Recomendaciones .container-img{
-  aspect-ratio: 1/2;
+  height: 240px;
   width: 180px;
 }
 

@@ -1390,7 +1390,7 @@ a.btn-buscar-ia:hover {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   line-clamp: 2;
-  height: 2lh;
+  height: 34px;
 }
 
 .anime-card a {
@@ -2471,8 +2471,8 @@ textarea {
   animation: carga-card 1.5s linear infinite;
 }
 .anime-card.carga.Recomendaciones-card,.anime-card.carga.generando {
-  border: 1px solid var(--br);
-  background: none;
+  border: 1px solid var(--br) !important;
+  background: none !important;
 }
 .anime-card.carga .container-img {
   width: 180px;
