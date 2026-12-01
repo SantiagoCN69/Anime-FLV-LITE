@@ -52,7 +52,7 @@ body.pagina-ver .title {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 1.5rem;
+  gap: 2rem 1.5rem;
   padding-top: calc(80px + 2rem);
   padding-bottom: 1.5rem;
   padding-inline: 2rem;
