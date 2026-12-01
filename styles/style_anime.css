@@ -1,6 +1,5 @@
 @import url('fonts.css');
 
-.no-user .sidebar ul > li:nth-of-type(3),
 .no-user #continuar-viendo-sidebar {
   display: none;
 }
@@ -17,8 +16,8 @@ body {
 }
 
 /* 1. Geometría idéntica para que la imagen y la sombra calcquen perfectamente */
-body::before,
-body::after {
+body.pagina-anime::before,
+body.pagina-anime::after {
   content: '';
   position: absolute;
   top: 80px;
@@ -31,7 +30,7 @@ body::after {
 }
 
 /* 2. Imagen de fondo y animación (Capa inferior: z-index -2) */
-body::before {
+body.pagina-anime::before {
   background-image: var(--background-image);
   background-size: cover;
   background-position: center;
@@ -42,7 +41,7 @@ body::before {
   filter: blur(0px) brightness(0.7) saturate(1.2);
 }
 
-body.fondo-animado::before {
+body.pagina-anime.fondo-animado::before {
   animation: zoom .6s ease-out forwards;
 }
 
@@ -58,7 +57,7 @@ body.fondo-animado::before {
 }
 
 /* 3. Sombra y degradados dobles (Capa intermedia: z-index -1) */
-body::after {
+body.pagina-anime::after {
   transform: scale(1.05);
   background:
     /* Capa 1: Gradiente horizontal */
@@ -74,34 +73,37 @@ body::after {
       var(--b) 96%
     );
 
-  z-index: -1;
+  z-index: -2;
   backdrop-filter: blur(0px);
   transition: backdrop-filter 0.3s ease;
 }
 
-body.busqueda-activa::after {
+body.pagina-anime.busqueda-activa::after {
   backdrop-filter: blur(30px);
 }
 @media (max-width: 700px) {
-body:not(.animaciones-off) header {
+body.pagina-anime:not(.animaciones-off) header {
   background: transparent;
   border-color: transparent;
 }
 }
-.sidebar.active ~ header {
+body.pagina-anime .sidebar.active ~ header {
   background: var(--b);
   border-color: var(--br);
 }
 
-.title {
+body.pagina-anime .title {
   text-shadow: 0 0 5px rgba(255, 255, 255, 0.1);
 }
 
 .anime-details {
+  width: 100vw;
   padding-top: calc(80px + 6rem);
   padding-inline: 2rem;
   display: grid;
-  grid-template-columns: minmax(200px, 20%) minmax(0, calc(80% - 25px));
+  grid-template-columns:
+    minmax(200px, 20%)
+    minmax(0, 1fr);
   /* grid-template-rows: auto auto auto; */
   grid-template-areas: 
     "container1 container2"
@@ -682,7 +684,7 @@ svg.cta__play {
   scrollbar-width: none;  /* Firefox */
 }
   
-.genero a {
+.genero a, .genero .genre-link-cargando {
   height: 25.5px;
   padding: 4px 12px;
   border-radius: 999px;
@@ -1387,7 +1389,7 @@ margin-bottom: 0;
 }
 #sugerencias {
 gap: 1rem;
-display: none;
+display: flex;
 grid-area: container5;
 flex-direction: column;
 position: relative;
@@ -1488,6 +1490,9 @@ margin-bottom: 2.5rem;
 
 
  @media screen and (max-width:700px){
+  body.pagina-anime::before {
+    content: unset;
+  }
   #btn-login {
   box-shadow: 0 0 0 transparent;
 }
@@ -1906,18 +1911,18 @@ z-index: 0;
 
 @media screen and (min-width: 701px) {
   #busquedas, .sin-resultados {
-    margin-top: calc(80px + 22px + 2rem + 1rem + 33px + 1.5rem);
+    margin-top: calc(80px + 22px + 3rem);
   }
   
 .titulo-busquedas {
-    top: calc(80px + 22px + 2rem + 1rem);
+    top: calc(80px + 22px);
     left: 2rem;
 }
 }
 .sin-resultados {
   margin: unset !important;
   margin-inline: 1rem !important;
-  margin-top: calc(80px + 2rem) !important;
+  margin-top: calc(80px + 1rem) !important;
 }
 .recomendaciones-ia-busqueda {
   margin: 1rem;
