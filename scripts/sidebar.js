@@ -6,7 +6,7 @@ const SIDEBAR_CONFIG = {
   MIN_WIDTH: 600,
   SWIPE_THRESHOLD: 50,
   VERTICAL_THRESHOLD: 50,
-  HOVER_DELAY: 200
+  HOVER_DELAY: 300
 };
 
 // ============================================================================
@@ -34,6 +34,8 @@ function inicializarSidebar(sidebarSelector = '.sidebar', toggleId = 'menu-toggl
   let touchEndY = 0;
   let touchStartedOnRestrictedArea = false;
   let hoverTimer = null;
+  const titleEl = document.querySelector('.title');
+  let cerrarHoverTitle = null;
 
   const clearHoverTimer = () => {
     if (hoverTimer) {
@@ -100,6 +102,27 @@ function inicializarSidebar(sidebarSelector = '.sidebar', toggleId = 'menu-toggl
     sidebar.classList.remove('active');
     menuToggle.classList.remove('active');
   });
+
+  // Hover sobre el título/logo del header: abre la sidebar al instante. Al
+  // salir se espera un momento por si el mouse está cruzando hacia la
+  // sidebar (hay un hueco entre el header y ella); :hover confirma al final.
+  if (titleEl) {
+    titleEl.addEventListener('mouseenter', () => {
+      if (window.innerWidth > SIDEBAR_CONFIG.MIN_WIDTH) {
+        sidebar.classList.add('active');
+        menuToggle.classList.add('active');
+      }
+    });
+    titleEl.addEventListener('mouseleave', () => {
+      clearTimeout(cerrarHoverTitle);
+      cerrarHoverTitle = setTimeout(() => {
+        if (!sidebar.matches(':hover')) {
+          sidebar.classList.remove('active');
+          menuToggle.classList.remove('active');
+        }
+      }, 300);
+    });
+  }
 
   menuToggle.addEventListener('click', () => {
     sidebar.classList.toggle('active');
