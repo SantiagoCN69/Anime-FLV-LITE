@@ -920,9 +920,6 @@ nav.filtros {
   position: relative;
   flex: 1;
 }
-.container-img img {
-  aspect-ratio: 26/37;
-}
 
 .pagination {
   width: fit-content;
