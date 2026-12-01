@@ -1388,15 +1388,13 @@ svg.cta__play {
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 42px;
-  height: 42px;
+  width: 55px;
+  height: 55px;
   aspect-ratio: 1;
   flex-shrink: 0;
-  font-size: 24px;
+  font-size: 30px;
   border-radius: 50%;
   color: #222;
-  background: linear-gradient(135deg, #ffd54a, #ffb300);
-  box-shadow: 0 10px 25px rgba(255, 193, 7, 0.35);
   
   /* Control de animación */
   opacity: 0;
