@@ -1960,8 +1960,7 @@ h4 {
 }
 
 #anime-grid-ia-busqueda .anime-card,
-#anime-grid-sugerencias .container-img,
-#anime-grid-sugerencias-ver .container-img {
+#anime-grid-sugerencias .container-img {
   transform: translate(0);
 }
 
