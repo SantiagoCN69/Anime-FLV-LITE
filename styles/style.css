@@ -2044,7 +2044,7 @@ h4 {
     display: none;
   }
 }
-
+#anime-grid-ia-busqueda .anime-card,
 #sugerencias .anime-card,
 #sugerencias-ver .anime-card {
   width: 180px;
