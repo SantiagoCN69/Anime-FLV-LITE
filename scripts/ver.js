@@ -2816,7 +2816,6 @@ async function mostrarVideo(link, botonSeleccionado) {
 
   // Caso especial para Vidrift
   if (esVidrift) {
-    videoDiv.innerHTML = "<p class='span-carga'>Cargando servidor Vidrift...</p>";
     // Firestore o TMDB también pueden quedar esperando: no bloquees los demás
     // servidores si el ID no llega en un tiempo razonable.
     programarFallbackDeCarga(reproduccionId, 12000, "Tiempo de espera al obtener el ID de Vidrift");
