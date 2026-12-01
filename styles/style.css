@@ -1960,19 +1960,9 @@ h4 {
 }
 
 #anime-grid-ia-busqueda .anime-card,
-#anime-grid-sugerencias .anime-card {
-  min-width: 250px;
-  width: 250px;
-  height: fit-content;
-  flex-shrink: 0;
-  
-  .container-img {
-    transform: translate(0);
-  }
-}
-#anime-grid-ia-busqueda .anime-card div > img:first-of-type,
-#anime-grid-sugerencias .anime-card div > img:first-of-type {
-  height: 130px !important;
+#anime-grid-sugerencias .container-img,
+#anime-grid-sugerencias-ver .container-img {
+  transform: translate(0);
 }
 
 #anime-grid-ia-busqueda,
@@ -2060,6 +2050,7 @@ h4 {
 #sugerencias-ver .anime-card {
   width: 180px;
   min-width: 180px;
+  border: 1px solid transparent;
 }
 
 /* Píldora visual check (Base) */
