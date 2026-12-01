@@ -96,67 +96,7 @@ body:not(.animaciones-off) header {
 .title {
   text-shadow: 0 0 5px rgba(255, 255, 255, 0.1);
 }
-#links {
-  font-weight: bold;
-  height: 22px;
-  display: flex;
-  gap: 12px;
-  position: absolute;
-  top: calc(80px + 2rem);
-  left: 1rem;
-  width: calc(100vw - 2rem);
-  overflow: hidden;
-  color: var(--t1);
-  text-transform: capitalize;
-  * {
-    opacity: .7;
-  }
-}
-@media (min-width: 1100px) {
-  #links {
-    left: 2rem;
-    width: calc(100vw - 4rem);
-  }
-}
-.btn-volver {
-  min-width: fit-content;
-  width: fit-content;
-  transition: transform .3s, color .3s, opacity .3s;
-}
-#btn-volver-anime {
-  opacity: .8;
-  color: unset;
-  height: 21px;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
-}
-@media (min-width: 1100px) {
-  .btn-volver {
-    left: 2rem;
-  }
-}
-.btn-volver:hover {
-  color: var(--btn);
-  opacity: 1;
-}
-#btn-volver-inicio::before {
-  transition: background-color .3s;
-  content: "";
-  width: 16px;
-  height: 16px;
-  display: inline-block;
-  margin-inline-end: 5px;
-  margin-bottom: -1.5px;
-  background-color: var(--t1);
-  -webkit-mask: url('/icons/house-solid.svg') no-repeat center;
-  -webkit-mask-size: contain;
-  mask: url('/icons/house-solid.svg') no-repeat center;
-  mask-size: contain;
-}
-#btn-volver-inicio:hover::before {
-  background-color: var(--btn);
-}
+
 .anime-details {
   padding-top: calc(80px + 6rem);
   padding-inline: 2rem;
@@ -1573,9 +1513,6 @@ margin-bottom: 2.5rem;
     "container2"
     "container3"
     "container5";
-}
-#links {
-  display: none;
 }
 .anime-container1 {
   height: 100%;
