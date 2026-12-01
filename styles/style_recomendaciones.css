@@ -78,23 +78,11 @@ z-index: -1;
   display: none;
 }
 
-.grid-animes.Recomendaciones .anime-card {
-  flex: 1;
-  min-width: 180px;
-  max-width: 180px;
-  text-align: center !important;
-}
 .anime-card.Recomendaciones-card.active {
   transform: translateY(-5px);
   border: 1px solid var(--btn);
 }
-.carga {
-  border: 1px solid var(--br);
-  border-radius: 10px;
-}
-.carga strong {
-  text-align: center;
-}
+
 .grid-animes.Recomendaciones .container-img{
   aspect-ratio: 1/2;
   width: 180px;
@@ -239,31 +227,6 @@ z-index: -1;
     filter: brightness(1.1) invert(1);
   }
 }
-.carga .container-img::after {
-  content: unset;
-}
-
-/* 3. Spinner de carga (Círculo giratorio) */
-.carga.generando .container-img::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 30px; /* Ligeramente más grande (antes 30px) */
-  height: 30px;
-  background: none;
-  /* Anillo base casi transparente */
-  border-radius: 50%;
-  /* Animación más rápida y constante */
-  animation: spin 2s linear infinite;
-  border: 3px solid var(--btn, rgba(255, 255, 255, 0.15));
-  border-top-color: var(--btn);
-  display: inline-block;
-  -webkit-mask-image: linear-gradient(to bottom, #000 15%, transparent 80%);
-  mask-image: linear-gradient(to bottom, #000 15%, transparent 80%);
-  animation: carga-animacion 1.5s infinite linear;
-}
-
 /* (Opcional) Si decides usar el pulso, esta es una versión más suave */
 @keyframes pulso-carga-card {
   0%, 100% { opacity: 0.7; }

@@ -1,21 +1,10 @@
 @import url('fonts.css');
 
-.no-user .sidebar ul > li:nth-of-type(2),
 .no-user #continuar-viendo-sidebar {
   display: none;
 }
 
-body {
-  overflow-x: hidden !important;
-  overflow-y: auto;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-color: var(--b);
-  background-attachment: fixed;
-}
-
-body::before {
+body.pagina-ver::before {
   content: '';
   position: fixed;
   top: 0;
@@ -31,7 +20,7 @@ body::before {
   filter: blur(30px) brightness(0.12);
 }
 
-body.fondo-animado::before {
+body.pagina-ver.fondo-animado::before {
   animation: cargafondo 1s ease-out forwards;
 }
 
@@ -46,16 +35,16 @@ body.fondo-animado::before {
   }
 }
 @media (max-width: 600px) {
-body:not(.animaciones-off) header {
+body.pagina-ver:not(.animaciones-off) header {
   background: transparent;
   border-color: transparent;
 }
-.sidebar.active ~ header {
+body.pagina-ver .sidebar.active ~ header {
   background: var(--b);
   border-color: var(--br);
 }
 }
-.title {
+body.pagina-ver .title {
   text-shadow: 0 0 5px rgba(255, 255, 255, 0.1);
 }
 
@@ -459,11 +448,11 @@ main > section:nth-child(2) {
 @keyframes brillo-reproductor {
   0% {
     opacity: .38;
-    transform: translate3d(-7%, 0, 0) scale(1);
+    transform: translate3d(7%, -7%, 0) scale(1);
   }
   100% {
     opacity: .58;
-    transform: translate3d(7%, 0, 0) scale(1.05);
+    transform: translate3d(-7%, 7%, 0) scale(1.05);
   }
 }
 #reproductor-container-carga {
@@ -472,25 +461,25 @@ inset: 0;
 border-radius: 14px;
 overflow: hidden;
 }
-#reproductor-container-carga::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -150%;
-  width: 150%;
-  z-index: 1;
-  height: 100%;
+#reproductor-container-carga {
+  cursor: default;
   background: linear-gradient(
-    45deg,
-    transparent 30%,
-    rgba(var(--bgt), .1) 50%,
-    transparent 70%
+    50deg,
+    color-mix(in srgb, var(--t1) 1%, transparent) 30%,
+    color-mix(in srgb, var(--t1) 7%, transparent) 50%,
+    color-mix(in srgb, var(--t1) 1%, transparent) 70%
   );
-  animation: shimmer 2.5s infinite;
+  background-size: 200% 100%;
+  animation: noticia-shimmer 1.5s linear infinite;
 }
-@keyframes shimmer {
-  from { opacity: .5; transform: translateX(0); }
-  to { opacity: 1; transform: translateX(150%); }
+
+#reproductor-container-carga::before {
+  display: none;
+}
+
+@keyframes noticia-shimmer {
+  from { background-position: 100% 0%; }
+  to { background-position: 0% 100%; }
 }
 /* Los servidores son pills individuales (como los switch-btn), ya no una
    barra segmentada: cada botón flota con su propio fondo redondeado. */

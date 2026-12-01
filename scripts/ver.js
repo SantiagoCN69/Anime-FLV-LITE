@@ -1485,7 +1485,6 @@ async function manejarNoticias() {
 
   if (!primerResultado.timeout && primerResultado.noticias) {
     // API rápida: render directo, sin leer ni escribir Firestore
-    initLoadingNoticias.style.display = 'none';
     renderizarNoticias(primerResultado.noticias);
   } else {
     // API lenta o fallida: mostrar caché de Firestore mientras tanto
@@ -1494,13 +1493,10 @@ async function manejarNoticias() {
     // Cuando la API responda, actualizar render y Firestore
     const resultadoFinal = await apiPromise;
     if (resultadoFinal.noticias) {
-      initLoadingNoticias.style.display = 'none';
       renderizarNoticias(resultadoFinal.noticias);
       await guardarEnFirestore(resultadoFinal.noticias);
     }
   }
-
-  initLoadingNoticias.style.display = 'none';
 
   // En pantallas pequeñas la lista es horizontal y la rueda la mueve;
   // en escritorio es vertical y el scroll nativo ya funciona.

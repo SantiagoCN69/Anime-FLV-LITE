@@ -67,6 +67,7 @@ body {
   flex-direction: column;
   min-height: 100dvh;
   overflow-x: hidden;
+  overflow-y: auto;
   position: relative;
 }
 .animaciones-off #destellosfondo {
@@ -2055,16 +2056,10 @@ h4 {
   }
 }
 
-#sugerencias .anime-card {
-  width: 185px;
-  min-width: 185px;
-}
-
-
-#sugerencias .anime-card img.cover {
-  aspect-ratio: 5 / 6;
-  height: auto !important;
-  min-height: fit-content;
+#sugerencias .anime-card,
+#sugerencias-ver .anime-card {
+  width: 180px;
+  min-width: 180px;
 }
 
 /* Píldora visual check (Base) */
@@ -2456,4 +2451,61 @@ textarea {
     width: 100%;
     justify-content: center;
   }
+}
+
+/* ===== Skeleton de tarjetas de carga =====
+   Mismas clases que usa el estado "Generando..." de Recomendaciones
+   (.anime-card.carga.generando): borde + spinner sobre el cover.
+   style_recomendaciones.css no está enlazado, así que el look mínimo
+   vive aquí para que sirva en Sugerencias IA y donde se reutilice. */
+.anime-card.carga {
+  border-radius: 10px;
+  cursor: default;
+  background: linear-gradient(
+    50deg,
+    color-mix(in srgb, var(--t1) 8%, transparent) 30%,
+    color-mix(in srgb, var(--t1) 20%, transparent) 50%,
+    color-mix(in srgb, var(--t1) 8%, transparent) 70%
+  );
+  background-size: 200% 100%;
+  animation: carga-card 1.5s linear infinite;
+}
+.anime-card.carga.Recomendaciones-card,.anime-card.carga.generando {
+  border: 1px solid var(--br);
+  background: none;
+}
+.anime-card.carga .container-img {
+  width: 180px;
+  height: 240px;
+}
+
+.anime-card.carga strong {
+  text-align: center;
+}
+
+.anime-card.carga::after,
+.anime-card.carga .container-img::after {
+  display: none;
+}
+
+.anime-card.carga.generando .container-img::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  height: 30px;
+  background: none;
+  border-radius: 50%;
+  border: 3px solid var(--btn, rgba(255, 255, 255, 0.15));
+  border-top-color: var(--btn);
+  display: inline-block;
+  -webkit-mask-image: linear-gradient(to bottom, #000 15%, transparent 80%);
+  mask-image: linear-gradient(to bottom, #000 15%, transparent 80%);
+  animation: carga-animacion 1.5s infinite linear;
+}
+
+@keyframes carga-card {
+  from { background-position: 100% 0%; }
+  to { background-position: 0% 100%; }
 }
