@@ -1372,7 +1372,7 @@ margin-bottom: 0;
 }
 #sugerencias {
 gap: 1rem;
-display: none;
+display: flex;
 grid-area: container5;
 flex-direction: column;
 position: relative;
