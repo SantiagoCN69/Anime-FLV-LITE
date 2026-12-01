@@ -1279,7 +1279,8 @@ svg.cta__play {
   
   /* Dimensiones y Forma de Píldora */
   min-width: 280px;
-  max-width: 90%;
+  width: 90%;
+  max-width: 90vw;
   padding: 12px 24px;
   border-radius: 100px;
   text-align: left;
