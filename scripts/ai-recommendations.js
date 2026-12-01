@@ -179,6 +179,31 @@ export function attachIaGridWheelScroll(grid) {
   attachWheelScrollHorizontal(grid);
 }
 
+// Caché de sugerencias por anime (slug): la ficha (?anime=) y el
+// reproductor (?ver=) del mismo anime comparten los resultados y no
+// repiten la llamada a la IA ni las resoluciones por nombre.
+const CACHE_SUGERENCIAS = new Map();
+const CACHE_SUGERENCIAS_MAX = 30;
+
+export async function fetchSugerenciasAnime(cacheKey, prompt, max = 7) {
+  let promesa = CACHE_SUGERENCIAS.get(cacheKey);
+  if (!promesa) {
+    // Sin signal del caller: la promesa es compartida y no debe morir si
+    // una de las dos secciones aborta su render mientras la otra espera.
+    promesa = fetchRecommendationsFromPrompt(prompt, undefined, max);
+    CACHE_SUGERENCIAS.set(cacheKey, promesa);
+    promesa.catch(() => {
+      if (CACHE_SUGERENCIAS.get(cacheKey) === promesa) {
+        CACHE_SUGERENCIAS.delete(cacheKey);
+      }
+    });
+    if (CACHE_SUGERENCIAS.size > CACHE_SUGERENCIAS_MAX) {
+      CACHE_SUGERENCIAS.delete(CACHE_SUGERENCIAS.keys().next().value);
+    }
+  }
+  return promesa;
+}
+
 export async function loadIaRecommendationsIntoGrid({
   searchTerm,
   prompt,
@@ -187,16 +212,16 @@ export async function loadIaRecommendationsIntoGrid({
   signal,
   crearAnimeCard,
   observerAnimeCards,
-  max = 5
+  max = 5,
+  cacheKey = null
 }) {
   if (!grid) return;
 
   try {
-    const animes = await fetchRecommendationsFromPrompt(
-      prompt || buildSimilarAnimePrompt(searchTerm),
-      signal,
-      max
-    );
+    const promptFinal = prompt || buildSimilarAnimePrompt(searchTerm);
+    const animes = cacheKey
+      ? await fetchSugerenciasAnime(cacheKey, promptFinal, max)
+      : await fetchRecommendationsFromPrompt(promptFinal, signal, max);
 
     if (isStale?.()) return;
 
@@ -264,4 +289,20 @@ Reglas:
 
 Ejemplo:
 solo-leveling,sword-art-online,tower-of-god,the-daily-life-of-the-immortal-king,overlord`;
+}
+// Skeleton de carga para las filas de sugerencias IA: mismas clases que el
+// estado "Generando..." de Recomendaciones (.anime-card.carga.generando).
+// Se pintan al pedir sugerencias de un anime nuevo y loadIaRecommendationsIntoGrid
+// las reemplaza con las tarjetas reales (o con el mensaje de error).
+export function pintarSkeletonsSugerencias(grid, cantidad = 7) {
+  if (!grid) return;
+  grid.innerHTML = '';
+  const fragment = document.createDocumentFragment();
+  for (let i = 0; i < cantidad; i++) {
+    const card = document.createElement('div');
+    card.className = 'anime-card show carga generando';
+    card.innerHTML = '<div class="container-img"></div><strong></strong>';
+    fragment.appendChild(card);
+  }
+  grid.appendChild(fragment);
 }
