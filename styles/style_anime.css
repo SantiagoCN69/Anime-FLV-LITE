@@ -223,6 +223,7 @@ body.pagina-anime .title {
   }
 
 .btn-estado::after {
+  font-weight: bold;
   content: attr(data-text);
   position: absolute;
   bottom: 100%;
