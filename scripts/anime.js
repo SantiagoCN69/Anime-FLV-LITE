@@ -735,8 +735,8 @@ function obtenerInfoEstadoAnime() {
 
 function mostrarOverlayCapitulosCompletados() {
   // Evita duplicados usando el flag global
-  if (overlayCompletadosActivo) return;
-  if (document.querySelector(".caps-completados-card")) return;
+  if (overlayCompletadosActivo) return false;
+  if (document.querySelector(".caps-completados-card")) return false;
 
   overlayCompletadosActivo = true;
 
@@ -756,10 +756,19 @@ function mostrarOverlayCapitulosCompletados() {
       </div>
   `;
 
+  // La tarjeta y las píldoras son sistemas distintos: sin esto una pildora
+  // (ej. "Episodio X Visto") puede seguir visible y solaparse con la tarjeta.
+  document.querySelector('.pildora')?.remove();
+
   // Va en document.body (no en capContenedor): es position:fixed y así sobrevive
   // a los re-renders de crearBotonesEpisodios que limpian capContenedor.innerHTML
   document.body.appendChild(overlay);
 
+  // Forzar el recálculo de estilos con el estado inicial (opacity 0) antes de
+  // activar .show. Sin este reflow, si appendChild y el rAF caen en el mismo
+  // frame el navegador aplica .show en el primer pintado y la transición no
+  // llega a ejecutarse: la tarjeta aparece de golpe.
+  void overlay.offsetWidth;
   requestAnimationFrame(() => overlay.classList.add("show"));
 
   setTimeout(() => {
@@ -771,6 +780,8 @@ function mostrarOverlayCapitulosCompletados() {
       overlayCompletadosActivo = false;
     }, 500);
   }, 3000);
+
+  return true;
 }
 
 // ==========================================
@@ -1284,20 +1295,20 @@ async function toggleCapituloVisto(animeId, titulo, episodio, esVisto) {
     vistosCargados = true;
 
     // Lógicas de UI post-confirmación
-    const total = document.querySelectorAll(".episode-btn").length;
-    const vistosEnUI = document.querySelectorAll(".episode-btn.ep-visto").length;
-
     actualizarBotonVerAhora(animeActual?.episodios || [], vistosCache);
 
-    // Mostrar overlay SOLO si se marcó el último capítulo como visto
-    // (verificar que el capítulo marcado es el último de los episodios FILTRADOS)
-    if (esVisto && vistosEnUI === total && total > 0) {
-        const ultimoEpisodioFiltrado = episodiosFiltrados[episodiosFiltrados.length - 1];
-        if (ultimoEpisodioFiltrado && parseInt(episodio) === parseInt(ultimoEpisodioFiltrado.number)) {
-            mostrarOverlayCapitulosCompletados();
-        }
+    // Si el capítulo marcado completa el anime, se muestra la tarjeta de
+    // felicitación en lugar de la píldora "Episodio X Visto". Se comprueba
+    // contra la lista real de episodios: los botones del DOM solo incluyen
+    // la página visible, así que contarlos daría falsos positivos.
+    const episodiosAnime = Array.isArray(animeActual?.episodios) ? animeActual.episodios : [];
+    const todosVistos = episodiosAnime.length > 0 &&
+      episodiosAnime.every(ep => vistosCache.includes(String(ep.number)));
+    const overlayMostrado = esVisto && todosVistos && mostrarOverlayCapitulosCompletados();
+
+    if (!overlayMostrado) {
+      mostrarPildora("capvisto", esVisto, null, episodio);
     }
-    mostrarPildora("capvisto", esVisto, null, episodio);
 
   } catch (error) {
     console.error("Error guardando en Firestore:", error);
@@ -2147,6 +2158,15 @@ function mostrarPildora(opcion, estado = true, anime = null, cap = null) {
   const onClick = opcion === "no-user"
     ? () => document.getElementById("confirm-login")?.click()
     : null;
+
+  // Píldoras y tarjeta de completados son excluyentes: al salir una píldora
+  // se retira la tarjeta si sigue visible (y se libera el flag para que una
+  // nueva celebración pueda aparecer sin esperar al timeout de la anterior).
+  const tarjetaCompletados = document.querySelector('.caps-completados-card');
+  if (tarjetaCompletados) {
+    tarjetaCompletados.remove();
+    overlayCompletadosActivo = false;
+  }
 
   mostrarPildoraUtil(mensaje, tipo, onClick);
 }
