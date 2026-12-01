@@ -110,9 +110,9 @@ body.pagina-ver .title {
   main > section:nth-child(2) {
     contain: size;
   }
-.sugerencias-header {
-  min-height: 31px;
-}
+  .sugerencias-header.noticias-header {
+    min-height: 31px;
+  }
   /* Vertical: sin botones ni espacio extra, solo el título. */
   .noticias-header .scroll-btn {
     display: none;
