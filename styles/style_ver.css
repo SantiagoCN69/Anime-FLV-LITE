@@ -48,26 +48,26 @@ body.pagina-ver .title {
   text-shadow: 0 0 5px rgba(255, 255, 255, 0.1);
 }
 
-main {
+#main-ver {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 2rem;
-  margin-top: calc(80px + 2rem);
-  margin-bottom: 1.5rem;
-  margin-inline: 2rem;
-  margin-inline-end: 1rem;
-  width: calc(100% - 3rem);
+  gap: 1.5rem;
+  padding-top: calc(80px + 2rem);
+  padding-bottom: 1.5rem;
+  padding-inline: 2rem;
+  padding-inline-end: 1rem;
+  width: 100vw;
   min-height: unset !important;
 }
 
-main > section:nth-child(1) {
+#main-ver > section:nth-child(1) {
   width: calc(100% - 263px - 2rem);
   display: flex;
   flex-direction: column;
   gap:15px;
 }
-main > section:nth-child(2) {
+#main-ver > section:nth-child(2) {
   position: relative;
   margin-top: 37px;
   display: flex;
@@ -76,7 +76,7 @@ main > section:nth-child(2) {
 }
 #sugerencias {
   width: 100%;
-  display: none;
+  display: flex;
   flex-direction: column;
   gap: 1rem;
   flex: 0 0 100%;
@@ -664,7 +664,7 @@ html.video-fs-simulado #video {
   z-index: 10000;
   background: #000;
 }
-iframe {
+#main-ver iframe {
   width: 100%;
   height: 100%;
 }
@@ -1090,18 +1090,17 @@ mask: url('/icons/check-svgrepo-com.svg') no-repeat center / contain;
 }
 
 @media screen and (max-width:1100px) {
-  main {
+  #main-ver {
     flex-direction: column;
-    margin-inline: 1rem;
-    width: calc(100% - 2rem);
+    padding-inline: 1rem;
   }
-  main > section:nth-child(1) {
+  #main-ver > section:nth-child(1) {
     flex: 1;
     height: unset;
     width: 100%;
   }
 
-  main >section:nth-child(2) {
+  #main-ver >section:nth-child(2) {
     height: unset;
     margin-top: unset;
     max-width: none;
@@ -1119,8 +1118,8 @@ mask: url('/icons/check-svgrepo-com.svg') no-repeat center / contain;
   }
 }
 @media screen and (max-width:600px){
-   main {
-    margin-top: calc(80px + 1rem);
+   #main-ver {
+    padding-top: calc(80px + 1rem);
    }
 
 
