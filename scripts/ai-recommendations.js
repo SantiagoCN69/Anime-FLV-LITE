@@ -19,7 +19,11 @@ export const IA_SECTION_HTML = `
     </button>
   </div>
   <div id="anime-grid-ia-busqueda">
-    <span class="span-carga">Generando recomendaciones...</span>
+    <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
+    <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
+    <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
+    <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
+    <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
   </div>
 </div>`;
 
