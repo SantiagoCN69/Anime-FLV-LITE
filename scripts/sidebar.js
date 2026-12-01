@@ -34,6 +34,7 @@ function inicializarSidebar(sidebarSelector = '.sidebar', toggleId = 'menu-toggl
   let touchEndY = 0;
   let touchStartedOnRestrictedArea = false;
   let hoverTimer = null;
+  let cerrarSidebarTimer = null;
   const titleEl = document.querySelector('.title');
   let cerrarHoverTitle = null;
 
@@ -98,9 +99,19 @@ function inicializarSidebar(sidebarSelector = '.sidebar', toggleId = 'menu-toggl
   window.addEventListener('mousemove', handleMouseMove);
   document.addEventListener('mouseleave', clearHoverTimer);
   
+  // Al salir del sidebar no se cierra al instante: se espera 1s por si el
+  // mouse solo está cruzando hacia otro elemento; reingresar lo cancela.
+  sidebar.addEventListener('mouseenter', () => {
+    clearTimeout(cerrarSidebarTimer);
+    cerrarSidebarTimer = null;
+  });
   sidebar.addEventListener('mouseleave', () => {
-    sidebar.classList.remove('active');
-    menuToggle.classList.remove('active');
+    clearTimeout(cerrarSidebarTimer);
+    cerrarSidebarTimer = setTimeout(() => {
+      sidebar.classList.remove('active');
+      menuToggle.classList.remove('active');
+      cerrarSidebarTimer = null;
+    }, 300);
   });
 
   // Hover sobre el título/logo del header: abre la sidebar al instante. Al
