@@ -162,6 +162,26 @@ main > section:nth-child(2) {
   object-fit: cover;
   border-radius: 14px;
 }
+.tarjeta-noticia.noticia-cargando {
+  cursor: default;
+  background: linear-gradient(
+    50deg,
+    color-mix(in srgb, var(--t1) 8%, transparent) 30%,
+    color-mix(in srgb, var(--t1) 20%, transparent) 50%,
+    color-mix(in srgb, var(--t1) 8%, transparent) 70%
+  );
+  background-size: 200% 100%;
+  animation: noticia-shimmer 1.5s linear infinite;
+}
+.tarjeta-noticia.noticia-cargando::after {
+  display: none;
+}
+@keyframes noticia-shimmer {
+  from { background-position: 100% 0%; }
+  to { background-position: 0% 100%; }
+}
+
+
 #links {
   height: 22px;
   font-weight: bold;

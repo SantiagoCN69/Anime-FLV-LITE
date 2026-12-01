@@ -1419,9 +1419,8 @@ function extraerListaNoticias(payload) {
 
 async function manejarNoticias() {
   const contenedorNoticias = document.getElementById('noticias_container');
-  const initLoadingNoticias = document.getElementById('init-loading-noticias');
 
-  if (!contenedorNoticias || !initLoadingNoticias) return;
+  if (!contenedorNoticias) return;
 
   const renderizarNoticias = (noticias) => {
     contenedorNoticias.innerHTML = '';
@@ -1439,7 +1438,6 @@ async function manejarNoticias() {
       if (docSnap.exists()) {
         const noticiasFirestore = extraerListaNoticias(docSnap.data()?.noticias);
         if (noticiasFirestore.length) {
-          initLoadingNoticias.style.display = 'none';
           renderizarNoticias(noticiasFirestore);
         }
       }
