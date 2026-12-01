@@ -1959,8 +1959,8 @@ h4 {
   height: fit-content;
 }
 
-#anime-grid-ia-busqueda .anime-card,
-#anime-grid-sugerencias .container-img {
+#anime-grid-ia-busqueda .container-img,
+#anime-grid-sugerencias .container-img{
   transform: translate(0);
 }
 
