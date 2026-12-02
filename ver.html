@@ -5,11 +5,8 @@
   <title>AniZen - Reproductor</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" href="icons/icon3.png">
-  <script>
-    if (localStorage.animaciones === 'true') {
-      document.write('<link rel="stylesheet" href="styles/transition.css">');
-    }
-  </script>
+  <!-- Adelanta DNS+TLS del embed de video antes de crear el iframe. -->
+  <link rel="preconnect" href="https://embed.vidrift.net">
   <!-- scripts -->
   <script src="scripts/tema.js"></script>
   <script src="scripts/animaciones.js"></script>
@@ -35,7 +32,6 @@
     window.addEventListener('resize', setRealVh);
     window.visualViewport?.addEventListener('resize', setRealVh);
 </script>
-<meta name="view-transition" content="same-origin">
 </head>
 <body class="pagina-ver">
 <div id="prueba10"></div>
@@ -154,15 +150,8 @@
       <span>></span>
       <a title="Volver al anime" href="#" id="btn-volver-anime" class="btn-volver" aria-label="Volver al anime"></a>
     </div>
-    <script>
-      const animeId = new URLSearchParams(location.search).get("id");
-      document.getElementById('btn-volver-anime').style.setProperty('view-transition-name', "title-" + animeId);
-    </script>
     <div class="contenedor-btn-cap">
       <h3 id="btn-cap" class="btn-cap">Episodio</h3>
-    <script>
-      document.getElementById('btn-cap').style.setProperty('view-transition-name', "episodio-" + animeId);
-    </script>
     <div class="buttons-container">
       <button type="button" id="btn-estado-episodio" title="Marcar capítulo como visto">
         <span id="texto-estado-episodio" class="texto-estado-episodio">Visto</span>
@@ -186,12 +175,6 @@
         <div id="reproductor-container-carga"></div>
       </div>
       <div id="video"></div>
-     <script>
-      const url = new URLSearchParams(location.search);
-      const id = url.get("id");
-      const episodeId = url.get("episode");
-      document.getElementById('video').style.setProperty('view-transition-name', id + "-" + episodeId);
-     </script>
     </div>
 
    <div class="botones-reproductor">

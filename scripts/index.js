@@ -1,6 +1,6 @@
 import { db, auth } from './firebase-login.js';
 import {collection, doc, getDocs, getDoc, updateDoc, setDoc, query, orderBy, limit, where, startAfter} from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
-import { observerAnimeCards, aplicarViewTransition, crearAnimeCard, scrollFilaUnaTarjeta } from './utils.js';
+import { observerAnimeCards, crearAnimeCard, scrollFilaUnaTarjeta } from './utils.js';
 import { buildFavoritesAnimePrompt, fetchIAResponse, parseAnimeNamesFromResponse, resolveAnimeByName } from './ai-recommendations.js';
 import { fetchMALRanking, MAL_RANKING_TYPES, MAL_RANKING_LABELS } from './mal-api.js';
 

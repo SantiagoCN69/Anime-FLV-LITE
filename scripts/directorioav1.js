@@ -1,4 +1,4 @@
-import { observerAnimeCards, aplicarViewTransition, crearAnimeCard, attachWheelScrollHorizontal, scrollFilaUnaTarjeta } from './utils.js';
+import { observerAnimeCards, crearAnimeCard, attachWheelScrollHorizontal, scrollFilaUnaTarjeta } from './utils.js';
 import { mostrarSeccionDesdesearch } from './index.js';
 
 // --- CONSTANTES GLOBALES ---

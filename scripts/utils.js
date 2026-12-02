@@ -1,26 +1,3 @@
-export function aplicarViewTransition(id, ratingHtml, clickedElement = null) {
-  document.querySelectorAll('.anime-card.show a').forEach(card => {
-    ['.container-img', 'strong', '.rating'].forEach(selector => {
-      const el = card.querySelector(selector);
-      if (el?.style.viewTransitionName) el.style.removeProperty('view-transition-name');
-    });
-  });
-
-  if (clickedElement) {
-    const strong = clickedElement.querySelector('strong');
-    const containerImg = clickedElement.querySelector('.container-img');
-    const rating = clickedElement.querySelector('.rating');
-
-    if (strong) strong.style.setProperty('view-transition-name', 'title-' + id);
-    if (containerImg) containerImg.style.setProperty('view-transition-name', 'cover-' + id);
-    if (rating && ratingHtml) rating.style.setProperty('view-transition-name', 'rating-' + id);
-  } else {
-    if (ratingHtml) document.querySelectorAll("#anime-" + id + '.rating').forEach(el => el.style.setProperty('view-transition-name', 'rating-' + id));
-    document.querySelectorAll('#anime-' + id + ' strong').forEach(el => el.style.setProperty('view-transition-name', 'title-' + id));
-    document.querySelectorAll('#anime-' + id + ' .container-img').forEach(el => el.style.setProperty('view-transition-name', 'cover-' + id));
-  }
-}
-
 const header = document.querySelector('header');
 const sidebar = document.querySelector('.sidebar');
 const indexpagination = document.querySelector('#indexpagination');
@@ -45,65 +22,26 @@ window.addEventListener('scroll', () => {
   });
 }, { passive: true });
 
-const animeCardObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('show');
-      animeCardObserver.unobserve(entry.target);
-    }
-  });
-}, { threshold: 0, rootMargin: '0px 0px 150px 0px' });
-
-/**
- * Observa una tarjeta individual o un grupo de tarjetas.
- * Pásale el elemento recién creado para evitar buscar en todo el DOM.
- * @param {Element | NodeList | Array} [target] - Opcional: elementos específicos a observar.
- */
+// Las tarjetas ya no usan animación de entrada: se marcan visibles al
+// instante. Se conserva la clase .show porque hay código que consulta
+// ".anime-card:not(.show)" para saber qué falta por procesar.
 export function observerAnimeCards(target) {
-    if (document.body.classList.contains('animaciones-off')) return;
+    const marcar = (card) => {
+        if (card instanceof Element) card.classList.add('show');
+    };
 
-    // CASO 1: Si le pasas elementos directos (ej. al renderizar dinámicamente),
-    // evitas por completo el costoso document.querySelectorAll global.
-    if (target) {
-        if (target instanceof Element) {
-            if (!target.classList.contains('show') && !target.dataset.observed) {
-                target.dataset.observed = "true";
-                animeCardObserver.observe(target);
-            }
-        } else {
-            target.forEach(card => {
-                if (!card.classList.contains('show') && !card.dataset.observed) {
-                    card.dataset.observed = "true";
-                    animeCardObserver.observe(card);
-                }
-            });
-        }
+    if (!target) {
+        document.querySelectorAll('.anime-card:not(.show)').forEach(marcar);
         return;
     }
 
-    // CASO 2: Fallback global por si se llama sin parámetros (ej. carga inicial)
-    const pendingCards = document.querySelectorAll(".anime-card:not(.show):not([data-observed])");
-    for (let i = 0; i < pendingCards.length; i++) {
-        const card = pendingCards[i];
-        card.dataset.observed = "true";
-        animeCardObserver.observe(card);
+    if (target instanceof Element) {
+        marcar(target);
+        return;
     }
+
+    target.forEach?.(marcar);
 }
-
-// Si la página se cargó con las animaciones desactivadas, las tarjetas no pasan
-// por el observador y se ven gracias a .animaciones-off. Al reactivarlas, deben
-// conservarse visibles en lugar de volver a opacity: 0.
-window.addEventListener('estadoAnimacionesCambiado', (event) => {
-    if (!event.detail?.activas) return;
-
-    document.querySelectorAll('.anime-card:not(.show)').forEach((card) => {
-        animeCardObserver.unobserve(card);
-        card.classList.add('show');
-        delete card.dataset.observed;
-    });
-
-    handleScroll();
-});
 
 export function crearAnimeCard(anime, opciones = {}) {
     const { episodioUrl = null, variant = 'default', onClick = null } = opciones;
@@ -177,7 +115,7 @@ export function crearAnimeCard(anime, opciones = {}) {
 
     card.innerHTML = `
         <div class="container-img">
-            <img src="${coverImage}" class="cover" alt="${titleText}" loading="lazy">
+            <img src="${coverImage}" class="cover" alt="${titleText}" loading="lazy" decoding="async">
             <img src="./icons/play-solid-trasparent.svg" class="play-icon" alt="play">
             ${chapterHtml}
             ${estadoHtml}
@@ -194,7 +132,6 @@ export function crearAnimeCard(anime, opciones = {}) {
             e.preventDefault();
             return;
         }
-        if (typeof aplicarViewTransition === 'function') aplicarViewTransition(id, ratingHtml, card);
         if (onClick) onClick(anime);
     });
 

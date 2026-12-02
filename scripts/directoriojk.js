@@ -1,5 +1,5 @@
 import { mostrarSeccionDesdesearch } from './index.js';
-import { observerAnimeCards, aplicarViewTransition, crearAnimeCard, scrollFilaUnaTarjeta, attachWheelScrollHorizontal } from './utils.js';
+import { observerAnimeCards, crearAnimeCard, scrollFilaUnaTarjeta, attachWheelScrollHorizontal } from './utils.js';
 
 let paginaActual = 1;
 let totalPaginas = 1;

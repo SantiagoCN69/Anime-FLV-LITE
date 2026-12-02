@@ -1,4 +1,4 @@
-import { observerAnimeCards, aplicarViewTransition } from './utils.js';
+import { observerAnimeCards } from './utils.js';
 
 let scheduleData = [];
 let currentDay = '';
@@ -101,10 +101,6 @@ const crearHorarioCard = (anime) => {
       </div>
     </div>
   `;
-
-  card.addEventListener('click', () => {
-    if (typeof aplicarViewTransition === 'function') aplicarViewTransition(id, '', card);
-  });
 
   return card;
 };
