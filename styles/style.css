@@ -320,7 +320,7 @@ header #busqueda{
   display: inline-block;
   width: 28px;
   height: 28px;
-  background-color: var(--btn);
+  background-color: var(--t1);
 
   -webkit-mask: url("../icons/user-solid.svg") no-repeat center / contain;
   mask: url("../icons/user-solid.svg") no-repeat center / contain;
