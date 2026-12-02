@@ -86,7 +86,7 @@ const crearHorarioCard = (anime) => {
 
   card.innerHTML = `
     <div class="container-img">
-      <img src="${escapeHtml(cover)}" class="cover" alt="${escapeHtml(titleText)}" loading="lazy">
+      <img src="${escapeHtml(cover)}" class="cover" alt="${escapeHtml(titleText)}" loading="lazy" decoding="async">
     </div>
     <div class="schedule-info">
       <div class="schedule-top">
