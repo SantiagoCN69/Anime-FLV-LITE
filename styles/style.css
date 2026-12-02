@@ -185,7 +185,7 @@ header {
   background: var(--b);
   gap:1.5rem;
   border-bottom: 1px solid var(--br);
-  transition: backdrop-filter 0.3s ease, background-color .3s ease, border-bottom .3s ease;
+  transition: background-color .3s ease, border-bottom .3s ease;
 
 }
 .scrolled {
