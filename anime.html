@@ -22,11 +22,8 @@
   <meta name="twitter:image" content="https://ani.zenlite.workers.dev/icons/ogimagen.png">
   <link rel="canonical" href="https://ani.zenlite.workers.dev/anime">
   <link rel="icon" type="image/png" href="icons/icon3.png">
-  <script>
-    if (localStorage.animaciones === 'true') {
-      document.write('<link rel="stylesheet" href="styles/transition.css">');
-    }
-  </script>
+  <!-- La ficha enlaza directo al reproductor: conviene la conexión caliente. -->
+  <link rel="preconnect" href="https://embed.vidrift.net">
   <!-- scripts -->
   <script src="scripts/tema.js"></script>
   <script src="scripts/animaciones.js"></script>
@@ -39,7 +36,6 @@
   <link rel="stylesheet" href="styles/fonts.css">
   <link rel="stylesheet" href="styles/style.css">
   <link rel="stylesheet" href="styles/style_anime.css">
-  <meta name="view-transition" content="same-origin">
 </head>
 <body class="pagina-anime">
   <nav class="sidebar">
@@ -152,17 +148,6 @@
     <section class="anime-container1">
       <div id="covercarga"></div>
       <img src="img/loading.png" id="portada" alt="Portada del Anime" class="anime-cover">
-      <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        const urlPart = urlParams.get('id');
-        document.getElementById('portada').style.setProperty('view-transition-name', "cover-" + urlPart);
-        </script>
-    <!-- <p id="rating" class="anime-rating">
-      <span id="ratingcargando"></span>
-      <script>
-        document.getElementById('rating').style.setProperty('view-transition-name', "rating" + urlPart);
-        </script>
-    </p> -->
     </section>
 
     <section class="anime-container2">
@@ -170,9 +155,6 @@
       <h1 id="titulo" class="anime-title">
         <span id="titulocargando">Cargando...</span>
       </h1>
-      <script>
-        document.getElementById('titulo').style.setProperty('view-transition-name', "title-" + urlPart);
-      </script>
       <div id="info1">
         <p class="span-text-anime1" id="scorecargando"></p>
         <p class="span-text-anime1" id="categoriacargando"></p>

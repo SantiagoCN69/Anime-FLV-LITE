@@ -39,7 +39,6 @@ const STATIC_ASSETS = [
   '/styles/style_horarios.css',
   '/styles/style_directorioav1.css',
   '/styles/style_404.css',
-  '/styles/transition.css',
 
   '/scripts/tema.js',
   '/scripts/theme-dots.js',

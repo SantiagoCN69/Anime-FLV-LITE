@@ -1,9 +1,6 @@
 @import url('fonts.css');
 
 
-/* @view-transition {
-  navigation: auto;
-} */
 
 /* Aplicamos la animación solo a los elementos que NO tengan la clase .no-animation */
 
@@ -222,7 +219,6 @@ header #busqueda{
 
 
 .title {
-  view-transition-name: home;
   height: 31px;
   font-family: 'Oxanium', sans-serif;
   font-weight: 700;
@@ -300,7 +296,6 @@ header #busqueda{
   align-items: center;
   position: relative;
   font-size: .9rem;
-  view-transition-name: login-button;
 }
 #btn-login::after {
   content: "";
@@ -349,7 +344,6 @@ header div {
 }
 
 .search {
-  view-transition-name: search-input;
   position: relative;
   width: 313px;
 }
@@ -497,7 +491,6 @@ body:has(header.search-active) .logout-modal {
 }
 /* Sidebar (barra lateral izquierda) */
 .sidebar {
-  view-transition-name: sidebar;
   background: var(--b);
   overscroll-behavior-y: contain;
   display: flex;
@@ -1237,22 +1230,13 @@ a.btn-buscar-ia:hover {
   cursor: pointer;
   height: fit-content;
   text-align: center;
+  /* El navegador omite layout/paint de tarjetas fuera de pantalla;
+     contain-intrinsic-size ya estaba puesto como tamaño estimado. */
+  content-visibility: auto;
   contain-intrinsic-size: auto 172px;
+  /* Evita que el header fijo tape la tarjeta al navegar con teclado/D-pad. */
+  scroll-margin-top: 90px;
   transition: transform 0.2s ease;
-}
-
-.anime-card > * {
-  opacity: 0;
-  transform: translate(15px, 15px) scale(.9);
-  will-change: opacity, transform;
-  transition: opacity 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), 
-              transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.animaciones-off .anime-card > *,
-.anime-card.show > * {
-  opacity: 1;
-  transform: translate(0, 0) scale(1);
 }
 
 .anime-card:active {
