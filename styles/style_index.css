@@ -1,6 +1,8 @@
 @import url('fonts.css');
 
-.no-user .sidebar ul > li:nth-of-type(4),
+.no-user .sidebar ul > li:nth-of-type(4) {
+  display: none !important;
+}
 .no-user #continuar-viendo-sidebar {
   display: none !important;
 }

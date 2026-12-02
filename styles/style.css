@@ -1318,7 +1318,7 @@ a.btn-buscar-ia:hover {
   aspect-ratio: 26/37;
   width: 100%;
   object-fit: cover;
-  transition: transform .4s ease, filter .4s ease, transform-origin .4s ease;
+  transition: transform .3s ease, filter .3s ease, transform-origin .3s ease;
 }
 .container-img::after {
   content: '';
@@ -1335,12 +1335,10 @@ a.btn-buscar-ia:hover {
 }
 @media (hover: hover) {
   .anime-card:hover img {
-    transform: scale(1.15);
+    transform: scale(1.1);
     transform-origin: center bottom;
   }
-  body:not(.animaciones-off) .anime-card:hover .container-img {
-    transform: translateY(-5px);
-  }
+
   /* .anime-card:hover {
     transform: translate(0, -16px);
   } */
@@ -2074,7 +2072,7 @@ h4 {
   top: 30px; 
   transform: translateX(-50%) translateY(0);
   touch-action: none;
-  animation: mostrarEntradaPildora .45s cubic-bezier(.34, 1.56, .64, 1);
+  animation: mostrarEntradaPildora .3s cubic-bezier(.34, 1.56, .64, 1);
 }
 
 @keyframes mostrarEntradaPildora {
@@ -2453,9 +2451,9 @@ textarea {
   cursor: default;
   background: linear-gradient(
     50deg,
-    color-mix(in srgb, var(--t1) 8%, transparent) 30%,
-    color-mix(in srgb, var(--t1) 20%, transparent) 50%,
-    color-mix(in srgb, var(--t1) 8%, transparent) 70%
+    color-mix(in srgb, var(--t1) 0%, transparent) 30%,
+    color-mix(in srgb, var(--t1) 10%, transparent) 50%,
+    color-mix(in srgb, var(--t1) 0%, transparent) 70%
   );
   background-size: 200% 100%;
   animation: carga-card 1.5s linear infinite;
