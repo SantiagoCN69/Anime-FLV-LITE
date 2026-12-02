@@ -37,7 +37,8 @@ body.pagina-anime::before {
   background-position-y: 48%;
   z-index: -2;
   opacity: 1;
-  transform: scale(1) translateX(120px);
+  transform: scale(1.05) translateX(120px);
+  transform-origin: left bottom;
   filter: blur(0px) brightness(0.7) saturate(1.2);
 }
 
@@ -58,18 +59,22 @@ body.pagina-anime.fondo-animado::before {
 
 /* 3. Sombra y degradados dobles (Capa intermedia: z-index -1) */
 body.pagina-anime::after {
-  transform: scale(1.05);
+  top: 7px;
+  height: 68vh;
+  min-height: calc(400px + 80px);
+  max-height: calc(600px + 80px);
+  transform-origin: left bottom;
   background:
     /* Capa 1: Gradiente horizontal */
     linear-gradient(
       80deg,
-      var(--b) 25%,
+      var(--b) 21%,
       transparent
     ),
     /* Capa 2: Gradiente vertical ajustado al 100% de este contenedor */
     linear-gradient(
       to bottom,
-      color-mix(in srgb, var(--b) 10%, transparent) 0%,
+      color-mix(in srgb, var(--b) 0%, transparent) 0%,
       var(--b) 96%
     );
 
@@ -95,7 +100,13 @@ body.pagina-anime .sidebar.active ~ header {
 body.pagina-anime .title {
   text-shadow: 0 0 5px rgba(255, 255, 255, 0.1);
 }
-
+@media (min-width: 700px) {
+body.pagina-anime header {
+    background: rgba(var(--bgti), .7) !important;
+    -webkit-backdrop-filter: blur(30px) !important;
+    backdrop-filter: blur(30px) !important;
+}
+}
 .anime-details {
   width: 100vw;
   padding-top: calc(80px + 6rem);
