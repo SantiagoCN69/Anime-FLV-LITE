@@ -606,9 +606,9 @@ svg.cta__play {
   color: transparent;
   background: linear-gradient(
     50deg,
-    color-mix(in srgb, var(--t1) 8%, transparent) 30%,
-    color-mix(in srgb, var(--t1) 20%, transparent) 50%,
-    color-mix(in srgb, var(--t1) 8%, transparent) 70%
+    color-mix(in srgb, var(--t1) 0%, transparent) 30%,
+    color-mix(in srgb, var(--t1) 11%, transparent) 50%,
+    color-mix(in srgb, var(--t1) 0%, transparent) 70%
   );
   background-size: 200% 100%;
   animation: anime-shimmer 1.5s linear infinite;
