@@ -1103,7 +1103,7 @@ function initHeroSliderControls(container, len) {
 
   // Delegación de eventos centralizada
   container.addEventListener('click', (e) => {
-    const btn = e.target.closest('button');
+    const btn = e.target.closest('.hero-slider__prev, .hero-slider__next');
     if (btn) {
       goTo(curr + (btn.classList.contains('hero-slider__next') ? 1 : -1));
       return reset();
