@@ -919,8 +919,10 @@ svg.cta__play {
   height: 20px;
 }
 
-#filtro-caps2 button:hover {
-  background: var(--br);
+@media (hover: hover) and (pointer: fine) {
+  #filtro-caps2 button:hover {
+    background: var(--br);
+  }
 }
 
 
