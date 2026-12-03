@@ -1070,10 +1070,10 @@ section.content-section h2:first-of-type.cargado::after {
   display: none;
 }
 
-body.pagina-anime #continuar-viendo-sidebar.cv-oculto,
+/* body.pagina-anime #continuar-viendo-sidebar.cv-oculto,
 body.pagina-ver #continuar-viendo-sidebar.cv-oculto {
   display: block;
-}
+} */
 #ultimos-caps-viendo {
   display: flex;
   flex-direction: column;
