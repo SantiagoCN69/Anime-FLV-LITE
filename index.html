@@ -303,7 +303,7 @@ if (indexpagination) {
     <section id="Ultimos-Episodios" class="content-section">
       <section id="hero-slider" class="hero-slider" aria-label="Destacados del directorio"></section>
       <div id="inicio-secciones" class="inicio-secciones" aria-label="Explorar anime">
-        <section id="section-continuar-viendo" class="inicio-seccion inicio-seccion--continuar hidden" aria-labelledby="continuarviendoh2">
+        <section id="section-continuar-viendo" class="inicio-seccion inicio-seccion--continuar" aria-labelledby="continuarviendoh2">
           <div id="header-continuar-viendo" class="header-section header-section1">
           <h2 id="continuarviendoh2" data-text="Continuar viendo">Continuar viendo</h2>
           <span>Retoma donde lo dejaste</span>
@@ -319,6 +319,29 @@ if (indexpagination) {
           </button>
         </div>
           <div id="section-ultimos-caps-viendo" class="continuar-viendo-grid" aria-live="polite"></div>
+          <script>
+            // Se muestra por defecto para evitar un salto visual. Solo se
+            // oculta antes de cargar index.js si no hay ninguna clave local
+            // de progreso, ya sea con sesión o anónima.
+            (() => {
+              const section = document.getElementById('section-continuar-viendo');
+              if (!section) return;
+
+              try {
+                const uid = localStorage.getItem('userID') || 'null';
+                const tieneCacheDeSesion = localStorage.getItem(`ultimosCapsVistosCache_${uid}`) !== null;
+                const tieneProgresoAnonimo = Object.keys(localStorage)
+                  .some(clave => clave.startsWith('az:vistos-anon:'));
+
+                if (!tieneCacheDeSesion && !tieneProgresoAnonimo) {
+                  section.classList.add('hidden');
+                }
+              } catch {
+                // Si localStorage no está disponible, index.js decidirá al
+                // terminar de cargar los datos de continuar viendo.
+              }
+            })();
+          </script>
         </section>
 
         <section id="section-ultcaps" class="inicio-seccion inicio-seccion--ultimos" aria-labelledby="ultimoscapsh2">
