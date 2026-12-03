@@ -1,3 +1,5 @@
+import { construirContinuarViendo } from './continuar-viendo.js';
+
 // ============================================================================
 // CONFIGURACIÓN GLOBAL
 // ============================================================================
@@ -213,52 +215,94 @@ function crearElementoSiguienteCapitulo({ portada, titulo, siguienteCapitulo, id
   return btn;
 }
 
-/**
- * Carga y renderiza los últimos capítulos vistos desde el almacenamiento local.
- */
-async function cargarUltimosCapsVistos() {
-  const container = document.getElementById('ultimos-caps-viendo');
-  if (!container) return;
+function renderizarCapsVistos(container, sidebarEl, datos) {
+  container.innerHTML = '';
+  // El bloque arranca con .hidden en el HTML: solo se muestra si hay datos.
+  if (sidebarEl) sidebarEl.classList.toggle('hidden', !datos?.length);
+  if (!datos?.length) {
+    container.innerHTML = '<p>No tienes capítulos siguientes disponibles.</p>';
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  datos.forEach(data => {
+    const elemento = crearElementoSiguienteCapitulo(data);
+    if (elemento) fragment.appendChild(elemento);
+  });
+  container.appendChild(fragment);
+}
 
-  const renderizar = (datos) => {
-    container.innerHTML = '';
-    if (!datos?.length) {
-      container.innerHTML = '<p>No tienes capítulos siguientes disponibles.</p>';
-      return;
-    }
-    const fragment = document.createDocumentFragment();
-    datos.forEach(data => {
-      const elemento = crearElementoSiguienteCapitulo(data);
-      if (elemento) fragment.appendChild(elemento);
-    });
-    container.appendChild(fragment);
-  };
+/**
+ * Carga y renderiza los últimos capítulos vistos.
+ * La caché solo sirve para el pintado instantáneo; los datos reales los
+ * construye continuar-viendo.js (Firestore con sesión, marcas anónimas sin
+ * ella), así el sidebar funciona aunque se entre directo a anime/ver.
+ */
+async function cargarUltimosCapsVistos({ forzar = false } = {}) {
+  const container = document.getElementById('ultimos-caps-viendo');
+  const sidebarEl = document.getElementById('continuar-viendo-sidebar');
+  if (!container) return;
 
   const userID = localStorage.getItem('userID') || 'null';
   const cacheKey = `ultimosCapsVistosCache_${userID}`;
-  
+
+  // Sin sesión la caché _null solo es válida si quedan marcas anónimas;
+  // si ya se migraron/borraron al iniciar sesión, se descarta.
+  if (userID === 'null') {
+    let tieneMarcas = false;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const clave = localStorage.key(i);
+        if (clave && clave.startsWith('az:vistos-anon:')) { tieneMarcas = true; break; }
+      }
+    } catch { /* sin acceso a storage */ }
+    if (!tieneMarcas) localStorage.removeItem(cacheKey);
+  }
+
+  // 1. Pintado instantáneo desde caché. Si ya había caché válida y no
+  // hay un motivo para refrescar (marca local), no se va a Firestore:
+  // en anime/ver la query de caps-vistos solo corre cuando hace falta.
+  let hayCacheValida = false;
   try {
     const cache = localStorage.getItem(cacheKey);
     if (cache) {
       const cachedData = JSON.parse(cache);
       if (Array.isArray(cachedData)) {
-        renderizar(cachedData);
+        hayCacheValida = true;
+        renderizarCapsVistos(container, sidebarEl, cachedData);
       } else {
         localStorage.removeItem(cacheKey);
       }
-    } else {
-      container.innerHTML = '<p>No hay datos en caché. Actualiza desde la página principal.</p>';
     }
   } catch (e) {
     console.error('Error al leer caché:', e);
     localStorage.removeItem(cacheKey);
-    container.innerHTML = '<p>Error al cargar datos locales</p>';
+  }
+
+  if (!forzar && hayCacheValida) return;
+
+  // 2. Datos frescos (y deja la caché actualizada para la próxima visita)
+  try {
+    const { datos } = await construirContinuarViendo();
+    renderizarCapsVistos(container, sidebarEl, datos);
+  } catch (e) {
+    console.error('Error al construir continuar viendo:', e);
   }
 }
 
 // ============================================================================
 // INICIALIZACIÓN
 // ============================================================================
+// progreso.js avisa al marcar/desmarcar un capítulo (sesión o anónimo):
+// se reconstruye el "continuar viendo" del sidebar sin esperar a index.
+// Ráfagas de marcas (p. ej. pasar varias páginas de capítulos marcando
+// vistos) se acumulan: el "continuar viendo" se reconstruye una sola vez
+// cuando el usuario lleva ~1s sin tocar nada.
+let timeoutRefrescoVistos = null;
+window.addEventListener('progreso-vistos-cambio', () => {
+  clearTimeout(timeoutRefrescoVistos);
+  timeoutRefrescoVistos = setTimeout(() => cargarUltimosCapsVistos({ forzar: true }), 1000);
+});
+
 document.addEventListener('DOMContentLoaded', () => {
   // Se llama a la función asegurando que mapea con los atributos exactos de tu HTML
   inicializarSidebar('.sidebar', 'menu-toggle'); 

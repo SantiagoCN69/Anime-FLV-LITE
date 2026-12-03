@@ -1,8 +1,7 @@
 @import url('fonts.css');
 
-.no-user #continuar-viendo-sidebar {
-  display: none;
-}
+/* La visibilidad de "Continuar viendo" la gestiona sidebar.js con .hidden
+   según haya datos en caché; ya no depende de la sesión. */
 
 body.pagina-ver::before {
   content: '';
@@ -56,7 +55,6 @@ body.pagina-ver .title {
   padding-top: calc(80px + 2rem);
   padding-bottom: 1.5rem;
   padding-inline: 2rem;
-  padding-inline-end: 1rem;
   width: 100vw;
   min-height: unset !important;
 }
@@ -74,7 +72,7 @@ body.pagina-ver .title {
   flex-direction: column;
   gap: 15px;
 }
-#sugerencias {
+#main-ver #sugerencias, #main-ver #sugerencias-ver {
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -107,7 +105,7 @@ body.pagina-ver .title {
   /* La sección de noticias toma la altura exacta de la del reproductor:
      contain:size hace que su contenido no infle la fila flex, y la caja
      interna crece con flex para mantener el scroll vertical. */
-  main > section:nth-child(2) {
+  #main-ver > section:nth-child(2) {
     contain: size;
   }
   .sugerencias-header.noticias-header {
@@ -170,8 +168,7 @@ body.pagina-ver .title {
   to { background-position: 0% 100%; }
 }
 
-
-#links {
+#main-ver #links, #main-ver #links-ver {
   height: 22px;
   font-weight: bold;
   display: flex;
@@ -180,25 +177,26 @@ body.pagina-ver .title {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#links > span {
+#main-ver #links > span, #main-ver #links-ver > span {
   opacity: .7;
   color: var(--t1);
 }
 
-.btn-volver {
+#main-ver .btn-volver {
   color: var(--t1);
   width: fit-content;
   transition: transform .3s, color .3s, opacity .3s;
   opacity: .7;
 }
-#btn-volver-anime {
+#main-ver #btn-volver-anime,
+#main-ver #btn-volver-anime-ver {
     text-transform: capitalize;
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-  white-space: nowrap;
 }
-#btn-volver-inicio::before {
+#main-ver #btn-volver-inicio::before,
+#main-ver #btn-volver-inicio-ver::before {
   transition: background-color .3s;
   content: "";
   width: 16px;
@@ -213,14 +211,15 @@ body.pagina-ver .title {
   mask-size: contain;
 }
 
-.btn-volver:hover {
+#main-ver .btn-volver:hover {
   color: var(--btn);
   opacity: 1;
 }
-#btn-volver-inicio:hover::before {
+#main-ver #btn-volver-inicio:hover::before,
+#main-ver #btn-volver-inicio-ver:hover::before {
   background-color: var(--btn);
 }
-.btn-volver:active {
+#main-ver .btn-volver:active {
   transform: scale(.95);
 }
 .noticia-titulo {
@@ -257,7 +256,7 @@ body.pagina-ver .title {
   gap: 1rem;
 }
 
-.btn-cap, h3 {
+.btn-cap, body.pagina-ver h3 {
   text-wrap-mode: nowrap;
   height: 31px;
   font-weight: 600;
@@ -1136,16 +1135,11 @@ mask: url('/icons/check-svgrepo-com.svg') no-repeat center / contain;
   }
 }
 
-#menu-toggle {
+body.pagina-ver #menu-toggle {
   display: block;
 }
 
-.sin-resultados {
-  margin: unset !important;
-  margin-inline: 1rem !important;
-  margin-top: calc(80px + 2rem) !important;
-}
-.recomendaciones-ia-busqueda {
+body.pagina-ver .recomendaciones-ia-busqueda {
   margin: 1rem;
   margin-bottom: 1.5rem;
 } 
@@ -1166,6 +1160,6 @@ mask: url('/icons/check-svgrepo-com.svg') no-repeat center / contain;
   border-radius: 99px;
 } */
 
-footer {
+body.pagina-ver footer {
   background: var(--b);
 }

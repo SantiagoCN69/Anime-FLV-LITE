@@ -1,6 +1,6 @@
 import { db } from './firebase-login.js';
 import { doc } from 'https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js';
-import { cargarDatos } from './index.js';
+import { cargarDatos, invalidarIdsLista } from './index.js';
 
 const getUserID = () => localStorage.getItem('userID') || 'null';
 
@@ -178,6 +178,10 @@ function inicializar() {
       // activa en la URL para recargas y enlaces compartidos.
       history.replaceState(null, '', `?Lista&tab=${tabActiva}`);
     }
+    // Al volver del anime con la MISMA pestaña activa ninguna rama de
+    // arriba dispara la carga: sin esto la lista queda congelada aunque
+    // el store de estados la haya invalidado.
+    cargarLista(tabUrl && LISTAS[tabUrl] ? tabUrl : tabActiva);
   });
 
   // Login/cambio de cuenta sin recargar: las listas se vuelven a pedir
@@ -185,6 +189,33 @@ function inicializar() {
   document.addEventListener('authStateReady', () => {
     Object.values(LISTAS).forEach(lista => { lista.cargada = false; });
     cargarLista(tabActiva);
+  });
+
+  // El store de estados (estados.js, escrito desde anime.js) avisa cuando
+  // cambia viendo/pendiente/visto o favoritos. Solo se invalidan las
+  // pestañas afectadas y se recarga únicamente la visible: cada cambio
+  // real cuesta 1 getDoc, no hay sondeo ni lecturas constantes.
+  window.addEventListener('estados-listas-cambio', (e) => {
+    const tipo = e.detail?.tipo;
+    if (tipo !== 'estado' && tipo !== 'favorito') return;
+
+    const afectadas = tipo === 'favorito'
+      ? ['favoritos']
+      : ['viendo', 'visto', 'pendiente'];
+
+    let recargarActiva = false;
+    afectadas.forEach(key => {
+      const lista = LISTAS[key];
+      if (!lista) return;
+      lista.cargada = false;
+      invalidarIdsLista(lista.containerId);
+      if (key === tabActiva) recargarActiva = true;
+    });
+
+    const seccionLista = document.getElementById('Lista');
+    if (recargarActiva && seccionLista && !seccionLista.classList.contains('hidden')) {
+      cargarLista(tabActiva);
+    }
   });
 
   activarTab(obtenerTabDesdeURL() || TAB_POR_DEFECTO, { actualizarUrl: false });

@@ -562,10 +562,12 @@ async function seleccionarResultadoTMDBParaVidrift(resultados) {
   return seleccion;
 }
 
-const params = new URLSearchParams(location.search);
-const animeId = params.get("id");
-const episodeNumber = params.get("episode");
-const serversParam = params.get("servers"); // "sub" o "dob"
+// En la SPA la URL es /?ver=<slug>&episode=N; en ver.html standalone es
+// /ver?id=<slug>&episode=N. Ambas formas están soportadas.
+let params = new URLSearchParams(location.search);
+let animeId = params.get("id") || params.get("ver");
+let episodeNumber = params.get("episode");
+let serversParam = params.get("servers"); // "sub" o "dob"
 
 // Algunos proveedores pueden forzar una navegación del documento superior. El
 // navegador limpia la consola en ese caso, así que conservamos el último salto
@@ -614,7 +616,8 @@ function mostrarEstadoDeServidores(mensaje, limpiarControles = false) {
 function ejecutarEnSegundoPlano(promesa, contexto) {
   Promise.resolve(promesa).catch(error => debugLog(`${contexto}:`, error));
 }
-const btnVolverAnime = document.getElementById("btn-volver-anime");
+// En la SPA convive con la sección de detalle: los IDs "-ver" tienen prioridad.
+const btnVolverAnime = document.getElementById("btn-volver-anime-ver") || document.getElementById("btn-volver-anime");
 if (btnVolverAnime && animeId) {
   btnVolverAnime.href = `/anime?id=${encodeURIComponent(animeId)}`;
 }
@@ -622,9 +625,9 @@ if (btnVolverAnime && animeId) {
 // Leer preferencia de servidores de localStorage
 const serversPreference = localStorage.getItem("serverPreference");
 
-document.title = animeId
-  ? "AniZen - " + animeId.replaceAll("-", " ") + " - " + (episodeNumber || "")
-  : "AniZen";
+if (animeId) {
+  document.title = "AniZen - " + animeId.replaceAll("-", " ") + " - " + (episodeNumber || "");
+}
 
 const btnSiguiente = document.getElementById("btn-siguiente-episodio");
 const btnAnterior = document.getElementById("btn-anterior-episodio");
@@ -636,29 +639,40 @@ const textoSelectorEpisodio = document.getElementById("texto-selector-episodio")
 const videoContenedorGlobal = document.getElementById("video");
 
 // Variable global para capítulos vistos (compartida con refrescarUIEstadoCapitulo)
+// Es un espejo del store compartido progreso.js: la fuente de verdad vive
+// allí para que anime.js, ver.js e index.js nunca trabajen con copias
+// distintas del mismo documento de Firestore.
 let capitulosVistosGlobales = [];
-// Usuario para el que se cargó capitulosVistosGlobales: si cambia la sesión
-// en la misma página, la caché se descarta y se vuelve a leer una vez.
-let capitulosVistosCargadosPara = null;
 
-// Lee el documento caps-vistos una sola vez por usuario/página. Antes cada
-// salto de capítulo hacía 2 getDoc (toggle + refrescarUI) sobre el mismo doc.
-// La promesa compartida evita lecturas dobles si dos consumidores la piden
-// antes de que termine la primera.
-let promesaCapitulosVistos = null;
+// Lee el progreso una sola vez por anime/sesión a través del store. Si el
+// estado ya está en memoria —p. ej. se acaba de marcar en la ficha del
+// anime— devuelve al instante sin ir a Firestore.
 async function asegurarCapitulosVistos(user) {
-  if (capitulosVistosCargadosPara !== user) {
-    if (!promesaCapitulosVistos) {
-      promesaCapitulosVistos = (async () => {
-        const animeRef = doc(db, "usuarios", user, "caps-vistos", animeId);
-        const docSnap = await getDoc(animeRef);
-        capitulosVistosGlobales = docSnap.exists() ? docSnap.data().episodiosVistos || [] : [];
-        capitulosVistosCargadosPara = user;
-      })().finally(() => { promesaCapitulosVistos = null; });
-    }
-    await promesaCapitulosVistos;
-  }
+  const lista = await obtenerVistos(animeId, user);
+  if (lista) capitulosVistosGlobales = lista.map(String);
   return capitulosVistosGlobales;
+}
+
+// Suscripción al store: cualquier cambio de caps-vistos de este anime
+// (hecho aquí o en la ficha del anime) actualiza la copia local y la UI.
+let fnVistosSuscripcion = null;
+let animeSuscritoProgreso = null;
+
+function asegurarSuscripcionProgreso() {
+  if (animeSuscritoProgreso === animeId) return;
+  if (fnVistosSuscripcion) desuscribirVistos(animeSuscritoProgreso, fnVistosSuscripcion);
+  animeSuscritoProgreso = animeId;
+  const animeSuscrito = animeId;
+  fnVistosSuscripcion = (vistos) => {
+    if (animeSuscrito !== animeId) return;
+    capitulosVistosGlobales = vistos.map(String);
+    // Marcar el dropdown como obsoleto: se regenera con el estado nuevo
+    // la próxima vez que se pida, sin reconstruirlo en cada toggle.
+    dropdownGenerado = false;
+    actualizarEstadoActivoDropdown();
+    refrescarUIEstadoCapitulo();
+  };
+  suscribirVistos(animeId, fnVistosSuscripcion);
 }
 
 // Cache del dropdown generado para evitar regeneraciones innecesarias
@@ -714,7 +728,7 @@ let firestoreEnPausaPorCuota = false;
 // visitas o cambios de capítulo lo usan sin volver a preguntar a la API.
 // `confiable` marca que viene de esta caché: como animeId y la temporada
 // efectiva son fijos por página, se puede usar sin revalidar la temporada.
-const CLAVE_CACHE_VIDRIFT = animeId ? `vidrift:tmdb:${animeId}` : null;
+let CLAVE_CACHE_VIDRIFT = animeId ? `vidrift:tmdb:${animeId}` : null;
 const CACHE_VIDRIFT_TTL = 7 * 24 * 60 * 60 * 1000;
 
 function persistirCacheTmdbVidrift() {
@@ -913,7 +927,7 @@ function seleccionarCapitulo(numCapitulo) {
 }
 
 function actualizarNumeroCapitulo() {
-  document.title = "AniZen - " + animeId + " - " + episodioActualIndex;
+  aplicarSEOVer();
   const btnCapElement = document.getElementById("btn-cap");
   if (btnCapElement) {
     btnCapElement.textContent = `Episodio ${episodioActualIndex}`;
@@ -1128,22 +1142,106 @@ function actualizarEstadoBotonDoblado(servidores) {
   }
 }
 
-import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp, runTransaction, arrayUnion } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
-import { firebaseConfig } from "./firebaseconfig.js";
-import { mostrarPildora, crearAnimeCard, observerAnimeCards, scrollFilaUnaTarjeta, scrollContenedorUnaTarjeta, attachWheelScrollHorizontal } from "./utils.js";
-import { attachIaGridWheelScroll, loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt } from "./ai-recommendations.js";
+import { doc, getDoc, setDoc, serverTimestamp, runTransaction, arrayUnion } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
+import { db } from "./firebase-login.js";
+import { mostrarPildora as mostrarPildoraUtil, crearAnimeCard, observerAnimeCards, scrollFilaUnaTarjeta, scrollContenedorUnaTarjeta, attachWheelScrollHorizontal } from "./utils.js";
+import { attachIaGridWheelScroll, loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeletonsSugerencias } from "./ai-recommendations.js";
+import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos } from "./progreso.js";
 
-// Inicialización de Firebase optimizada
-const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
-const db = getFirestore(app);
+// En la SPA el reproductor es una sección de index: las píldoras de
+// acciones async ("Actualizando...", capítulo visto, etc.) que terminan
+// después de salir no deben aparecer sobre index. En ver.html standalone
+// body siempre tiene la clase pagina-ver.
+function mostrarPildora(...args) {
+  if (!document.body.classList.contains('pagina-ver')) return;
+  mostrarPildoraUtil(...args);
+}
+
+// ===== SEO (meta description, canonical, OG, Twitter, JSON-LD) =====
+// La página canónica indexable es ver.html; en la SPA (?ver=) estos
+// metadatos apuntan a la misma URL para unificar señales.
+const SEO_SITE_URL = 'https://ani.zenlite.workers.dev';
+
+const setMetaTag = (attr, key, content) => {
+  let el = document.head.querySelector(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+};
+
+const tituloFormateadoVer = () => {
+  const base = (tituloAnime || animeId || '').replaceAll('-', ' ').trim();
+  if (!base) return 'Anime';
+  return base.charAt(0).toUpperCase() + base.slice(1);
+};
+
+function aplicarSEOVer() {
+  const titulo = tituloFormateadoVer();
+  const ep = Number.isInteger(episodioActualIndex) && episodioActualIndex > 0 ? episodioActualIndex : null;
+  const descripcion = ep
+    ? `Mira ${titulo} episodio ${ep} online gratis en HD, sin anuncios ni registro, en AniZen.`
+    : `Mira ${titulo} online gratis en HD, sin anuncios ni registro, en AniZen.`;
+  const descripcionCorta = descripcion.length > 160 ? `${descripcion.slice(0, 157)}...` : descripcion;
+  const urlCanonica = `${SEO_SITE_URL}/ver?id=${encodeURIComponent(animeId || '')}${ep ? `&episode=${ep}` : ''}`;
+  const urlAnime = `${SEO_SITE_URL}/anime?id=${encodeURIComponent(animeId || '')}`;
+  const imagen = portadaAnime || `${SEO_SITE_URL}/icons/ogimagen.png`;
+
+  document.title = `AniZen - ${titulo}${ep ? ` - Episodio ${ep}` : ''} | Anime Online Gratis HD`;
+
+  setMetaTag('name', 'description', descripcionCorta);
+  setMetaTag('name', 'robots', 'index, follow');
+
+  setMetaTag('property', 'og:type', 'video.tv_show');
+  setMetaTag('property', 'og:url', urlCanonica);
+  setMetaTag('property', 'og:title', `${titulo}${ep ? ` - Episodio ${ep}` : ''} | AniZen`);
+  setMetaTag('property', 'og:description', descripcionCorta);
+  setMetaTag('property', 'og:image', imagen);
+  setMetaTag('property', 'og:site_name', 'AniZen');
+  setMetaTag('property', 'og:locale', 'es_ES');
+
+  setMetaTag('name', 'twitter:card', 'summary_large_image');
+  setMetaTag('name', 'twitter:url', urlCanonica);
+  setMetaTag('name', 'twitter:title', `${titulo}${ep ? ` - Episodio ${ep}` : ''} | AniZen`);
+  setMetaTag('name', 'twitter:description', descripcionCorta);
+  setMetaTag('name', 'twitter:image', imagen);
+
+  let canonical = document.querySelector('link[rel="canonical"]');
+  if (!canonical) {
+    canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    document.head.appendChild(canonical);
+  }
+  canonical.href = urlCanonica;
+
+  let ld = document.getElementById('seo-jsonld');
+  if (!ld) {
+    ld = document.createElement('script');
+    ld.type = 'application/ld+json';
+    ld.id = 'seo-jsonld';
+    document.head.appendChild(ld);
+  }
+  ld.textContent = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'TVEpisode',
+    name: `${titulo}${ep ? ` - Episodio ${ep}` : ''}`,
+    url: urlCanonica,
+    image: imagen,
+    description: descripcionCorta,
+    inLanguage: 'es',
+    partOfSeries: { '@type': 'TVSeries', name: titulo, url: urlAnime },
+    ...(ep ? { episodeNumber: ep } : {})
+  });
+}
 
 const btnCap = document.getElementById("btn-cap");
-if (btnVolverAnime) btnVolverAnime.textContent = tituloAnime;
-if (btnCap) btnCap.textContent = `Episodio ${episodioActualIndex}`;
-
-// Inicializar el número del capítulo y los textos de navegación
-actualizarNumeroCapitulo();
+if (animeId) {
+  if (btnVolverAnime) btnVolverAnime.textContent = tituloAnime;
+  if (btnCap) btnCap.textContent = `Episodio ${episodioActualIndex}`;
+  actualizarNumeroCapitulo();
+}
 
 const btnEstadoCapitulo = document.getElementById("btn-estado-episodio");
 const textoEstado = document.getElementById("texto-estado-episodio");
@@ -1151,10 +1249,7 @@ let toggleInProgress = false;
 
 async function refrescarUIEstadoCapitulo() {
   const user = localStorage.getItem("userID");
-  if (!user) {
-    debugLog("No hay usuario autenticado; no se actualiza el estado del capítulo.");
-    return;
-  }
+  // Sin sesión, asegurarCapitulosVistos lee el progreso anónimo local.
 
   let capitulosVistos;
   try {
@@ -1185,12 +1280,8 @@ async function toggleYGuardarEstadoCapitulo() {
     return;
   }
   const user = localStorage.getItem("userID");
-  if (!user) {
-    mostrarPildora("Inicia sesión para guardar tu progreso", "no-user",
-      () => document.getElementById("confirm-login")?.click());
-    return;
-  }
-  mostrarPildora("Actualizando...", "default");
+  // Sin sesión el guardado va al progreso anónimo de localStorage.
+  if (user) mostrarPildora("Actualizando...", "default");
   toggleInProgress = true;
   // Se captura antes del primer await: el salto automático de capítulo puede
   // ejecutar este guardado en paralelo con cargarVideoDesdeEpisodio, que
@@ -1198,11 +1289,6 @@ async function toggleYGuardarEstadoCapitulo() {
   const indiceCapitulo = episodioActualIndex;
 
   try {
-    const animeRef = doc(db, "usuarios", user, "caps-vistos", animeId);
-    // Reutiliza la lectura cacheada: al marcar se usa arrayUnion y al quitar
-    // se valida el estado más reciente dentro de una transacción.
-    const episodiosVistos = await asegurarCapitulosVistos(user);
-
     if (!episodios || episodios.length === 0 || indiceCapitulo < 0) {
       debugLog("Lista de episodios no disponible o índice inválido.");
       return;
@@ -1211,63 +1297,34 @@ async function toggleYGuardarEstadoCapitulo() {
     const episodioId = String(indiceCapitulo);
     const titulo = btnVolverAnime?.textContent || tituloAnime;
 
+    // Estado actual desde el store compartido (memoria o espejo local:
+    // normalmente no implica lectura a Firestore).
+    const episodiosVistos = await asegurarCapitulosVistos(user);
     const estaVistoActualmente = episodiosVistos.includes(episodioId);
     const nuevoEstadoVisto = !estaVistoActualmente;
 
-    const episodiosActuales = new Set(episodiosVistos);
-
-    // Mantenemos la estructura condicional if/else
-    if (nuevoEstadoVisto) {
-      episodiosActuales.add(episodioId);
-    } else {
-      episodiosActuales.delete(episodioId);
-    }
-
-    const arrayNuevosVistos = Array.from(episodiosActuales);
+    const statusElement = document.getElementById('statuscargado');
+    const estadoTexto = statusElement ? statusElement.textContent : '';
+    const esFinalizadoPorEstado = (estadoTexto === 'Finalizado' || estadoTexto === 'Concluido');
+    const totalEpisodios = episodios.length;
 
     try {
-      const statusElement = document.getElementById('statuscargado');
-      const estadoTexto = statusElement ? statusElement.textContent : '';
-      const esFinalizadoPorEstado = (estadoTexto === 'Finalizado' || estadoTexto === 'Concluido');
-      const totalEpisodios = episodios.length;
-      const vistosTodosLosCaps = arrayNuevosVistos.length >= totalEpisodios && totalEpisodios > 0;
+      // El store hace la escritura atómica (arrayUnion al marcar,
+      // transacción al quitar) y actualiza la caché compartida de forma
+      // optimista: anime.js e index.js ven el cambio sin re-leer.
+      await fijarVisto(animeId, episodioId, nuevoEstadoVisto, {
+        user,
+        titulo,
+        portada: portadaAnime,
+        extrasVistos: (nuevos) => ({
+          esFinalizadoPorVistos: nuevoEstadoVisto
+            && esFinalizadoPorEstado
+            && nuevos.length >= totalEpisodios
+            && totalEpisodios > 0
+        })
+      });
 
-      if (nuevoEstadoVisto) {
-        await setDoc(animeRef, {
-          titulo,
-          portada: portadaAnime,
-          fechaAgregado: serverTimestamp(),
-          episodiosVistos: arrayUnion(episodioId),
-          esFinalizadoPorVistos: esFinalizadoPorEstado && vistosTodosLosCaps
-        }, { merge: true });
-      } else {
-        // La caché sirve para la UI, pero no decide qué se elimina. La
-        // transacción lee el estado más reciente y solo borra el documento
-        // si de verdad no quedan episodios vistos en ninguna sesión.
-        await runTransaction(db, async transaction => {
-          const snapActual = await transaction.get(animeRef);
-          if (!snapActual.exists()) return;
-
-          const restantes = (snapActual.data().episodiosVistos || [])
-            .map(String)
-            .filter(numero => numero !== episodioId);
-
-          if (restantes.length === 0) {
-            transaction.delete(animeRef);
-            return;
-          }
-
-          transaction.set(animeRef, {
-            titulo,
-            portada: portadaAnime,
-            fechaAgregado: serverTimestamp(),
-            episodiosVistos: restantes,
-            esFinalizadoPorVistos: false
-          }, { merge: true });
-        });
-      }
-
-      capitulosVistosGlobales = arrayNuevosVistos;
+      capitulosVistosGlobales = (await obtenerVistos(animeId, user))?.map(String) || capitulosVistosGlobales;
       dropdownGenerado = false;
       generarDropdownCapitulos();
 
@@ -1276,42 +1333,36 @@ async function toggleYGuardarEstadoCapitulo() {
         nuevoEstadoVisto ? "visto" : "eliminado"
       );
     } catch (error) {
-
-      // Revertir UI en caso de error
-      // await refrescarUIEstadoCapitulo();
+      console.error("[ver] Error al guardar estado del capítulo:", error);
+      // El store ya revirtió su caché y notificó; refrescar la UI la
+      // devuelve al estado real de Firestore.
+      await refrescarUIEstadoCapitulo();
     }
+  } catch (errorExterno) {
+    console.error("[ver] toggle error externo:", errorExterno);
   } finally {
     toggleInProgress = false;
   }
 }
 // A diferencia del botón, este flujo nunca desmarca un capítulo ya visto.
 async function marcarCapituloActualComoVisto() {
-  const usuario = localStorage.getItem("userID");
-  if (!usuario || toggleInProgress || btnEstadoCapitulo?.classList.contains("visto")) return;
+  if (toggleInProgress || btnEstadoCapitulo?.classList.contains("visto")) return;
 
   await toggleYGuardarEstadoCapitulo();
 }
 
-// Esperar a que el estado de autenticación esté listo
+// Esperar a que el estado de autenticación esté listo. Sin sesión también
+// se refresca: el progreso anónimo vive en localStorage.
 document.addEventListener("authStateReady", async (event) => {
-  if (event.detail.user) {
-    try {
-      await refrescarUIEstadoCapitulo();
-    } catch (error) {
-      debugLog("Error al refrescar el estado del capítulo tras authStateReady:", error);
-    }
-  } else {
-    debugLog("Usuario no autenticado según authStateReady.");
+  if (!animeId) return;
+  try {
+    await refrescarUIEstadoCapitulo();
+  } catch (error) {
+    debugLog("Error al refrescar el estado del capítulo tras authStateReady:", error);
   }
 });
 
 btnEstadoCapitulo?.addEventListener("click", async () => {
-  const user = localStorage.getItem("userID");
-  if (!user) {
-    mostrarPildora("Inicia sesión para guardar tu progreso", "no-user",
-      () => document.getElementById("confirm-login")?.click());
-    return
-  }
   if (toggleInProgress) {
     debugLog("Clic ignorado: operación en progreso.");
     return;
@@ -1400,8 +1451,9 @@ function crearNoticiaHTML(noticia) {
         alt="${titulo}" 
         class="noticia-imagen"
         loading="lazy"
+        decoding="async"
         onerror="this.style.display='none'">
-    <h3 class="noticia-titulo">${titulo}</h3>
+    <span class="noticia-titulo">${titulo}</span>
     <p class="noticia-fecha">${escaparHTML(fechaFiltrada || 'Sin fecha')}</p>
   `;
 
@@ -1510,9 +1562,7 @@ async function manejarNoticias() {
   });
 }
 
-manejarNoticias();
-
-
+// manejarNoticias() se invoca desde iniciarVer() (una sola vez por sesión).
 function filtrarServidores(servidores, solodoblado = false) {
   if (!servidores) return [];
   return servidores.filter(servidor => {
@@ -1862,10 +1912,10 @@ let sugerenciasController = null;
 let ultimoIdSugerencias = null;
 
 // Sugerencias generadas por IA a partir del anime actual.
-// La sección nace oculta en el HTML y solo se muestra si hay tarjetas.
+// La sección siempre es visible: el HTML ya trae skeletons de carga.
 async function cargarSugerenciasIA() {
-  const section = document.getElementById('sugerencias');
-  const grid = document.getElementById('anime-grid-sugerencias');
+  const section = document.getElementById('sugerencias-ver') || document.getElementById('sugerencias');
+  const grid = document.getElementById('anime-grid-sugerencias-ver') || document.getElementById('anime-grid-sugerencias');
   if (!section || !grid || !animeId) return;
 
   if (ultimoIdSugerencias === animeId) return;
@@ -1886,6 +1936,10 @@ async function cargarSugerenciasIA() {
   const tituloActual = tituloAnime || animeId.replaceAll('-', ' ');
   const prompt = buildFavoritesAnimePrompt([tituloActual], [tituloActual], '', 7);
 
+  // Skeletons de carga en lugar de las tarjetas del anime anterior;
+  // loadIaRecommendationsIntoGrid las reemplaza al llegar la respuesta.
+  pintarSkeletonsSugerencias(grid, 7);
+
   await loadIaRecommendationsIntoGrid({
     prompt,
     grid,
@@ -1893,14 +1947,13 @@ async function cargarSugerenciasIA() {
     signal,
     crearAnimeCard,
     observerAnimeCards,
-    max: 7
+    max: 7,
+    // Misma clave que usa la ficha de anime: con el mismo id las
+    // sugerencias salen de la caché compartida sin otra llamada.
+    cacheKey: animeId
   });
-
-  if (!signal.aborted && ultimoIdSugerencias === animeId && grid.querySelector('.anime-card')) {
-    section.style.display = 'flex';
-  }
 }
-cargarSugerenciasIA();
+// cargarSugerenciasIA() se invoca desde iniciarVer() por cada anime.
 function aplicarFondoAnime(anime) {
   const bannerUrl = anime.banner;
   const portadaUrl = anime.portada || anime.cover;
@@ -2076,10 +2129,12 @@ async function cargarVideoDesdeEpisodioInterno(index) {
   }
 
   episodioActualIndex = index;
+  // En la SPA la URL usa ?ver=; en ver.html standalone usa ?id=.
+  const paramAnime = new URLSearchParams(window.location.search).has("ver") ? "ver" : "id";
   history.replaceState(
     {},
     "",
-    `${window.location.pathname}?id=${animeId}&episode=${ep.number}&servers=${modoDoblado ? "dob" : "sub"}`
+    `${window.location.pathname}?${paramAnime}=${animeId}&episode=${ep.number}&servers=${modoDoblado ? "dob" : "sub"}`
   );
 
   // Los botones anterior/siguiente y el dropdown reflejan el nuevo episodio
@@ -2894,6 +2949,9 @@ async function mostrarVideo(link, botonSeleccionado) {
       let subtituloEspanolPendiente = null;
       let intentosSubtituloEspanol = 0;
       let timeoutSubtituloEspanol = null;
+      let audioEspanolPendiente = null;
+      let intentosAudioEspanol = 0;
+      let timeoutAudioEspanol = null;
       let audioComprobado = !preferirAudioEspanol;
       let subtitulosComprobados = false;
       let recibirEstadoVidrift;
@@ -2904,6 +2962,10 @@ async function mostrarVideo(link, botonSeleccionado) {
       let servidorVidriftOriginal = null;
       let servidorSinSubtituloEspanol = null;
       let confirmacionesSinSubtituloEspanol = 0;
+      const servidoresVidriftAudioProbados = new Set();
+      let servidorVidriftAudioOriginal = null;
+      let servidorSinAudioEspanol = null;
+      let confirmacionesSinAudioEspanol = 0;
 
       const enviarInformacionSiguienteAVidrift = () => {
         // Mismo criterio que los botones de navegación: el siguiente es el
@@ -2936,6 +2998,7 @@ async function mostrarVideo(link, botonSeleccionado) {
 
       const limpiarListenerVidrift = () => {
         clearTimeout(timeoutSubtituloEspanol);
+        clearTimeout(timeoutAudioEspanol);
         clearInterval(intervaloEstadoVidrift);
         window.removeEventListener("message", recibirEstadoVidrift);
       };
@@ -2986,17 +3049,42 @@ async function mostrarVideo(link, botonSeleccionado) {
         }, 1200);
       };
 
+      // El doblado puede llegar como pista de audio del servidor actual o
+      // como otra "source" (las etiquetas de Vidrift son "Servidor · Idioma").
+      // Se confirma por el estado real, igual que el subtítulo.
+      const seleccionarAudioEspanol = (campo, valor) => {
+        const pendiente = `${campo}:${valor}`;
+        if (!valor || audioEspanolPendiente === pendiente) return;
+        audioEspanolPendiente = pendiente;
+        iframe.contentWindow.postMessage(
+          { type: "vidrift:set", [campo]: valor },
+          ORIGEN_VIDRIFT
+        );
+        clearTimeout(timeoutAudioEspanol);
+        timeoutAudioEspanol = setTimeout(() => {
+          if (reproduccionId !== reproduccionActualId || audioEspanolPendiente !== pendiente) return;
+          if (intentosAudioEspanol++ < 2) seleccionarAudioEspanol(campo, valor);
+          else audioEspanolPendiente = null;
+        }, 1200);
+      };
+
       recibirEstadoVidrift = (event) => {
         if (event.origin !== ORIGEN_VIDRIFT || event.source !== iframe.contentWindow) return;
-        if (event.data?.type === "vidrift:command-error" && event.data.field === "subtitle") {
-          subtituloEspanolPendiente = null;
-          clearTimeout(timeoutSubtituloEspanol);
+        if (event.data?.type === "vidrift:command-error") {
+          if (event.data.field === "subtitle") {
+            subtituloEspanolPendiente = null;
+            clearTimeout(timeoutSubtituloEspanol);
+          } else if (event.data.field === "audio" || event.data.field === "source") {
+            audioEspanolPendiente = null;
+            clearTimeout(timeoutAudioEspanol);
+          }
           return;
         }
         if (event.data?.type !== "vidrift:state") return;
 
         estadoVidriftActual = event.data;
         const audioEspanol = event.data.audios?.find(esEspanol);
+        const fuenteEspanol = event.data.sources?.find(esEspanol);
         const subtituloEspanol = event.data.subtitles?.find(esEspanol);
         // Las primeras respuestas pueden llegar antes que las pistas. Solo
         // consideramos "sin español" tras varias respuestas iguales, una vez
@@ -3054,8 +3142,69 @@ async function mostrarVideo(link, botonSeleccionado) {
           }
         }
 
-        if (preferirAudioEspanol && audioEspanol && event.data.audio !== audioEspanol.value) {
-          iframe.contentWindow.postMessage({ type: "vidrift:set", audio: audioEspanol.value }, ORIGEN_VIDRIFT);
+        if (preferirAudioEspanol) {
+          // Primero se intenta la pista de audio del servidor actual; si no
+          // existe, se busca una fuente cuya etiqueta indique español
+          // ("Servidor · Español"). Solo se da por comprobado cuando el
+          // estado confirma el valor pedido o cuando las listas ya llegaron
+          // completas sin ninguna opción en español.
+          if (audioEspanol) {
+            if (event.data.audio === audioEspanol.value) {
+              audioEspanolPendiente = null;
+              clearTimeout(timeoutAudioEspanol);
+              audioComprobado = true;
+            } else if (audioEspanolPendiente !== `audio:${audioEspanol.value}`) {
+              intentosAudioEspanol = 0;
+              seleccionarAudioEspanol("audio", audioEspanol.value);
+            }
+          } else if (fuenteEspanol) {
+            if (event.data.source === fuenteEspanol.value) {
+              audioEspanolPendiente = null;
+              clearTimeout(timeoutAudioEspanol);
+              audioComprobado = true;
+            } else if (audioEspanolPendiente !== `source:${fuenteEspanol.value}`) {
+              intentosAudioEspanol = 0;
+              seleccionarAudioEspanol("source", fuenteEspanol.value);
+            }
+          } else if (Array.isArray(event.data.audios) && Array.isArray(event.data.sources)) {
+            // Listas resueltas y sin español en este servidor: el doblado
+            // puede vivir en otro servidor interno de Vidrift (cada uno
+            // trae su propio audio). Se confirma varias veces antes de
+            // cambiar para no reaccionar a estados a medio cargar.
+            if (servidorActual && videoCargado) {
+              if (servidorActual === servidorSinAudioEspanol) {
+                confirmacionesSinAudioEspanol++;
+              } else {
+                servidorSinAudioEspanol = servidorActual;
+                confirmacionesSinAudioEspanol = 1;
+              }
+            }
+            if (confirmacionesSinAudioEspanol >= 3) {
+              servidorVidriftAudioOriginal ??= servidorActual;
+              if (servidorActual) servidoresVidriftAudioProbados.add(servidorActual);
+              const siguienteServidor = event.data.servers?.find((servidor) =>
+                servidor.value && servidor.value !== servidorActual
+                  && (!servidor.state || servidor.state === "ready")
+                  && !servidoresVidriftAudioProbados.has(servidor.value)
+              );
+              if (siguienteServidor) {
+                debugLog("[Vidrift] Sin audio en español; probando servidor interno", siguienteServidor);
+                confirmacionesSinAudioEspanol = 0;
+                servidorSinAudioEspanol = null;
+                servidoresVidriftAudioProbados.add(siguienteServidor.value);
+                iframe.contentWindow.postMessage({ type: "vidrift:set", server: siguienteServidor.value }, ORIGEN_VIDRIFT);
+              } else {
+                // Vidrift no tiene doblado en ningún servidor interno: se
+                // restaura el original y se conserva su audio. Nunca se
+                // salta a un servidor externo por esto.
+                debugLog("[Vidrift] Ningún servidor interno tiene audio en español; se conserva el audio actual");
+                if (servidorActual && servidorActual !== servidorVidriftAudioOriginal) {
+                  iframe.contentWindow.postMessage({ type: "vidrift:set", server: servidorVidriftAudioOriginal }, ORIGEN_VIDRIFT);
+                }
+                audioComprobado = true;
+              }
+            }
+          }
         }
         if (preferirSubtitulosEspanol && subtituloEspanol) {
           if (event.data.subtitle === subtituloEspanol.value) {
@@ -3067,7 +3216,6 @@ async function mostrarVideo(link, botonSeleccionado) {
             seleccionarSubtituloEspanol(subtituloEspanol);
           }
         }
-        audioComprobado ||= !preferirAudioEspanol || Array.isArray(event.data.audios);
         subtitulosComprobados ||= pistasSubtitulosDisponibles
           && event.data.subtitle === subtituloEspanol?.value;
         if (audioComprobado && subtitulosComprobados) {
@@ -3379,31 +3527,203 @@ btnAnterior.addEventListener("click", async (e) => {
 });
 
 
-// Vidrift solo necesita el número de episodio de la URL: se arranca de
-// inmediato, en paralelo con la carga de episodios, sin esperar a Firestore.
-// Si la lista tarda, cargarVideoDesdeEpisodio usa un episodio mínimo.
-ejecutarEnSegundoPlano(
-  cargarVideoDesdeEpisodio(episodioActualIndex),
-  "No se pudo iniciar la carga temprana del episodio"
-);
+// ===== Navegación SPA (sección PaginaVer dentro de index.html) =====
+// En ver.html standalone el módulo arranca solo con ?id=; en index.html el
+// router llama a window.__verNav() y este módulo lee location.search.
+let animeVerActual = null;
+let noticiasVerCargadas = false;
 
-cargarEpisodios()
-  .then(() => {
-    episodiosCargaTerminada = true;
-    actualizarEstadoBotones();
-    // Generar dropdown después de cargar episodios inicialmente
-    if (typeof generarDropdownCapitulos === 'function') {
-      generarDropdownCapitulos();
+function reiniciarEstadoVer() {
+  // Limpiar el fondo del anime/episodio anterior: --background-image
+  // pinta el ::before del body y quedaría la imagen vieja hasta que la
+  // nueva cargue. Se quita fondo-animado para reiniciar la animación.
+  document.body.style.setProperty('--background-image', 'none');
+  document.body.classList.remove('fondo-animado');
+
+  episodios = [];
+  episodiosCargados = false;
+  episodiosCargaTerminada = false;
+  embeds = [];
+  servidorActualIndex = 0;
+  cancelarFallbackDeCarga();
+  limpiarPreferenciaSubtitulos?.();
+  limpiarPreferenciaSubtitulos = null;
+  ventanaVidriftActiva = null;
+  cambioEpisodioVidriftEnCurso = false;
+  saltoOutroVidriftEnCurso = false;
+  cacheTmdbVidrift = null;
+  promesaTmdbVidrift = null;
+  firestoreTmdbConsultado = false;
+  documentoAnimeCache = undefined;
+  episodioOffsetTemporadaVidrift = 0;
+  promesaOffsetTemporada = null;
+  promesaCadenaTemporadas = null;
+  promesaTemporadaEfectiva = null;
+  cacheAnimeApi.clear();
+  serverCache.clear();
+  capitulosVistosGlobales = [];
+  dropdownGenerado = false;
+  episodioCargadoIndex = null;
+  promesaDatosAnime = null;
+  ultimoIdSugerencias = null;
+  sugerenciasController?.abort();
+  sugerenciasController = null;
+  const gridSugerencias = document.getElementById('anime-grid-sugerencias-ver')
+    || document.getElementById('anime-grid-sugerencias');
+  if (gridSugerencias) pintarSkeletonsSugerencias(gridSugerencias, 7);
+  // Invalidar cualquier carga/reproducción en curso del anime anterior.
+  reproduccionActualId++;
+}
+
+async function iniciarVer() {
+  params = new URLSearchParams(location.search);
+  const nuevoId = params.get("id") || params.get("ver");
+  if (!nuevoId) return;
+
+  episodeNumber = params.get("episode");
+  serversParam = params.get("servers");
+
+  // Mismo anime, otro episodio/servidor (popstate o enlace directo):
+  // se actualiza la reproducción sin reiniciar toda la vista.
+  if (animeVerActual === nuevoId) {
+    animeId = nuevoId;
+    asegurarSuscripcionProgreso();
+    const epNum = Number.parseInt(episodeNumber, 10);
+    const nuevoEpisodio = Number.isInteger(epNum) && epNum >= 0 ? epNum : 1;
+    const serversCambio = serversParam !== null
+      && ((serversParam === "dob") !== modoDoblado);
+
+    if (serversCambio) {
+      preferenciaDoblado = serversParam === "dob";
+      modoDoblado = preferenciaDoblado;
+      actualizarEstadoSwitch(btnCambioServers, modoDoblado && !btnCambioServers?.disabled);
     }
-    actualizarTextoBotonesNavegacion();
-  })
-  .catch(error => {
-    episodiosCargaTerminada = true;
-    console.error("Error al cargar episodios inicialmente:", error);
-    // Si la lista nunca llega, la navegación queda desactivada con
-    // textos limpios en vez de mostrar capítulos equivocados.
-    actualizarTextoBotonesNavegacion();
+
+    const reproductorVacio = !videoContenedorGlobal
+      || !videoContenedorGlobal.querySelector("iframe");
+    if (nuevoEpisodio !== episodioActualIndex || serversCambio || reproductorVacio) {
+      episodioActualIndex = nuevoEpisodio;
+      tituloAnime = animeId.replaceAll("-", " ");
+      actualizarNumeroCapitulo();
+      sincronizarUINavegacion();
+      cargarVideoDesdeEpisodio(episodioActualIndex);
+      refrescarUIEstadoCapitulo();
+    }
+    return;
+  }
+
+  // Anime nuevo (o primera visita): reset completo y arranque.
+  animeId = nuevoId;
+  animeVerActual = animeId;
+  asegurarSuscripcionProgreso();
+  reiniciarEstadoVer();
+
+  tituloAnime = animeId.replaceAll("-", " ");
+  portadaAnime = '';
+  const epNum = Number.parseInt(episodeNumber, 10);
+  episodioActualIndex = Number.isInteger(epNum) && epNum >= 0 ? epNum : 1;
+  preferenciaDoblado = serversParam === "dob" || (serversParam === null && serversPreference === "dob");
+  modoDoblado = preferenciaDoblado;
+  CLAVE_CACHE_VIDRIFT = `vidrift:tmdb:${animeId}`;
+
+  if (btnVolverAnime) {
+    btnVolverAnime.href = `/anime?id=${encodeURIComponent(animeId)}`;
+    btnVolverAnime.textContent = tituloAnime;
+  }
+  if (btnCap) {
+    btnCap.textContent = `Episodio ${episodioActualIndex}`;
+  }
+  document.title = "AniZen - " + animeId.replaceAll("-", " ") + " - " + (episodeNumber || "");
+  // El modo cine es una preferencia persistente: se restaura al volver.
+  document.body.classList.toggle("cine", localStorage.getItem("cineActivo") === "true");
+
+  const videoDiv = videoContenedorGlobal;
+  if (videoDiv) videoDiv.innerHTML = "";
+  if (dropdownCapitulos) {
+    dropdownCapitulos.innerHTML = "";
+    dropdownCapitulos.classList.add("oculto");
+  }
+
+  cargarCacheTmdbVidriftPersistida();
+
+  if (!noticiasVerCargadas) {
+    noticiasVerCargadas = true;
+    manejarNoticias();
+  }
+  cargarSugerenciasIA();
+
+  // Vidrift solo necesita el número de episodio de la URL: se arranca de
+  // inmediato, en paralelo con la carga de episodios, sin esperar a Firestore.
+  // Si la lista tarda, cargarVideoDesdeEpisodio usa un episodio mínimo.
+  ejecutarEnSegundoPlano(
+    cargarVideoDesdeEpisodio(episodioActualIndex),
+    "No se pudo iniciar la carga temprana del episodio"
+  );
+
+  cargarEpisodios()
+    .then(() => {
+      episodiosCargaTerminada = true;
+      // Refresca SEO con el título/portada reales ya cargados.
+      aplicarSEOVer();
+      actualizarEstadoBotones();
+      // Generar dropdown después de cargar episodios inicialmente
+      if (typeof generarDropdownCapitulos === 'function') {
+        generarDropdownCapitulos();
+      }
+      actualizarTextoBotonesNavegacion();
+    })
+    .catch(error => {
+      episodiosCargaTerminada = true;
+      console.error("Error al cargar episodios inicialmente:", error);
+      // Si la lista nunca llega, la navegación queda desactivada con
+      // textos limpios en vez de mostrar capítulos equivocados.
+      actualizarTextoBotonesNavegacion();
+    });
+}
+
+window.__verNav = iniciarVer;
+
+// Al salir de la sección PaginaVer hay que destruir el reproductor: el
+// iframe de Vidrift seguiría reproduciendo audio aunque esté oculto.
+// La preferencia de cine queda en localStorage y se restaura al volver.
+function salirDeVerSPA() {
+  if (pantallaCompletaSimulada) quitarPantallaCompletaSimulada();
+  reproduccionActualId++;
+  ventanaVidriftActiva = null;
+  cambioEpisodioVidriftEnCurso = false;
+  saltoOutroVidriftEnCurso = false;
+  if (videoContenedorGlobal) videoContenedorGlobal.innerHTML = "";
+  episodioCargadoIndex = null;
+  document.body.classList.remove("cine");
+  document.documentElement.classList.remove("video-pantalla-completa", "video-fs-simulado");
+}
+window.__verLeave = salirDeVerSPA;
+
+// Pausa el embed sin destruirlo (p. ej. cuando la búsqueda tapa la
+// sección en la SPA): el reproductor queda donde estaba y se reanuda
+// manualmente al volver. Vidrift tiene comando oficial por postMessage;
+// para el resto de iframes se simula la barra espaciadora, que es el
+// atajo de play/pause más habitual. En cross-origin el evento sintético
+// puede no llegar: se intenta igual y no pasa nada si falla.
+window.__verPausarEmbed = () => {
+  const videoDiv = videoContenedorGlobal;
+  if (!videoDiv) return;
+  videoDiv.querySelectorAll("iframe").forEach((iframe) => {
+    try {
+      iframe.contentWindow?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true })
+      );
+    } catch {
+      // Cross-origin: el iframe no acepta eventos sintéticos.
+    }
   });
+  ventanaVidriftActiva?.postMessage({ type: "vidrift:pause" }, ORIGEN_VIDRIFT);
+};
+
+// En ver.html standalone el módulo arranca solo con ?id=; en index.html el
+// router invoca window.__verNav al mostrar la sección PaginaVer.
+const esPaginaVerStandalone = /\/ver(?:\.html)?\/?$/.test(location.pathname);
+if (esPaginaVerStandalone) iniciarVer();
 
 function establecerModoCine(activo) {
   document.body.classList.toggle("cine", activo);
@@ -3517,20 +3837,21 @@ window.addEventListener('message', async (event) => {
 });
 
 
-document.addEventListener('DOMContentLoaded', () => {
-  const cineBtn = document.getElementById('cine');
+// No usar DOMContentLoaded: en la SPA ver.js se importa después de que el
+// evento ya disparó y el botón cine quedaría sin listener. Como módulo, este
+// código corre con el DOM ya parseado.
+const cineBtn = document.getElementById('cine');
 
-  cineBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    establecerModoCine(!document.body.classList.contains('cine'));
-  });
-
-  // En fase de captura: el primer clic con el modo cine activo solo lo
-  // cierra y no llega al elemento pulsado (botones, enlaces, etc.).
-  document.addEventListener('click', (e) => {
-    if (!document.body.classList.contains('cine')) return;
-    establecerModoCine(false);
-    e.preventDefault();
-    e.stopPropagation();
-  }, true);
+cineBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  establecerModoCine(!document.body.classList.contains('cine'));
 });
+
+// En fase de captura: el primer clic con el modo cine activo solo lo
+// cierra y no llega al elemento pulsado (botones, enlaces, etc.).
+document.addEventListener('click', (e) => {
+  if (!document.body.classList.contains('cine')) return;
+  establecerModoCine(false);
+  e.preventDefault();
+  e.stopPropagation();
+}, true);

@@ -3,6 +3,7 @@ import {collection, doc, getDocs, getDoc, updateDoc, setDoc, query, orderBy, lim
 import { observerAnimeCards, crearAnimeCard, scrollFilaUnaTarjeta } from './utils.js';
 import { buildFavoritesAnimePrompt, fetchIAResponse, parseAnimeNamesFromResponse, resolveAnimeByName } from './ai-recommendations.js';
 import { fetchMALRanking, MAL_RANKING_TYPES, MAL_RANKING_LABELS } from './mal-api.js';
+import { construirContinuarViendo, obtenerDatosAnimeFirestore } from './continuar-viendo.js';
 
 // Registro del Service Worker para PWA
 if ('serviceWorker' in navigator) {
@@ -113,6 +114,7 @@ let directorioJkCargado = false;
 let labCargado = false;
 let listaCargada = false;
 let popularesCargados = false;
+let popularesPreviewCargado = false;
 let horariosCargados = false;
 let preferenciasCargadas = false;
 let contactoCargado = false;
@@ -125,52 +127,6 @@ const CDN_PORTADAS_ANIME = 'https://cdn.jkdesa.com/assets/images/animes/image';
 const TIEMPO_MAXIMO_LECTURA_LISTA_MS = 12000;
 const IMAGEN_PREDETERMINADA = 'img/loading.png';
 const idsDeListasCargados = new Map();
-
-// Cache de promesas para desduplicar peticiones a Firestore y evitar lecturas repetidas
-const cacheAnimesFirestore = new Map();
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos de TTL para datos de animes
-
-function obtenerDatosAnimeFirestore(animeId) {
-  const cachedEntry = cacheAnimesFirestore.get(animeId);
-  
-  // OPTIMIZACIÓN: Verificar si el cache aún es válido (TTL)
-  if (cachedEntry) {
-    const edad = Date.now() - cachedEntry.timestamp;
-    if (edad < CACHE_TTL_MS) {
-      return cachedEntry.promise;
-    } else {
-      // Cache expirado, eliminar
-      cacheAnimesFirestore.delete(animeId);
-    }
-  }
-
-  const promesaLectura = getDoc(doc(db, 'datos-animes', animeId))
-    .then(snap => snap.exists() ? snap.data() : null)
-    .catch(error => {
-      // Un error de red no debe bloquear futuros intentos de esta portada.
-      cacheAnimesFirestore.delete(animeId);
-      console.warn(`[Firestore] Error al consultar datos de ${animeId}:`, error);
-      return null;
-    });
-
-  // Guardar con timestamp para TTL
-  cacheAnimesFirestore.set(animeId, {
-    promise: promesaLectura,
-    timestamp: Date.now()
-  });
-  
-  return promesaLectura;
-}
-
-// OPTIMIZACIÓN: Limpieza periódica del cache para evitar crecimiento indefinido
-setInterval(() => {
-  const ahora = Date.now();
-  for (const [animeId, entry] of cacheAnimesFirestore.entries()) {
-    if (ahora - entry.timestamp > CACHE_TTL_MS) {
-      cacheAnimesFirestore.delete(animeId);
-    }
-  }
-}, CACHE_TTL_MS);
 
 function conTiempoMaximo(promesa, milisegundos, mensaje) {
   let temporizador;
@@ -254,9 +210,29 @@ function crearTarjetaDeLista(anime) {
   return card;
 }
 
+// Scroll por ruta dentro de la SPA: al volver a una sección/página ya
+// visitada se restaura la posición en vez de tirar al usuario arriba.
+const scrollPorRuta = new Map();
+let rutaVisibleActual = null;
+
 export function mostrarSeccionDesdesearch() {
+  const aplicarCambioSeccion = () => {
+  // El anti-flash inline marcó <html> con spa-anime/spa-ver en la carga
+  // directa; a partir de aquí el router gestiona la visibilidad con
+  // .hidden, así que esas clases deben retirarse o todo quedaría oculto.
+  document.documentElement.classList.remove('spa-anime', 'spa-ver');
+
+  // Guarda el scroll de la ruta que se está abandonando.
+  if (rutaVisibleActual) scrollPorRuta.set(rutaVisibleActual, window.scrollY);
+
   let search = window.location.search;
-  
+  const paramsUrl = new URLSearchParams(search);
+
+  // Rutas SPA: ?anime=<slug> muestra la ficha y ?ver=<slug>&episode=N el
+  // reproductor, ambas como secciones de esta misma página.
+  const slugAnimeSpa = paramsUrl.get('anime');
+  const slugVerSpa = paramsUrl.get('ver');
+
   let id = search.split(/[?&]/)[1] || 'Ultimos-Episodios';
   id = decodeURIComponent(id);
 
@@ -265,6 +241,10 @@ export function mostrarSeccionDesdesearch() {
   if (listasLegacy[id]) {
     history.replaceState(null, '', `?Lista&tab=${listasLegacy[id]}`);
     id = 'Lista';
+  }
+
+  if (slugAnimeSpa || slugVerSpa) {
+    id = slugAnimeSpa ? 'PaginaAnime' : 'PaginaVer';
   }
 
   const seccion = document.getElementById(id);
@@ -282,7 +262,10 @@ export function mostrarSeccionDesdesearch() {
     sec.classList.toggle("hidden", sec.id !== id);
   });
 
-  window.scrollTo(0, 0);
+  // Restaura el scroll guardado de esta ruta; primera visita => arriba.
+  const rutaDestino = window.location.search || `#${id}`;
+  window.scrollTo(0, scrollPorRuta.get(rutaDestino) ?? 0);
+  rutaVisibleActual = rutaDestino;
 
   document.querySelectorAll('.menu-item').forEach(item =>
     item.classList.toggle('active-menu-item', item.getAttribute('data-target') === id)
@@ -296,9 +279,9 @@ if (id === 'Ultimos-Episodios') {
     cargarHeroSlider();
     heroSliderCargado = true;
   }
-  // Se re-genera en cada visita a Inicio: se pide un ranking al azar
-  // directamente a la API y se baraja de nuevo.
-  cargarPopularesPreview();
+  // El preview de Populares se genera una sola vez por carga de página:
+  // al volver de anime/ver o de otra sección conserva la selección.
+  if (!popularesPreviewCargado) cargarPopularesPreview();
 }
 
 const sectionConfig = {
@@ -318,12 +301,123 @@ if (config && !config.flag()) {
   config.load();
   config.setFlag();
 }
+
+  // Clases de página: los estilos de anime/ver se activan por body.
+  const seccionPrevia = seccionVisibleActual;
+  seccionVisibleActual = id;
+
+  // Al volver de anime/ver a una sección normal se suprime la transición
+  // de margin/opacity: si no, se ve animarse el margin-left del contenido
+  // al restaurar sidebar-Colapsard. Hacia anime/ver sí se deja animar.
+  const suprimirTransicion =
+    (seccionPrevia === 'PaginaAnime' || seccionPrevia === 'PaginaVer') &&
+    id !== 'PaginaAnime' && id !== 'PaginaVer';
+  if (suprimirTransicion) {
+    document.body.classList.add('sin-transicion');
+    void document.body.offsetHeight;
+  }
+
+  document.body.classList.toggle('pagina-anime', id === 'PaginaAnime');
+  document.body.classList.toggle('pagina-ver', id === 'PaginaVer');
+  document.body.classList.toggle('pagina-index', id !== 'PaginaAnime' && id !== 'PaginaVer');
+
+  // En anime/ver el sidebar es un drawer que nunca se colapsa. Si venía
+  // compactada desde index, la clase se retira recién cuando termina de
+  // salir por la izquierda (~0.3s): quitarla en el mismo frame cambiaba
+  // ancho y margin del contenido a mitad de la transición.
+  if (id === 'PaginaAnime' || id === 'PaginaVer') {
+    if (document.body.classList.contains('sidebar-Colapsard')) {
+      setTimeout(() => {
+        if (document.body.classList.contains('pagina-anime') ||
+            document.body.classList.contains('pagina-ver')) {
+          document.body.classList.remove('sidebar-Colapsard');
+        }
+      }, 350);
+    }
+  } else if (seccionPrevia === 'PaginaAnime' || seccionPrevia === 'PaginaVer') {
+    document.body.classList.toggle(
+      'sidebar-Colapsard',
+      localStorage.getItem('sidebarColapsard') === 'true'
+    );
+  }
+
+  if (suprimirTransicion) {
+    void document.body.offsetHeight;
+    document.body.classList.remove('sin-transicion');
+    // La marca de carga directa a anime/ver solo aplica a la primera
+    // visita: a partir de aquí las entradas a anime/ver sí animan la
+    // salida de la barra de navegación.
+    document.documentElement.classList.remove('anime-directo');
+  }
+
+  // La barra de navegación inferior se oculta en anime/ver: al venir de
+  // una sección normal reproduce la animación de salida; en carga directa
+  // ya está invisible por CSS (html.anime-directo) y no se anima.
+  const navBar = document.getElementById('indexpagination');
+  navBar?.classList.toggle('desaparecer', id === 'PaginaAnime' || id === 'PaginaVer');
+
+  // Los CSS de página se cargan bajo demanda la primera vez que se entra.
+  if (id === 'PaginaAnime') {
+    const cssAnime = document.getElementById('css-pagina-anime');
+    if (cssAnime) cssAnime.disabled = false;
+  } else if (id === 'PaginaVer') {
+    const cssVer = document.getElementById('css-pagina-ver');
+    if (cssVer) cssVer.disabled = false;
+  }
+
+  // Al salir del reproductor hay que cortar el iframe: si no, el audio
+  // seguiría sonando con la sección oculta.
+  if (seccionPrevia === 'PaginaVer' && id !== 'PaginaVer') {
+    window.__verLeave?.();
+  }
+
+  // Feedback de anime/ver que ya estaba en pantalla (píldora, tarjeta de
+  // completados) no debe quedar flotando sobre las secciones de index.
+  // Las que se originen después de salir las bloquean los guards de
+  // anime.js/ver.js (body.pagina-anime / pagina-ver).
+  if ((seccionPrevia === 'PaginaAnime' || seccionPrevia === 'PaginaVer')
+      && id !== seccionPrevia) {
+    document.querySelector('.pildora')?.remove();
+    document.querySelector('.caps-completados-card')?.remove();
+  }
+
+  // Las secciones anime/ver sobreescriben document.title y los metadatos
+  // SEO; al volver a una sección normal se restauran los de index o la
+  // home quedaría canonicalizando a la última ficha visitada.
+  if (seccionPrevia && (seccionPrevia === 'PaginaAnime' || seccionPrevia === 'PaginaVer')
+      && id !== seccionPrevia) {
+    document.title = TITULO_INDEX;
+    if (id !== 'PaginaAnime' && id !== 'PaginaVer') {
+      restaurarSEOIndex();
+    }
+  }
+
+  // Arranque perezoso de las secciones anime/ver: sus módulos (~6k líneas
+  // con Firebase) solo se importan la primera vez que se entra a la
+  // sección; la promesa queda cacheada y window.__animeNav/__verNav los
+  // registra al evaluarse. En anime.html/ver.html standalone los scripts
+  // se cargan por <script> y estas funciones no aplican.
+  if (id === 'PaginaAnime' && slugAnimeSpa) {
+    cargarModuloPagina('anime', './anime.js')
+      .then(() => window.__animeNav?.(slugAnimeSpa));
+  } else if (id === 'PaginaVer') {
+    cargarModuloPagina('ver', './ver.js')
+      .then(() => window.__verNav?.());
+  }
+
   const currentSection = decodeURIComponent(window.location.search.split(/[?&]/)[1] || 'Ultimos-Episodios');
   if (typeof centrarElementoEnVista === 'function') {
     centrarElementoEnVista(currentSection);
   }
   cerrarSidebar();
   window.dispatchEvent(new Event('seccionchange'));
+
+  // El "continuar viendo" ya se refresca en vivo vía el evento
+  // progreso-vistos-cambio: no hace falta re-sincronizar al navegar.
+  };
+
+  // Sin view-transitions: el cambio de sección es inmediato.
+  aplicarCambioSeccion();
 }
 
 // header.js no puede importar este módulo (se carga también en anime/ver),
@@ -338,6 +432,213 @@ window.addEventListener("DOMContentLoaded", () => {
 window.addEventListener("searchchange", () => {
   mostrarSeccionDesdesearch();
 });
+// Atrás/adelante del navegador dentro de la SPA.
+window.addEventListener("popstate", () => {
+  mostrarSeccionDesdesearch();
+});
+
+// El store de progreso (progreso.js) avisa cuando cambia caps-vistos:
+// "continuar viendo" se reconstruye en vivo. Las ráfagas de marcas se
+// acumulan — una sola reconstrucción ~1s después del último cambio.
+// La carga inicial ya se hace en DOMContentLoaded.
+let timeoutRefrescoVistosIndex = null;
+window.addEventListener('progreso-vistos-cambio', () => {
+  clearTimeout(timeoutRefrescoVistosIndex);
+  timeoutRefrescoVistosIndex = setTimeout(() => {
+    if (typeof cargarUltimosCapsVistos === 'function') cargarUltimosCapsVistos();
+  }, 1000);
+});
+
+// Navegación SPA programática (la usa header.js para la búsqueda).
+window.__spaNav = (url) => {
+  history.pushState({}, '', url);
+  mostrarSeccionDesdesearch();
+};
+
+// Importación perezosa y cacheada de los módulos de sección anime/ver.
+// Si falla la carga se permite reintentar en la próxima navegación.
+const modulosPaginaCargados = new Map();
+function cargarModuloPagina(clave, ruta) {
+  let promesa = modulosPaginaCargados.get(clave);
+  if (!promesa) {
+    promesa = import(ruta).catch(error => {
+      modulosPaginaCargados.delete(clave);
+      console.error(`No se pudo cargar ${ruta}:`, error);
+      throw error;
+    });
+    modulosPaginaCargados.set(clave, promesa);
+  }
+  return promesa;
+}
+
+// Sección visible actual (para saber cuándo hay que destruir el reproductor).
+let seccionVisibleActual = null;
+const TITULO_INDEX = document.title;
+
+// Snapshot de los metadatos SEO originales de index. anime.js/ver.js
+// sobreescriben description, robots, OG, Twitter, canonical y el JSON-LD
+// al cargar su contenido; al volver a una sección normal hay que
+// restaurarlos. Se captura al evaluar el módulo, antes de cualquier
+// import perezoso de esas secciones.
+const SELECTORES_SEO = [
+  'meta[name="description"]',
+  'meta[name="robots"]',
+  'meta[property^="og:"]',
+  'meta[name^="twitter:"]',
+  'link[rel="canonical"]',
+  'script#seo-jsonld'
+];
+const SEO_HEAD_INDEX = SELECTORES_SEO.flatMap(sel =>
+  [...document.head.querySelectorAll(sel)].map(el => el.outerHTML)
+);
+function restaurarSEOIndex() {
+  SELECTORES_SEO.forEach(sel => {
+    document.head.querySelectorAll(sel).forEach(el => el.remove());
+  });
+  document.head.insertAdjacentHTML('beforeend', SEO_HEAD_INDEX.join(''));
+}
+
+// Los enlaces a /anime?id=... y /ver?id=... se resuelven dentro de la SPA
+// sin recargar la página: se reescriben a ?anime= / ?ver= y se navega por
+// secciones. Los enlaces a / y /?Seccion (logo, footer, botón Inicio,
+// tendencias) también se interceptan, salvo que lleven parámetros extra
+// (p. ej. ?DirectorioAV1&genre=...), porque esos módulos leen la URL solo
+// al arrancar y necesitan la recarga. Los targets _blank, los anchors #
+// y las rutas externas no se interceptan.
+document.addEventListener('click', (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const enlace = e.target.closest('a[href]');
+  if (!enlace || enlace.target === '_blank') return;
+
+  const hrefAttr = enlace.getAttribute('href') || '';
+  if (!hrefAttr || hrefAttr.startsWith('#')) return;
+
+  let url;
+  try {
+    url = new URL(enlace.href, location.href);
+  } catch {
+    return;
+  }
+  if (url.origin !== location.origin) return;
+
+  const ruta = url.pathname.replace(/\/+$/, '');
+  const esAnime = /\/anime(\.html)?$/.test(ruta);
+  const esVer = /\/ver(\.html)?$/.test(ruta);
+  const esIndex = ruta === '' || ruta === '/index.html' || ruta === '/index';
+  if (!esAnime && !esVer && !esIndex) return;
+
+  if (esIndex) {
+    const paramsIndex = url.searchParams;
+    const esSeccionLimpia = !url.search
+      || /^\?[A-Za-z0-9_-]+$/.test(url.search)
+      || paramsIndex.has('anime') || paramsIndex.has('ver');
+    if (!esSeccionLimpia) return;
+    e.preventDefault();
+    history.pushState({}, '', url.pathname + url.search + url.hash);
+    mostrarSeccionDesdesearch();
+    return;
+  }
+
+  const params = url.searchParams;
+  const slug = params.get('id') || params.get('anime') || params.get('ver');
+  if (!slug) return;
+
+  e.preventDefault();
+  if (esAnime) {
+    history.pushState({}, '', `/?anime=${encodeURIComponent(slug)}`);
+  } else {
+    const q = new URLSearchParams({ ver: slug });
+    const episodio = params.get('episode');
+    const servers = params.get('servers');
+    if (episodio) q.set('episode', episodio);
+    if (servers) q.set('servers', servers);
+    history.pushState({}, '', `/?${q.toString()}`);
+  }
+  mostrarSeccionDesdesearch();
+});
+
+// ===== Sidebar drawer en las secciones anime/ver =====
+// Como en anime.html/ver.html: el sidebar vive oculto fuera de pantalla y
+// solo aparece al acercar el ratón al borde izquierdo (desktop) o con el
+// gesto táctil de swipe que ya existe en el DOMContentLoaded de abajo.
+// No se puede colapsar: el botón #Colapsar-aside se oculta por CSS.
+(function inicializarDrawerAnimeVer() {
+  const sidebar = document.querySelector('.sidebar');
+  if (!sidebar) return;
+
+  const esSeccionDrawer = () =>
+    document.body.classList.contains('pagina-anime') ||
+    document.body.classList.contains('pagina-ver');
+
+  let hoverTimer = null;
+  const cancelarHover = () => {
+    if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+  };
+
+  window.addEventListener('mousemove', (e) => {
+    if (!esSeccionDrawer() || window.innerWidth <= 600) { cancelarHover(); return; }
+    if (e.clientX < 10 && !sidebar.classList.contains('active')) {
+      if (!hoverTimer) {
+        hoverTimer = setTimeout(() => {
+          sidebar.classList.add('active');
+          document.getElementById('menu-toggle')?.classList.add('active');
+          hoverTimer = null;
+        }, 200);
+      }
+    } else {
+      cancelarHover();
+    }
+  });
+
+  document.addEventListener('mouseleave', cancelarHover);
+
+  // Al salir del sidebar no se cierra al instante: se espera 1s por si el
+  // mouse solo está cruzando hacia otro elemento; reingresar lo cancela.
+  let cerrarSidebarTimer = null;
+  sidebar.addEventListener('mouseenter', () => {
+    clearTimeout(cerrarSidebarTimer);
+    cerrarSidebarTimer = null;
+  });
+  sidebar.addEventListener('mouseleave', () => {
+    if (!esSeccionDrawer()) return;
+    clearTimeout(cerrarSidebarTimer);
+    cerrarSidebarTimer = setTimeout(() => {
+      cerrarSidebar();
+      cerrarSidebarTimer = null;
+    }, 300);
+  });
+
+  // Click fuera del sidebar lo cierra.
+  document.addEventListener('click', (e) => {
+    if (esSeccionDrawer() && sidebar.classList.contains('active')
+        && !sidebar.contains(e.target)
+        && !e.target.closest('#menu-toggle')) {
+      cerrarSidebar();
+    }
+  });
+
+  // Hover sobre el título/logo del header: abre la sidebar al instante. Al
+  // salir se espera un momento por si el mouse está cruzando hacia la
+  // sidebar (hay un hueco entre el header y ella); :hover confirma al final.
+  const titleEl = document.querySelector('.title');
+  let cerrarHoverTitle = null;
+  if (titleEl) {
+    titleEl.addEventListener('mouseenter', () => {
+      if (esSeccionDrawer() && window.innerWidth > 600) {
+        sidebar.classList.add('active');
+        document.getElementById('menu-toggle')?.classList.add('active');
+      }
+    });
+    titleEl.addEventListener('mouseleave', () => {
+      clearTimeout(cerrarHoverTitle);
+      cerrarHoverTitle = setTimeout(() => {
+        if (esSeccionDrawer() && !sidebar.matches(':hover')) {
+          cerrarSidebar();
+        }
+      }, 300);
+    });
+  }
+})();
 
 function actualizarIndicadorActivo(targetItem = null) {
   const indicator = document.querySelector('.active-indicator');
@@ -373,25 +674,9 @@ function actualizarIndicadorActivo(targetItem = null) {
 }
 
 window.handlesearchChange = function () {
-  let search = decodeURIComponent(window.location.search.split(/[?&]/)[1] || '');
-
-  if (!search) {
-    search = 'Ultimos-Episodios';
-    history.replaceState(null, '', '?Ultimos-Episodios');
-  }
-
-  document.querySelectorAll('.content-section').forEach(sec => sec.classList.add('hidden'));
-
-  const targetSection = document.getElementById(search);
-  if (targetSection) {
-    targetSection.classList.remove('hidden');
-
-    const activeMenuItem = document.querySelector(`.menu-item[data-target="${search}"]`);
-    if (activeMenuItem) {
-      document.querySelectorAll('.menu-item').forEach(li => li.classList.remove('active'));
-      activeMenuItem.classList.add('active');
-    }
-  }
+  // Delegar en el router central: también cubre ?anime= y ?ver=, que no
+  // son ids de sección y dejaban todas las secciones ocultas.
+  mostrarSeccionDesdesearch();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -405,7 +690,13 @@ document.addEventListener('DOMContentLoaded', () => {
     item.addEventListener('click', (e) => {
       const targetId = e.currentTarget.getAttribute('data-target');
       if (!targetId) return;
-      history.replaceState(null, '', `?${targetId}`);
+      // pushState (no replaceState): si se reemplazara la entrada actual,
+      // al salir de una ficha (?anime=/?ver=) el botón Atrás no podría
+      // volver a ella. Se evita duplicar la entrada si ya estamos ahí.
+      const seccionActual = decodeURIComponent(window.location.search.split(/[?&]/)[1] || 'Ultimos-Episodios');
+      if (seccionActual !== targetId) {
+        history.pushState(null, '', `?${targetId}`);
+      }
       mostrarSeccionDesdesearch();
       // Centrar el elemento en la navegación con un pequeño delay
       if (typeof centrarElementoEnVista === 'function') {
@@ -437,7 +728,7 @@ function crearElementoSiguienteCapitulo(itemData) {
  // ✅ CORRECTO
   btn.dataset.title = `ver ${itemData.titulo} EP ${itemData.siguienteCapitulo}`;
   btn.className = 'btn-siguiente-episodio';
-  btn.href = `/ver?id=${itemData.id}&episode=${itemData.siguienteCapitulo}`;
+  btn.href = `/?ver=${itemData.id}&episode=${itemData.siguienteCapitulo}`;
   
   const portada = document.createElement('img');
   portada.src = itemData.portada;
@@ -464,23 +755,19 @@ function crearElementoSiguienteCapitulo(itemData) {
   btn.appendChild(portada);
   btn.appendChild(contenedorTexto);
   
-  btn.addEventListener('click', () => {
-    btn.getElementsByClassName("texto-2-lineas")[0].style.setProperty('view-transition-name', 'title-' + itemData.id);
-    btn.getElementsByClassName("portada-anime")[0].style.setProperty('view-transition-name', itemData.id + '-' + itemData.siguienteCapitulo);
-    btn.getElementsByClassName("texto-episodio")[0].style.setProperty('view-transition-name', 'episodio-' + itemData.id);
-  });
-
   return btn;
 }
 
 // Tarjeta de "Continuar viendo": creación y actualización en sitio
 function crearTarjetaContinuarViendo(data) {
   const total = data.totalCapitulos || 12;
-  const capsVistos = Math.max((data.siguienteCapitulo || 1) - 1, 1);
+  // vistosCount solo lo traen las marcas anónimas (no son contiguas);
+  // con usuario se estima por la posición del siguiente capítulo.
+  const capsVistos = data.vistosCount ?? Math.max((data.siguienteCapitulo || 1) - 1, 1);
 
   const card = document.createElement('a');
   card.className = 'continue-card anime-card';
-  card.href = `/ver?id=${data.id}&episode=${data.siguienteCapitulo}`;
+  card.href = `/?ver=${data.id}&episode=${data.siguienteCapitulo}`;
   card.dataset.id = data.id;
   card.dataset.episode = data.siguienteCapitulo;
 
@@ -505,9 +792,9 @@ function crearTarjetaContinuarViendo(data) {
 // Actualiza una tarjeta existente sin recrearla (evita parpadeos)
 function actualizarTarjetaContinuarViendo(card, data) {
   const total = data.totalCapitulos || 12;
-  const capsVistos = Math.max((data.siguienteCapitulo || 1) - 1, 1);
+  const capsVistos = data.vistosCount ?? Math.max((data.siguienteCapitulo || 1) - 1, 1);
 
-  card.href = `/ver?id=${data.id}&episode=${data.siguienteCapitulo}`;
+  card.href = `/?ver=${data.id}&episode=${data.siguienteCapitulo}`;
   card.dataset.episode = data.siguienteCapitulo;
 
   const img = card.querySelector('.container-img img');
@@ -534,21 +821,14 @@ async function cargarUltimosCapsVistos() {
   const ultimosCapsContainer = document.getElementById('ultimos-caps-viendo');
   if (!ultimosCapsContainer) return;
 
-  if (!userID || userID === "null") {
-    sectionsidebar.style.display = 'none';
-    inicializarContinuarViendo();
-    return;
-  }
-
-  const MAX_VALIDOS = 10;
-  const BATCH_SIZE = 20;
-
   const renderizarBotones = (datos) => {
     ultimosCapsContainer.innerHTML = '';
     if (!datos || datos.length === 0) {
-      sectionsidebar.style.display = 'none';
+      sectionsidebar.classList.add('cv-oculto');
+      ultimosCapsContainer.innerHTML = '<p>No tienes capítulos siguientes disponibles.</p>';
       return;
     }
+    sectionsidebar.classList.remove('cv-oculto');
     const fragment = document.createDocumentFragment();
     datos.forEach(itemData => {
       const btn = crearElementoSiguienteCapitulo(itemData);
@@ -558,167 +838,35 @@ async function cargarUltimosCapsVistos() {
   };
 
   const cacheKey = `ultimosCapsVistosCache_` + userID;
-  const cacheStateKey = `estadoHistorialCache_` + userID; 
-  
-  let cachedData = [];
-  let cachedState = [];
 
+  // 1. Render instantáneo desde la caché mientras llegan los datos frescos
   try {
     const cachedDataString = localStorage.getItem(cacheKey);
-    const cachedStateString = localStorage.getItem(cacheStateKey);
-    if (cachedDataString) cachedData = JSON.parse(cachedDataString);
-    if (cachedStateString) cachedState = JSON.parse(cachedStateString);
-  } catch (e) { 
-    localStorage.removeItem(cacheKey); 
-    localStorage.removeItem(cacheStateKey);
+    if (cachedDataString) {
+      const cachedData = JSON.parse(cachedDataString);
+      if (Array.isArray(cachedData)) {
+        renderizarBotones(cachedData);
+        inicializarContinuarViendo();
+      }
+    }
+  } catch (e) {
+    localStorage.removeItem(cacheKey);
+    localStorage.removeItem(`estadoHistorialCache_` + userID);
   }
 
-  // 1. Render instantáneo
-  if (Array.isArray(cachedData)) {
-    renderizarBotones(cachedData);
-    inicializarContinuarViendo();
-  }
-
+  // 2. Datos frescos: la lógica vive en continuar-viendo.js, compartida
+  // con el sidebar de anime/ver.
   try {
-    const ref = collection(db, "usuarios", userID, "caps-vistos");
-    let allDocs = [];
-    let lastDoc = null;
-    let hasMore = true;
-
-    // Fetch iterativo hasta tener suficientes candidatos
-    while (hasMore && allDocs.length < BATCH_SIZE * 2) {
-      let q = query(ref, where('esFinalizadoPorVistos', '==', false), limit(BATCH_SIZE));
-      if (lastDoc) {
-        q = query(q, startAfter(lastDoc));
-      }
-
-      const snap = await getDocs(q);
-
-      if (snap.empty) {
-        hasMore = false;
-        break;
-      }
-
-      allDocs = [...allDocs, ...snap.docs];
-      lastDoc = snap.docs[snap.docs.length - 1];
-
-      if (allDocs.length >= BATCH_SIZE * 2) {
-        hasMore = false;
-      }
+    const { datos } = await construirContinuarViendo();
+    if (!datos.length && (!userID || userID === "null")) {
+      sectionsidebar.classList.add('cv-oculto');
+      ultimosCapsContainer.innerHTML = '<p>Inicia sesión para ver tu historial.</p>';
+    } else {
+      renderizarBotones(datos);
     }
-
-    // Si el usuario no tiene historial en Firebase
-    if (allDocs.length === 0) {
-      sectionsidebar.style.display = 'none';
-      localStorage.setItem(cacheKey, JSON.stringify([]));
-      localStorage.setItem(cacheStateKey, JSON.stringify([]));
-      inicializarContinuarViendo();
-      return;
-    }
-
-    const currentState = [];
-    allDocs.forEach(docSnap => {
-      const data = docSnap.data();
-      const vistos = (data.episodiosVistos || []).map(Number);
-      if (vistos.length > 0) {
-        let fechaMilisegundos = 0;
-        if (data.fechaAgregado && typeof data.fechaAgregado.toMillis === 'function') {
-           fechaMilisegundos = data.fechaAgregado.toMillis();
-        } else if (data.fechaAgregado) {
-           fechaMilisegundos = new Date(data.fechaAgregado).getTime();
-        }
-
-        const item = {
-          id: docSnap.id,
-          ultimoVisto: Math.max(...vistos),
-          fechaAgregado: fechaMilisegundos
-        };
-        currentState.push(item);
-      }
-    });
-    
-    // Ordenar por fechaAgregado descendente en el cliente
-    currentState.sort((a, b) => {
-      const fechaA = a.fechaAgregado ? a.fechaAgregado.toDate?.() || a.fechaAgregado : 0;
-      const fechaB = b.fechaAgregado ? b.fechaAgregado.toDate?.() || b.fechaAgregado : 0;
-      return fechaB - fechaA;
-    });
-
-    // Validamos si TODO está exactamente igual (ahorra ejecución)
-    if (cachedState && cachedData.length > 0 && JSON.stringify(currentState) === JSON.stringify(cachedState)) {
-      return;
-    }
-
-    // --- 2. OPTIMIZACIÓN: Solo pedir a Firebase los animes que cambiaron ---
-    const promesasFetch = [];
-    const indicesFetch = [];
-    const freshData = new Array(currentState.length).fill(null);
-
-    currentState.forEach((cap, index) => {
-      const estadoAnterior = cachedState.find(c => c.id === cap.id && c.ultimoVisto === cap.ultimoVisto);
-
-      if (estadoAnterior && Array.isArray(cachedData)) {
-        const datosCacheados = cachedData.find(d => d.id === cap.id);
-        if (datosCacheados) {
-          freshData[index] = datosCacheados;
-          return;
-        }
-      }
-
-      indicesFetch.push(index);
-      // OPTIMIZACIÓN: Usar obtenerDatosAnimeFirestore con TTL en lugar de getDoc directo
-      promesasFetch.push(obtenerDatosAnimeFirestore(cap.id));
-    });
-    
-    // 3. Ejecutamos las llamadas a Firebase SOLAMENTE para los que faltan
-    if (promesasFetch.length > 0) {
-      const animeDocsData = await Promise.all(promesasFetch);
-
-      animeDocsData.forEach((animeDetails, i) => {
-        if (animeDetails) {
-          const originalIndex = indicesFetch[i];
-          const cap = currentState[originalIndex];
-
-          const episodios = Array.isArray(animeDetails.episodios) ? animeDetails.episodios : Object.values(animeDetails.episodios || {});
-          // El siguiente capítulo es el vecino en la lista, no ultimoVisto + 1:
-          // hay series con especiales o huecos en la numeración.
-          const posUltimoVisto = episodios.findIndex(ep => Number(ep.number) === cap.ultimoVisto);
-          const siguienteEpisodio = posUltimoVisto === -1
-            ? episodios.find(ep => Number(ep.number) > cap.ultimoVisto)
-            : episodios[posUltimoVisto + 1];
-          const siguienteCapitulo = siguienteEpisodio ? Number(siguienteEpisodio.number) : cap.ultimoVisto + 1;
-
-          if (siguienteEpisodio) {
-            freshData[originalIndex] = {
-              id: cap.id,
-              portada: animeDetails.portada,
-              titulo: animeDetails.titulo,
-              siguienteCapitulo: siguienteCapitulo,
-              totalCapitulos: episodios.length
-            };
-          }
-        }
-      });
-    }
-
-    // 4. Limpiamos cualquier anime nulo (por si ya no hay más capítulos para ver de ese anime)
-    const datosFinales = freshData.filter(Boolean);
-
-    // 5. Limitar a MAX_VALIDOS y mantener solo el estado correspondiente
-    const datosFinalesLimitados = datosFinales.slice(0, MAX_VALIDOS);
-    const idsFinales = new Set(datosFinalesLimitados.map(d => d.id));
-    const currentStateLimitado = currentState.filter(c => idsFinales.has(c.id));
-
-    // 6. Render final y actualización de cachés
-    renderizarBotones(datosFinalesLimitados);
-    localStorage.setItem(cacheKey, JSON.stringify(datosFinalesLimitados));
-    localStorage.setItem(cacheStateKey, JSON.stringify(currentStateLimitado));
-
     inicializarContinuarViendo();
   } catch (error) {
     console.error('❌ [cargarUltimosCapsVistos] Error crítico:', error);
-    console.error('❌ [cargarUltimosCapsVistos] Stack trace:', error.stack);
-    // Feedback opcional para el usuario en caso de que se caiga el internet o la BD
     ultimosCapsContainer.innerHTML = '<p>Error al sincronizar tu historial de continuar viendo.</p>';
   }
 }
@@ -726,51 +874,10 @@ async function cargarUltimosCapsVistos() {
 // ----------------------------------------------------
 // UTILS DE FLIP OPTIMIZADO
 // ----------------------------------------------------
+// Las tarjetas ya no usan animación de entrada ni FLIP: el render es
+// inmediato para que el usuario vea el contenido lo antes posible.
 function renderFlipOptimizado(container, renderCallback) {
-  if (document.body.classList.contains('animaciones-off')) {
-    renderCallback();
-    return;
-  }
-
-  // 1. FIRST: Capturamos posiciones actuales
-  const posicionesAnteriores = new Map();
-  Array.from(container.children).forEach(el => {
-    if (el.dataset.id) {
-      posicionesAnteriores.set(el.dataset.id, el.getBoundingClientRect());
-    }
-  });
-
-  // 2. DOM UPDATE: Ejecutamos los cambios en el DOM
   renderCallback();
-
-  // 3. INVERT & PLAY: Animamos el estado final desde el inicial
-  Array.from(container.children).forEach(el => {
-    if (!el.dataset.id) {
-      return;
-    }
-
-    const posAnterior = posicionesAnteriores.get(el.dataset.id);
-
-    if (posAnterior) {
-      // Elemento existente, calculamos desplazamiento
-      const posActual = el.getBoundingClientRect();
-      const deltaX = posAnterior.left - posActual.left;
-      const deltaY = posAnterior.top - posActual.top;
-
-      if (deltaX !== 0 || deltaY !== 0) {
-        el.animate([
-          { transform: `translate(${deltaX}px, ${deltaY}px)` },
-          { transform: 'translate(0, 0)' }
-        ], { duration: 300, easing: 'ease-out' });
-      }
-    } else {
-      // Elemento nuevo (Fade In + Slide Up)
-      el.animate([
-        { opacity: 0, transform: 'translateY(15px)' },
-        { opacity: 1, transform: 'translateY(0)' }
-      ], { duration: 300, easing: 'ease-out' });
-    }
-  });
 }
 
 // ----------------------------------------------------
@@ -885,10 +992,10 @@ function generarSlideHTML(a, i, usarBannerDinamico = false) {
         ${syn ? `<p class="hero-slide__synopsis">${syn}</p>` : ''}
         ${customBadgesHtml}
         <div class="hero-slide__actions ${isPE ? 'left-align' : ''}">
-          <a href="/ver?id=${a.id}&episode=1" class="hero-btn hero-btn--primary ${isPE ? 'hidden' : ''}">
+          <a href="/?ver=${a.id}&episode=1" class="hero-btn hero-btn--primary ${isPE ? 'hidden' : ''}">
             <span class="hero-btn__icon" aria-hidden="true"><svg viewBox="-3 0 28 28" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:sketch="http://www.bohemiancoding.com/sketch/ns" fill="#000000"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"><!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools --> <title>play</title> <desc>Created with Sketch Beta.</desc> <defs> </defs> <g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd" sketch:type="MSPage"> <g id="Icon-Set-Filled" sketch:type="MSLayerGroup" transform="translate(-419.000000, -571.000000)" fill="#000000"> <path d="M440.415,583.554 L421.418,571.311 C420.291,570.704 419,570.767 419,572.946 L419,597.054 C419,599.046 420.385,599.36 421.418,598.689 L440.415,586.446 C441.197,585.647 441.197,584.353 440.415,583.554" id="play" sketch:type="MSShapeGroup"> </path> </g> </g> </g></svg></span> Ver Ahora
           </a>
-          <a href="/anime?id=${a.id}" class="hero-btn hero-btn--secondary">
+          <a href="/?anime=${a.id}" class="hero-btn hero-btn--secondary">
             <span class="hero-btn__label">Más información</span>
             <span class="hero-btn__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M6 12H18M18 12L13 7M18 12L13 17" stroke="Currentcolor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg></span>
           </a>
@@ -1106,17 +1213,7 @@ function initHeroSliderControls(container, len) {
     const btn = e.target.closest('.hero-slider__prev, .hero-slider__next');
     if (btn) {
       goTo(curr + (btn.classList.contains('hero-slider__next') ? 1 : -1));
-      return reset();
-    }
-    
-    const link = e.target.closest('a');
-    if (link) {
-      const slide = link.closest('.hero-slide');
-      if (slide) {
-        const id = slide.dataset.id;
-        slide.querySelector('.hero-slide__title')?.style.setProperty('view-transition-name', `title-${id}`);
-        slide.querySelector('.hero-slide__bg')?.style.setProperty('view-transition-name', link.classList.contains('hero-btn--primary') ? `${id}-1` : `cover-${id}`);
-      }
+      reset();
     }
   });
 
@@ -1421,6 +1518,14 @@ function manejarBotonVerMas(container, DocRef, hayMas, limite, offset, numAnimes
 
 const ORDENES_LISTA_VALIDOS = new Set(['recientes', 'nombre-az', 'nombre-za']);
 
+// Invalida los ids cacheados de una lista (viendo/visto/pendiente/
+// favoritos) para que la próxima cargarDatos haga UN getDoc fresco.
+// La caché localStorage de tarjetas se conserva: pinta al instante y
+// se corrige sola si los ids cambiaron.
+export function invalidarIdsLista(containerId) {
+  idsDeListasCargados.delete(containerId);
+}
+
 export async function cargarDatos(container, DocRef, limite = 10, offset = 0, idsCargados = null, orden = 'recientes') {
   if (!userID || userID === "null") {
     container.innerHTML = '<p class="span-carga">Inicia sesión para ver tu lista</p>';
@@ -1688,7 +1793,7 @@ export async function cargarPopularesPreview() {
 
     // El título y la tarjeta final navegan a la sección Populares completa.
     const irAPopulares = () => {
-      history.replaceState(null, '', '?Populares');
+      history.pushState(null, '', '?Populares');
       mostrarSeccionDesdesearch();
       centrarElementoEnVista('Populares');
     };
@@ -1704,6 +1809,7 @@ export async function cargarPopularesPreview() {
     container.appendChild(verTodo);
 
     section.classList.remove('hidden');
+    popularesPreviewCargado = true;
   } catch (error) {
     console.warn('[Populares] No se pudo cargar la selección aleatoria:', error);
     section.classList.add('hidden');
@@ -1865,7 +1971,12 @@ document.addEventListener("DOMContentLoaded", () => {
     '.pagination', '#indexpagination', '.hero-slider', '#recomendaciones-favoritos',
     '#recomendaciones-personalizadas', '#sugerencias-sin-resultados',
     '#anime-grid-ia-busqueda', '#filtro-letras-av1', '#section-ultimos-caps-viendo',
-    '#filtro-anos-av1', '#lista-nav', '#populares-preview'
+    '#filtro-anos-av1', '#lista-nav', '#populares-preview',
+    // Contenedores con scroll horizontal propios en las secciones anime/ver:
+    // un swipe sobre ellos no debe abrir el drawer (igual que idsRestringidos
+    // de sidebar.js en las páginas originales).
+    '#capitulos', '#animes-relacionados', '#noticias_container', '#controles',
+    '#generos', '#anime-grid-sugerencias', '#anime-grid-sugerencias-ver', '#pildora-temporal', '#botones-estados-sp'
   ].join(','); 
   
   const isException = (element) => element?.closest(excepcionesSelector) !== null;
@@ -1879,68 +1990,25 @@ document.addEventListener("DOMContentLoaded", () => {
   // Reutilizamos la función global en lugar de repetir código
   sections.forEach(section => section.addEventListener("click", cerrarSidebar));
 
-  // --- LÓGICA DE DESLIZAMIENTO DEL SIDEBAR ---
-  let drag = { active: false, intent: false, startX: 0, startY: 0, width: 0 };
+  // --- GESTOS TÁCTILES UNIFICADOS ---
+  // Un solo estado por toque: el modo (drawer del sidebar o navegación
+  // entre secciones) se decide una vez en touchstart y nunca ambos.
+  // El drawer solo se arma si el sidebar es visible de verdad
+  // (display !== 'none'): en index móvil está display:none y antes el
+  // gesto abría un drawer invisible que bloqueaba el scroll con
+  // overflow:hidden y anulaba todos los swipes de sección.
   const seccionesPermitidas = ['Ultimos-Episodios', 'Lista', 'Preferencias', 'Contacto'];
+  // En anime/ver el sidebar es el drawer lateral (como en las páginas
+  // originales): el gesto aplica aunque la URL no sea una sección index.
+  const esSeccionDrawer = () =>
+    document.body.classList.contains('pagina-anime') ||
+    document.body.classList.contains('pagina-ver');
+  const swipePermitido = (section) =>
+    seccionesPermitidas.includes(section) || esSeccionDrawer();
+  // offsetParent no sirve aquí: el drawer usa position:fixed y devuelve
+  // null aunque esté visible. getComputedStyle sí distingue display:none.
+  const sidebarVisible = () => getComputedStyle(sidebar).display !== 'none';
 
-  document.addEventListener("touchstart", (e) => {
-    const touch = e.touches[0];
-    const section = getCurrentSection();
-    const isActive = sidebar.classList.contains("active");
-    
-    if (isException(e.target)) return;
-
-    // zonaDeAgarre es 100% de innerWidth (osea < window.innerWidth)
-    const canOpen = !isActive && touch.clientX < window.innerWidth && isMobile() && seccionesPermitidas.includes(section);
-    
-    if (canOpen || (isActive && seccionesPermitidas.includes(section))) {
-      drag = { active: true, intent: false, startX: touch.clientX, startY: touch.clientY, width: sidebar.offsetWidth || 250 };
-    }
-  }, { passive: true });
-
-  document.addEventListener("touchmove", (e) => {
-    if (!drag.active) return;
-    
-    const deltaX = e.touches[0].clientX - drag.startX;
-    const deltaY = e.touches[0].clientY - drag.startY;
-
-    if (!drag.intent) {
-      if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 5) return drag.active = false; // Scroll vertical
-      if (Math.abs(deltaX) > 5) { // Swipe horizontal
-        drag.intent = true;
-        sidebar.style.transition = "none"; 
-      } else return;
-    }
-
-    const isActive = sidebar.classList.contains("active");
-    const move = isActive ? Math.min(0, deltaX) : Math.max(0, deltaX);
-    const percentage = Math.max(-100, Math.min(0, isActive ? (move / drag.width) * 100 : -100 + (move / drag.width) * 100));
-
-    sidebar.style.transform = `translateX(${percentage}%)`;
-  }, { passive: true });
-
-  document.addEventListener("touchend", (e) => {
-    if (!drag.active) return;
-    drag.active = false;
-    
-    if (!drag.intent) return;
-    
-    const deltaX = e.changedTouches[0].clientX - drag.startX;
-    const isActive = sidebar.classList.contains("active");
-    
-    sidebar.style.transition = ""; 
-    sidebar.style.transform = ""; 
-
-    if (!isActive && deltaX > 50) {
-      sidebar.classList.add("active");
-      menuBtn.classList.add("active");
-      document.body.style.overflow = "hidden";
-    } else if (isActive && deltaX < -50) {
-      cerrarSidebar();
-    }
-  }, { passive: true });
-
-  // --- LÓGICA DE NAVEGACIÓN ENTRE SECCIONES ---
   const navigationMap = {
     'Ultimos-Episodios': { left: 'DirectorioAV1' },
     'DirectorioJK': { left: 'Recomendaciones', right: 'Ultimos-Episodios' },
@@ -1951,38 +2019,121 @@ document.addEventListener("DOMContentLoaded", () => {
     'Horarios': { right: 'Recomendaciones', left: null }
   };
 
-  sections.forEach(section => {
-    section.addEventListener('touchstart', (e) => {
-      const touch = e.touches[0];
-      section._touch = {
-        startX: e.changedTouches[0].screenX,
-        startY: e.changedTouches[0].screenY,
-        ignore: isException(document.elementFromPoint(touch.clientX, touch.clientY))
-      };
-    }, { passive: true });
+  let gesto = null;
 
-    section.addEventListener('touchend', (e) => {
-      if (section._touch?.ignore || document.body.style.overflow === "hidden") return;
-      
-      const dx = e.changedTouches[0].screenX - section._touch.startX;
-      const dy = Math.abs(e.changedTouches[0].screenY - section._touch.startY);
-      
-      if (Math.abs(dx) > 50 && dy < 35) {
-        const target = navigationMap[section.id]?.[dx < 0 ? 'left' : 'right'];
-        // Solo navegar si hay un target válido (no null)
-        if (target) {
-          history.replaceState(null, '', `?${target}`);
-          
-          // Llamar a la función directamente (está exportada como módulo ES6)
-          if (typeof mostrarSeccionDesdesearch === 'function') {
-            mostrarSeccionDesdesearch();
-          } else if (window.mostrarSeccionDesdesearch) {
-            window.mostrarSeccionDesdesearch();
-          }
-        }
-        // Si target es null, no hacer nada (no navegar)
+  document.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) {
+      // Multi-toque (p. ej. pellizco) cancela el gesto en curso: si el
+      // drawer estaba a medio arrastrar hay que soltar su transform.
+      if (gesto?.drawer && gesto.intent) {
+        sidebar.style.transition = "";
+        sidebar.style.transform = "";
       }
-    }, { passive: true });
+      gesto = null;
+      return;
+    }
+    const touch = e.touches[0];
+    const sectionId = getCurrentSection();
+    const sectionEl = document.getElementById(sectionId);
+    const isActive = sidebar.classList.contains("active");
+    const enExcepcion = isException(document.elementFromPoint(touch.clientX, touch.clientY));
+
+    // Drawer: solo con sidebar visible y sección permitida. Para abrir
+    // hace falta móvil; para cerrar (ya activo) vale cualquier ancho.
+    const drawer = !enExcepcion
+      && sidebarVisible()
+      && swipePermitido(sectionId)
+      && (isActive || isMobile());
+
+    // Nav entre secciones: el toque debe empezar dentro de la sección
+    // visible y tener destino en el mapa. El drawer tiene prioridad
+    // cuando ambos aplican (p. ej. sidebar abierto en desktop).
+    const nav = !drawer
+      && !enExcepcion
+      && sectionEl
+      && sectionEl.contains(e.target)
+      && !!navigationMap[sectionEl.id];
+
+    gesto = (drawer || nav) ? {
+      startX: touch.clientX,
+      startY: touch.clientY,
+      section: sectionEl,
+      isActive,
+      width: sidebar.offsetWidth || 250,
+      drawer,
+      nav,
+      intent: false,
+      cancelado: false
+    } : null;
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    if (!gesto?.drawer || gesto.cancelado) return;
+
+    const touch = e.touches[0];
+    const deltaX = touch.clientX - gesto.startX;
+    const deltaY = touch.clientY - gesto.startY;
+
+    if (!gesto.intent) {
+      // Scroll vertical o gesto mínimo: el touch ya no es del drawer.
+      if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 5) {
+        gesto.cancelado = true;
+        return;
+      }
+      if (Math.abs(deltaX) > 5) {
+        gesto.intent = true;
+        sidebar.style.transition = "none";
+      } else return;
+    }
+
+    const move = gesto.isActive ? Math.min(0, deltaX) : Math.max(0, deltaX);
+    const percentage = Math.max(-100, Math.min(0,
+      gesto.isActive ? (move / gesto.width) * 100 : -100 + (move / gesto.width) * 100));
+    sidebar.style.transform = `translateX(${percentage}%)`;
+  }, { passive: true });
+
+  document.addEventListener("touchend", (e) => {
+    if (!gesto || gesto.cancelado) { gesto = null; return; }
+    const g = gesto;
+    gesto = null;
+
+    const touch = e.changedTouches[0];
+    const deltaX = touch.clientX - g.startX;
+    const deltaY = Math.abs(touch.clientY - g.startY);
+
+    if (g.drawer) {
+      if (!g.intent) return; // fue un toque, no un swipe
+      sidebar.style.transition = "";
+      sidebar.style.transform = "";
+
+      if (!g.isActive && deltaX > 50) {
+        sidebar.classList.add("active");
+        menuBtn.classList.add("active");
+        document.body.style.overflow = "hidden";
+      } else if (g.isActive && deltaX < -50) {
+        cerrarSidebar();
+      }
+      return;
+    }
+
+    // Nav entre secciones: mismo umbral que antes. Si el sidebar estaba
+    // abierto o el body bloqueado (modal/overflow), el swipe no navega.
+    if (g.nav && Math.abs(deltaX) > 50 && deltaY < 35
+        && !g.isActive && document.body.style.overflow !== "hidden") {
+      const target = navigationMap[g.section.id]?.[deltaX < 0 ? 'left' : 'right'];
+      if (target) {
+        history.pushState(null, '', `?${target}`);
+        mostrarSeccionDesdesearch();
+      }
+    }
+  }, { passive: true });
+
+  document.addEventListener("touchcancel", () => {
+    if (gesto?.drawer && gesto.intent) {
+      sidebar.style.transition = "";
+      sidebar.style.transform = "";
+    }
+    gesto = null;
   });
 
   // --- PREVENCIÓN DE OVERSCROLL EN EL SIDEBAR ---
@@ -2026,6 +2177,7 @@ function inicializarContinuarViendo() {
       grid.innerHTML = '';
       grid.dataset.firma = '';
     }
+    programarAjusteInicio();
     return;
   }
 
@@ -2037,7 +2189,7 @@ function inicializarContinuarViendo() {
     // episodios, títulos, portadas y orden) no tocamos el DOM.
     // ----------------------------------------------------
     const firma = datos.map(d =>
-      `${d.id}|${d.siguienteCapitulo}|${d.totalCapitulos}|${d.titulo}|${d.portada}`
+      `${d.id}|${d.siguienteCapitulo}|${d.totalCapitulos}|${d.vistosCount ?? ''}|${d.titulo}|${d.portada}`
     ).join(';');
 
     if (grid.dataset.firma === firma) {
@@ -2096,7 +2248,53 @@ function inicializarContinuarViendo() {
         btn.onclick = () => scrollFilaUnaTarjeta(grid, dir);
       }
     });
+    programarAjusteInicio();
   }
+}
+
+let ajusteInicioRaf = null;
+
+function programarAjusteInicio() {
+  if (ajusteInicioRaf) return;
+  ajusteInicioRaf = requestAnimationFrame(() => {
+    ajusteInicioRaf = null;
+    actualizarDensidadInicio();
+  });
+}
+
+function actualizarDensidadInicio() {
+  const inicio = document.getElementById('inicio-secciones');
+  const continuar = document.getElementById('section-continuar-viendo');
+  const cvGrid = document.getElementById('section-ultimos-caps-viendo');
+  const ultimos = document.getElementById('section-ultcaps');
+  const historial = document.getElementById('section-historial');
+  if (!inicio || !ultimos || !historial) return;
+
+  const mostrarGrid = document.body.classList.contains('layout-horizontal');
+  const sinContinuar = !continuar || continuar.classList.contains('hidden')
+    || getComputedStyle(continuar).display === 'none';
+  inicio.classList.toggle('sin-continuar', sinContinuar);
+
+  // "Continuar viendo" pasa al 100% del ancho cuando sus tarjetas no caben
+  // en la columna izquierda. La comparación usa el ancho de esa columna
+  // (el de Últimos Episodios), no el ancho actual de la sección, para que la
+  // decisión no oscile al expandirse.
+  const continuarExpand = mostrarGrid && !sinContinuar && !!cvGrid
+    && ultimos.offsetWidth > 0
+    && cvGrid.scrollWidth > ultimos.offsetWidth + 1;
+  inicio.classList.toggle('continuar-expand', continuarExpand);
+
+  if (!mostrarGrid || historial.classList.contains('hidden')) {
+    inicio.classList.remove('historial-compact');
+    return;
+  }
+
+  const gap = Number.parseFloat(getComputedStyle(inicio).rowGap) || 0;
+  // Expandida, la fila de Continuar ya no comparte columna con el historial:
+  // este solo queda junto a Últimos (+ Populares si no es compact).
+  const altoColumnaIzquierda = ultimos.offsetHeight
+    + (!sinContinuar && !continuarExpand ? continuar.offsetHeight + gap : 0);
+  inicio.classList.toggle('historial-compact', historial.offsetHeight <= altoColumnaIzquierda);
 }
 
 function actualizarLayout() {
@@ -2107,6 +2305,7 @@ function actualizarLayout() {
   const activar = ((colapsada && ancho >= 1196) || (!colapsada && ancho >= 1346))
     && document.querySelectorAll('#historial .anime-card').length >= 4;
   document.body.classList.toggle('layout-horizontal', activar);
+  programarAjusteInicio();
 }
 
 document.getElementById('Colapsar-aside')?.addEventListener('click', () => {
@@ -2118,18 +2317,16 @@ document.getElementById('Colapsar-aside')?.addEventListener('click', () => {
 window.addEventListener('resize', actualizarLayout);
 actualizarLayout(); // Se ejecuta al iniciar para aplicar el estado guardado en localStorage
 
-const ultcaps = document.getElementById('section-ultcaps');
-const historial = document.getElementById('section-historial');
-const populares = document.getElementById('section-populares-preview');
+const inicioSecciones = document.getElementById('inicio-secciones');
+const seccionesInicioObservadas = [
+  document.getElementById('section-continuar-viendo'),
+  document.getElementById('section-ultcaps'),
+  document.getElementById('section-historial')
+].filter(Boolean);
 
-if (ultcaps && historial && populares) {
-  const ajustarPopulares = new ResizeObserver(() => {
-    const cabeEnTodoElAncho = historial.offsetHeight <= ultcaps.offsetHeight;
-    populares.classList.toggle('expandir-todo', cabeEnTodoElAncho);
-  });
-
-  ajustarPopulares.observe(ultcaps);
-  ajustarPopulares.observe(historial);
+if (inicioSecciones && seccionesInicioObservadas.length) {
+  const observarInicio = new ResizeObserver(programarAjusteInicio);
+  seccionesInicioObservadas.forEach(seccion => observarInicio.observe(seccion));
 }
 
 // =========================================

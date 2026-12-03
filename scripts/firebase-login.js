@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-auth.js";
-import { getFirestore, collection, getDocs, query, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
+import { getFirestore, collection, getDocs, query, doc, getDoc, setDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebaseconfig.js";
 import { mountThemeDots } from "./theme-dots.js";
 
@@ -33,6 +33,73 @@ const cargarTemaDesdeFirestore = async () => {
   }
 };
 
+const PREFIJO_VISTOS_ANON = 'az:vistos-anon:';
+
+// Pasa las marcas de capítulos hechas sin sesión (localStorage) a
+// Firestore y borra la clave anónima. Es idempotente: las claves ya
+// migradas no existen, así que reintentos y cargas posteriores son
+// no-op. Si una escritura falla, esa clave queda para el próximo intento.
+async function fusionarVistosAnonimos(uid) {
+  const pendientes = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const clave = localStorage.key(i);
+      if (clave && clave.startsWith(PREFIJO_VISTOS_ANON)) pendientes.push(clave);
+    }
+  } catch {
+    return;
+  }
+
+  await Promise.all(pendientes.map(async (clave) => {
+    try {
+      const datos = JSON.parse(localStorage.getItem(clave) || 'null');
+      const vistos = Array.isArray(datos?.v)
+        ? [...new Set(datos.v.map(String))]
+        : [];
+      if (!vistos.length) return;
+
+      const animeId = clave.slice(PREFIJO_VISTOS_ANON.length);
+      const ref = doc(db, 'usuarios', uid, 'caps-vistos', animeId);
+      // esFinalizadoPorVistos solo se escribe si falta: sin el campo la
+      // consulta de "continuar viendo" (where == false) no devuelve el
+      // documento, pero en docs que ya lo tienen no debe pisarse un true.
+      const snap = await getDoc(ref);
+      const tieneFlag = snap.exists() && snap.data().esFinalizadoPorVistos !== undefined;
+      await setDoc(ref, {
+        ...(datos.titulo ? { titulo: datos.titulo } : {}),
+        ...(datos.portada ? { portada: datos.portada } : {}),
+        fechaAgregado: serverTimestamp(),
+        episodiosVistos: arrayUnion(...vistos),
+        ...(!tieneFlag ? { esFinalizadoPorVistos: false } : {})
+      }, { merge: true });
+    } catch (e) {
+      console.warn('[login] No se pudo migrar progreso anónimo de', clave, e);
+    }
+  }));
+
+  // Con sesión las marcas anónimas ya no hacen falta: se barre todo el
+  // almacenamiento local anónimo (incluye claves que fallaron al migrar
+  // y las cachés "continuar viendo" del usuario sin sesión).
+  try {
+    const clavesBorrar = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const clave = localStorage.key(i);
+      if (!clave) continue;
+      if (clave.startsWith(PREFIJO_VISTOS_ANON)
+          || clave === 'ultimosCapsVistosCache_null'
+          || clave === 'estadoHistorialCache_null') {
+        clavesBorrar.push(clave);
+      }
+    }
+    clavesBorrar.forEach(clave => localStorage.removeItem(clave));
+  } catch {
+    // Sin acceso a storage no hay nada que limpiar.
+  }
+
+  // Avisar a index.js para que re-sincronice "continuar viendo" con lo migrado.
+  window.dispatchEvent(new Event('progreso-vistos-cambio'));
+}
+
 // Función para actualizar UI
 function updateUIForUser(user) {
   const btnLogin = document.getElementById('btn-login');
@@ -46,7 +113,7 @@ function updateUIForUser(user) {
     btnLogin.classList.remove('nouser');
     document.body.classList.remove('no-user');
   } else {
-    btnLogin.innerHTML = '<span>Login</span>';
+    btnLogin.innerHTML = '<span>Iniciar</span>';
     btnLogin.classList.add('nouser');
   }
 }
@@ -73,6 +140,9 @@ async function loginConGoogle() {
     } catch (e) {
       console.warn('No se pudo guardar en localStorage:', e);
     }
+
+    // Migrar el progreso anónimo a Firestore antes del reload.
+    await fusionarVistosAnonimos(user.uid);
 
     updateUIForUser(user);
     window.location.reload();
@@ -183,7 +253,7 @@ function crearmodal(user = false) {
       e.preventDefault();
       e.stopPropagation();
       if (document.getElementById('Preferencias')) {
-        history.replaceState(null, '', '?Preferencias');
+        history.pushState(null, '', '?Preferencias');
         window.dispatchEvent(new Event('searchchange'));
       } else {
         window.location.href = '/?Preferencias';
@@ -198,7 +268,7 @@ function crearmodal(user = false) {
       e.preventDefault();
       e.stopPropagation();
       if (document.getElementById('Contacto')) {
-        history.replaceState(null, '', '?Contacto');
+        history.pushState(null, '', '?Contacto');
         window.dispatchEvent(new Event('searchchange'));
       } else {
         window.location.href = '/?Contacto';
@@ -242,6 +312,9 @@ onAuthStateChanged(auth, (user) => {
     } catch (e) {
       console.warn('No se pudo guardar en localStorage:', e);
     }
+    // Sesión ya existente: por si quedó progreso anónimo sin migrar
+    // (p. ej. la migración falló por falta de conexión al iniciar sesión).
+    fusionarVistosAnonimos(user.uid).catch(() => {});
   }
   
   crearmodal(user);
@@ -288,4 +361,4 @@ if (btnLogin) {
   });
 }
 
-export { app, auth, db };
+export { app, auth, db, fusionarVistosAnonimos };

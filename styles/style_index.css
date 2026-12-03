@@ -3,12 +3,9 @@
 .no-user .sidebar ul > li:nth-of-type(4) {
   display: none !important;
 }
-.no-user #continuar-viendo-sidebar {
-  display: none !important;
-}
 
 @media (max-width: 600px) {
-  .no-user .sidebar {
+  .pagina-index .sidebar {
     display: none;
   }
 }
@@ -242,15 +239,28 @@
 /* ================= LAYOUT ================= */
 
 @media (max-width: 600px) {
-  #indexpagination.floating ~ footer { margin-bottom: 6rem; }
-  #indexpagination.bottom ~ footer { margin-bottom: 70px; }
-  #indexpagination.top ~ main {padding-top: calc(90px - 2rem);}
-  #indexpagination.bottom ~ .sidebar {height: calc(100vh - 80px - 68px);}
-  #indexpagination.floating ~ .sidebar {padding-bottom: 6rem;}
-  #indexpagination.floating, #indexpagination.bottom {z-index: 1000;}
-  #indexpagination.floating ~ #busquedas-recientes-dropdown {max-height: calc(100dvh - 80px - 28px - 80px - 12px);}
+  .pagina-index #indexpagination.floating ~ footer { margin-bottom: 6rem; }
+  .pagina-index #indexpagination.bottom ~ footer { margin-bottom: 70px; }
+  .pagina-index #indexpagination.top ~ main {padding-top: calc(90px - 2rem);}
+  .pagina-index #indexpagination.bottom ~ .sidebar {height: calc(100vh - 80px - 68px);}
+  .pagina-index #indexpagination.floating ~ .sidebar {padding-bottom: 6rem;}
+  .pagina-index #indexpagination.floating, .pagina-index #indexpagination.bottom {z-index: 1000;}
+  .pagina-index #indexpagination.floating ~ #busquedas-recientes-dropdown {max-height: calc(100dvh - 80px - 28px - 80px - 12px);}
 }
-
+#indexpagination.desaparecer, 
+#indexpagination.floating.desaparecer ~ #overlay {
+  animation: desaparecer2 0.3s ease-in-out forwards;
+  pointer-events: none;
+}
+/* Carga directa a anime/ver (sin pasar por index): la barra nace oculta,
+   sin reproducir la animación de salida. */
+html.anime-directo body.pagina-anime #indexpagination,
+html.anime-directo body.pagina-ver #indexpagination,
+html.anime-directo #indexpagination.floating ~ #overlay {
+  animation: none;
+  opacity: 0;
+  pointer-events: none;
+}
 /* ================= ANIMACIONES ================= */
 @keyframes aparecer2 {
   from {
@@ -260,6 +270,17 @@
   to {
     transform: translate(-50%, 0) scale(1); /* Mantiene el translateX(-50%) original */
     opacity: 1;
+  }
+}
+
+@keyframes desaparecer2 {
+  from {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, 100%) scale(.8);
+    opacity: 0;
   }
 }
 
@@ -281,40 +302,40 @@
 }
 
 /* seccion continuar viendo */
-/* 1. Si el usuario eligió "Principal" (cv-main), ocultamos el del sidebar */
-body.cv-main #continuar-viendo-sidebar {
+/* 1. Si el usuario eligió "Principal" (cv-main), ocultamos el del sidebar.
+      En anime/ver el bloque siempre se muestra, ignore la preferencia. */
+body.cv-main.pagina-index #continuar-viendo-sidebar {
   display: none !important;
 }
 /* 2. Si el usuario eligió "Lateral" (cv-sidebar), ocultamos el principal */
 body.cv-sidebar #section-continuar-viendo {
-  /* display: none !important; */
-  min-height: 0px !important;
-  height: 0px !important;
-  margin-bottom: 0 !important;
-  opacity: 0 !important;
-}
-#section-continuar-viendo {
-  transition: height 0.3s ease-in-out, min-height 0.3s ease-in-out, margin-bottom 0.3s ease-in-out, opacity 0.2s ease-in-out;
-  /* overflow: hidden; */
-  min-height: 318.5px;
-  margin-bottom: 2.5rem;
-}
-.no-user #section-continuar-viendo {
   display: none !important;
 }
+#inicio-secciones {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.inicio-seccion {
+  min-width: 0;
+}
+
+#section-continuar-viendo {
+  min-height: 0;
+}
+/* La visibilidad de "Continuar viendo" la gestiona el JS con .hidden /
+   .cv-oculto según haya datos; ya no depende de la sesión. */
 /* 3. Para "Ambas" (cv-ambas), no ponemos "display: none" a ninguno,
       por lo que se mostrarán los dos normalmente. */
 
-/* En móvil el sidebar ya no existe: "Continuar viendo" siempre usa la sección principal. */
+/* En móvil el sidebar ya no existe: "Continuar viendo" siempre usa la sección principal.
+   Excepción: en anime/ver el sidebar es un drawer y debe seguir disponible. */
 @media screen and (max-width: 600px) {
-  .sidebar {
+  body.pagina-index .sidebar {
     display: none !important;
   }
   body.cv-sidebar #section-continuar-viendo {
-    min-height: 0 !important;
-    height: auto !important;
-    margin-bottom: 2.5rem !important;
-    opacity: 1 !important;
+    display: block !important;
   }
 }
 
@@ -364,11 +385,8 @@ footer {
 /* Sección "Populares" dentro de Inicio: preview aleatorio leído del caché
    local de populares (no genera llamadas nuevas). Comparte el patrón visual
    de "Continuar Viendo": fila con scroll horizontal y botones laterales. */
-#header-populares-preview {
-  margin-top: 2.5rem;
-}
-
-.layout-horizontal #header-populares-preview {
+#header-populares-preview,
+#header-section-historial {
   margin-top: 0;
 }
 
@@ -422,144 +440,191 @@ footer {
   height: 26px;
 }
 
-/*historial en pantalla muy anchas*/
+/* Inicio ancho: las cuatro secciones son hermanas. El historial ocupa la
+   columna derecha desde la primera fila disponible y los carruseles quedan
+   a la izquierda. Si el historial es corto, Populares recupera todo el ancho. */
+.layout-horizontal #inicio-secciones {
+  grid-template-columns: minmax(0, 1fr) 374px;
+  grid-template-rows: auto auto auto;
+  gap: 2rem;
+  align-items: start;
+}
 
-.layout-horizontal {
-  & #sections-ultcaps-historial {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 374px;
-    grid-template-rows: max-content minmax(0, 1fr);
-    gap: 2rem;
-    align-items: start;
-  }
+.layout-horizontal #section-continuar-viendo {
+  grid-column: 1;
+  grid-row: 1;
+}
 
-  & #section-ultcaps {
-    grid-column: 1;
-    grid-row: 1;
-  }
+.layout-horizontal #section-ultcaps {
+  grid-column: 1;
+  grid-row: 2;
+}
 
-  & #section-populares-preview {
-    grid-column: 1;
-    grid-row: 2;
-    min-width: 0;
+.layout-horizontal #section-populares-preview {
+  grid-column: 1;
+  grid-row: 3;
+  min-width: 0;
+}
 
-    &.expandir-todo {
-      grid-column: 1 / -1;
-    }
-  }
+.layout-horizontal #section-historial {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  width: auto;
+}
 
-  & #section-historial {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    width: auto;
-  }
+/* Sin progreso no reservamos una fila vacía sobre Últimos Episodios. */
+.layout-horizontal #inicio-secciones.sin-continuar #section-ultcaps {
+  grid-row: 1;
+}
 
-  & #header-section-historial {
-    margin-top: 0;
-  }
+.layout-horizontal #inicio-secciones.sin-continuar #section-populares-preview {
+  grid-row: 2;
+}
 
-  & #historial {
-    grid-template-columns: 1fr;
-    padding-bottom: 1px;
+.layout-horizontal #inicio-secciones.sin-continuar #section-historial {
+  grid-row: 1 / span 2;
+}
 
-    & .anime-card {
-      border: 1px solid transparent;
-      background: var(--p);
-      display: grid;
-      height: 95px;
-      grid-template-columns: 58px minmax(0, 1fr);
-      column-gap: 12px;
-      border-radius: 14px;
-      padding: 12px;
+/* Si Historial cabe junto a Continuar + Últimos, Populares gana el ancho
+   completo en la fila inferior sin solaparse con ninguna tarjeta. */
+.layout-horizontal #inicio-secciones.historial-compact #section-historial {
+  grid-row: 1 / span 2;
+}
 
-      &:hover {
-        transform: scale(1) translateX(8px);
+.layout-horizontal #inicio-secciones.historial-compact #section-populares-preview {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
 
-        & .container-img {
-          transform: unset;
-        }
+.layout-horizontal #inicio-secciones.sin-continuar.historial-compact #section-historial {
+  grid-row: 1;
+}
 
-        & .play-icon {
-          transform: none !important;
-        }
-      }
+.layout-horizontal #inicio-secciones.sin-continuar.historial-compact #section-populares-preview {
+  grid-row: 2;
+}
 
-      & .container-img {
-        border-radius: 8px;
-        position: unset;
-        filter: unset;
-        transform: unset;
-        will-change: unset;
-        transition: transform 0s !important;
+/* Si las tarjetas de "Continuar viendo" no caben en la columna izquierda,
+   la sección ocupa el 100% del ancho y el historial queda a la derecha solo
+   junto a Últimos + Populares. */
+.layout-horizontal #inicio-secciones.continuar-expand #section-continuar-viendo {
+  grid-column: 1 / -1;
+}
 
-        &::after {
-          display: none;
-        }
-      }
+.layout-horizontal #inicio-secciones.continuar-expand #section-historial {
+  grid-row: 2 / span 2;
+}
 
-      & .play-icon {
-        bottom: 12px;
-        right: 12px;
-        width: 22px !important;
-        height: 22px !important;
-        transform: none;
-        background: #ffffff33;
-        z-index: 1;
-        transition: opacity .15s ease, background-color .2s ease;
-      }
+.layout-horizontal #inicio-secciones.continuar-expand.historial-compact #section-historial {
+  grid-row: 2;
+}
 
-      & .estado {
-        position: absolute;
-        bottom: 12px;
-        left: 82px;
-        transform: none;
-        opacity: 0.9;
-        width: 85px;
-        text-wrap: nowrap;
-        color: var(--t1);
-        padding-block: 10px;
-        z-index: 1;
-        transition: opacity .15s ease, transform .15s ease, background-color .2s ease;
+.layout-horizontal #inicio-secciones.continuar-expand.historial-compact #section-populares-preview {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
 
-        &:has(img[src="../icons/circle-solid-blue.svg"]) {
-          background-color: color-mix(in srgb, #63e6be 10%, transparent);
-        }
+.layout-horizontal #historial {
+  grid-template-columns: 1fr;
+  padding-bottom: 1px;
+}
 
-        &:has(img[src="../icons/circle-solid.svg"]) {
-          background-color: color-mix(in srgb, rgb(255, 41, 41) 10%, transparent);
-        }
-      }
+.layout-horizontal #historial .anime-card {
+  border: 1px solid transparent;
+  background: var(--p);
+  display: grid;
+  height: 95px;
+  grid-template-columns: 58px minmax(0, 1fr);
+  column-gap: 12px;
+  border-radius: 14px;
+  padding: 12px;
+}
 
-      & .type {
-        top: unset;
-        bottom: 12px;
-        left: calc(85px + 82px + 9.5px);
-        transform: none;
-        opacity: 0.9;
-        padding-block: 10px;
-        color: var(--t1);
-        background-color: color-mix(in srgb, var(--t2) 10%, transparent);
-        width: 64px;
-        z-index: 1;
-        transition: opacity .15s ease, transform .15s ease, background-color .2s ease;
-      }
+.layout-horizontal #historial .anime-card:hover {
+  transform: scale(1) translateX(8px);
+}
 
-      & .rating {
-        top: unset;
-        bottom: 12px;
-        left: calc(85px + 82px + 9.5px + 64px + 9.5px);
-        padding-block: 10px;
-        transform: none;
-        opacity: 0.9;
-        backdrop-filter: none;
-        background-color: color-mix(in srgb, rgb(255, 244, 79) 10%, transparent);
-      }
+.layout-horizontal #historial .anime-card:hover .container-img {
+  transform: unset;
+}
 
-      & strong {
-        margin: 0;
-      }
-    }
-  }
+.layout-horizontal #historial .anime-card:hover .play-icon {
+  transform: none !important;
+}
+
+.layout-horizontal #historial .anime-card .container-img {
+  border-radius: 8px;
+  position: unset;
+  filter: unset;
+  transform: unset;
+  will-change: unset;
+  transition: transform 0s !important;
+}
+
+.layout-horizontal #historial .anime-card .container-img::after {
+  display: none;
+}
+
+.layout-horizontal #historial .anime-card .play-icon {
+  bottom: 12px;
+  right: 12px;
+  width: 22px !important;
+  height: 22px !important;
+  transform: none;
+  background: #ffffff33;
+  z-index: 1;
+  transition: opacity .15s ease, background-color .2s ease;
+}
+
+.layout-horizontal #historial .anime-card .estado {
+  position: absolute;
+  bottom: 12px;
+  left: 82px;
+  transform: none;
+  opacity: 0.9;
+  width: 85px;
+  text-wrap: nowrap;
+  color: var(--t1);
+  padding-block: 10px;
+  z-index: 1;
+  transition: opacity .15s ease, transform .15s ease, background-color .2s ease;
+}
+
+.layout-horizontal #historial .anime-card .estado:has(img[src="../icons/circle-solid-blue.svg"]) {
+  background-color: color-mix(in srgb, #63e6be 10%, transparent);
+}
+
+.layout-horizontal #historial .anime-card .estado:has(img[src="../icons/circle-solid.svg"]) {
+  background-color: color-mix(in srgb, rgb(255, 41, 41) 10%, transparent);
+}
+
+.layout-horizontal #historial .anime-card .type {
+  top: unset;
+  bottom: 12px;
+  left: calc(85px + 82px + 9.5px);
+  transform: none;
+  opacity: 0.9;
+  padding-block: 10px;
+  color: var(--t1);
+  background-color: color-mix(in srgb, var(--t2) 10%, transparent);
+  width: 64px;
+  z-index: 1;
+  transition: opacity .15s ease, transform .15s ease, background-color .2s ease;
+}
+
+.layout-horizontal #historial .anime-card .rating {
+  top: unset;
+  bottom: 12px;
+  left: calc(85px + 82px + 9.5px + 64px + 9.5px);
+  padding-block: 10px;
+  transform: none;
+  opacity: 0.9;
+  backdrop-filter: none;
+  background-color: color-mix(in srgb, rgb(255, 244, 79) 10%, transparent);
+}
+
+.layout-horizontal #historial .anime-card strong {
+  margin: 0;
 }
 
 /*Directorio*/
@@ -1706,11 +1771,108 @@ color: var(--p);
     transform: translateX(0);
 }
 
-/* En móvil la navegación vive en #indexpagination: el sidebar y su botón
-   hamburguesa quedan ocultos (la regla va al final para ganar la cascada). */
+/* ===== Secciones SPA de anime/ver =====
+   PaginaAnime y PaginaVer replican el layout de anime.html/ver.html:
+   gestionan su propio margen superior (header fijo) e inline, así que
+   se anulan los de .content-section. */
+#PaginaAnime,
+#PaginaVer {
+  margin: 0 !important;
+  padding: 0;
+  display: block;
+  min-height: 0;
+  transition: unset !important;
+}
+
+/* ===== Sidebar drawer en secciones anime/ver =====
+   Como en anime.html/ver.html: el sidebar vive oculto fuera de pantalla
+   (position fixed + translateX(-100%)) y solo aparece con el gesto de
+   borde/swipe o el toggle del header. Nunca se colapsa y el botón de
+   colapsar se oculta. */
+body.pagina-anime .sidebar,
+body.pagina-ver .sidebar {
+  transform: translateX(-100%);
+  transition: transform .3s ease, opacity .3s ease;
+}
+body.pagina-anime .sidebar.active,
+body.pagina-ver .sidebar.active {
+  transform: translateX(0);
+}
+/* Si el body llega con sidebar-Colapsard desde index, durante la salida
+   del drawer (~0.3s) se respetan los estilos de colapsada (70px, sin
+   etiquetas): index.js retira la clase recién cuando ya está fuera de
+   pantalla, así el cambio a ancho completo no se ve. */
+body.pagina-anime #Colapsar-btn-container,
+body.pagina-ver #Colapsar-btn-container {
+  display: none;
+}
+/* Las secciones anime/ver no reciben margen de .content-section:
+   #PaginaAnime/#PaginaVer ya están a margin:0 y el espaciado lo
+   manejan sus elementos internos (igual que en las páginas sueltas). */
+/* Excepción: los resultados de búsqueda sí conservan el gap de 2rem. */
+body.pagina-anime #Busqueda-Resultados,
+body.pagina-ver #Busqueda-Resultados {
+  margin-left: 2rem;
+  margin-top: 0;
+}
+body.pagina-anime footer,
+body.pagina-ver footer {
+  margin-left: 0;
+}
+
+/* En index móvil el sidebar está display:none (la navegación es
+   #indexpagination). En anime/ver el drawer sí existe: hay que
+   restaurar su display o .active no muestra nada. */
 @media screen and (max-width: 600px) {
-  #menu-toggle {
-    display: none !important;
+  body.pagina-anime .sidebar,
+  body.pagina-ver .sidebar {
+    display: flex !important;
   }
 }
 
+/* ===== Ajustes extra en secciones anime/ver ===== */
+/* El icono dinámico del header no aplica en estas páginas. */
+body.pagina-anime #content-section-svg-dynamic,
+body.pagina-ver #content-section-svg-dynamic {
+  display: none !important;
+}
+
+
+/* La barra de navegación inferior de index nunca aplica aquí: el acceso
+   a las secciones es el sidebar drawer, siempre disponible por el toggle. */
+/* body.pagina-anime #indexpagination,
+body.pagina-ver #indexpagination {
+  /* animation: desaparecer2 0.3s ease-in-out forwards; 
+  display: none !important;
+} */
+
+/* El indicador deslizante del menú no aplica en anime/ver. */
+body.pagina-anime .active-indicator,
+body.pagina-ver .active-indicator {
+  background: linear-gradient(to right, 
+    color-mix(in srgb, transparent 100%, var(--btn) 20%), 
+    color-mix(in srgb, transparent 0%, var(--btn) 7%) 90%
+  ) !important;
+}
+
+/* En index el <aside class="sidebar"> va DESPUÉS del <header>, así que el
+   selector de hermanos (.sidebar.active ~ header) nunca coincide. :has()
+   cubre el drawer abierto en ambas secciones. */
+body.pagina-anime:has(.sidebar.active) header,
+body.pagina-ver:has(.sidebar.active) header {
+  background: var(--b);
+  border-color: var(--br);
+}
+
+/* ===== Anti-flash en carga directa ?anime= / ?ver= =====
+   El script inline tras <body> marca <html> antes del primer paint:
+   solo la sección de página queda visible y las de index ocultas.
+   Al navegar, index.js retira la clase y vuelve el sistema .hidden. */
+html.spa-anime .content-section,
+html.spa-ver .content-section {
+  display: none !important;
+}
+html.spa-anime #PaginaAnime,
+html.spa-ver #PaginaVer {
+  display: block !important;
+}

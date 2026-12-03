@@ -21,7 +21,17 @@
 #btnfiltrosav1 {
     margin-top: 0;
 }
-
+@media (min-width: 1229px) {
+    #btnfiltrosav1 {
+        display: none;
+    }
+    #filtrosjk, #filtros-av1 {
+        transform: unset;
+        opacity: 1;
+        pointer-events: auto;
+        max-height: 700px;
+    }
+}
 .btn-limpiar-filtros {
     margin-left: auto;
     color: white;

@@ -1,8 +1,7 @@
 @import url('fonts.css');
 
-.no-user #continuar-viendo-sidebar {
-  display: none;
-}
+/* La visibilidad de "Continuar viendo" la gestiona sidebar.js con .hidden
+   según haya datos en caché; ya no depende de la sesión. */
 
 /* 1. Geometría idéntica para que la imagen y la sombra calcquen perfectamente */
 body.pagina-anime::before,
@@ -1044,15 +1043,20 @@ svg.cta__play {
 }
 
 @media (min-width: 700px) {
-  .episode-btn.ep-visto::after {
+  .episode-btn::after {
   content: "";
   position: absolute;
   inset-inline: 0;
   inset-block-end: 0;
   height: 3px;
+  width: 0;
+  transition: width .3s;
   background-color: var(--btn);
   z-index: 2;
   pointer-events: none;
+}
+.episode-btn.ep-visto::after {
+  width: 100%;
 }
   .episode-btn::before {
     content: attr(aria-label);
@@ -1895,27 +1899,4 @@ z-index: 0;
     opacity: 1;
     transform: scale(1) translateY(0);
   }
-}
-
-@media screen and (min-width: 701px) {
-  #busquedas, .sin-resultados {
-    margin-top: calc(80px + 22px + 3rem);
-  }
-  
-.titulo-busquedas {
-    top: calc(80px + 22px);
-    left: 2rem;
-}
-}
-.sin-resultados {
-  margin: unset !important;
-  margin-inline: 1rem !important;
-  margin-top: calc(80px + 1rem) !important;
-}
-.recomendaciones-ia-busqueda {
-  margin: 1rem;
-  margin-bottom: 1.5rem;
-}
-.init-loading-servidores {
-  margin-top: calc(-80px - 22px);
 }

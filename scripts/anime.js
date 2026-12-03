@@ -1,18 +1,13 @@
-import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-auth.js";
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp, arrayUnion, arrayRemove, deleteDoc, query, runTransaction } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 
-// Agregamos arrayUnion y arrayRemove al final de esta línea
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp, arrayUnion, arrayRemove, deleteDoc, query, runTransaction } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
+import { auth, db } from "./firebase-login.js";
+import { observerAnimeCards, mostrarPildora as mostrarPildoraUtil, crearAnimeCard, scrollFilaUnaTarjeta, attachWheelScrollHorizontal } from "./utils.js";
+import { attachIaGridWheelScroll, loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeletonsSugerencias } from "./ai-recommendations.js";
+import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos, guardarVistosAnonimos } from "./progreso.js";
+import { asegurarEstados, fijarEstado, fijarFavorito } from "./estados.js";
 
-import { firebaseConfig } from "./firebaseconfig.js";
-import { observerAnimeCards, aplicarViewTransition, mostrarPildora as mostrarPildoraUtil, crearAnimeCard, scrollFilaUnaTarjeta, attachWheelScrollHorizontal } from "./utils.js";
-import { attachIaGridWheelScroll, loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt } from "./ai-recommendations.js";
-// Inicializar Firebase
-const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-let id = new URLSearchParams(location.search).get("id");
+const paramsUrl = new URLSearchParams(location.search);
+let id = paramsUrl.get("id") || paramsUrl.get("anime");
 let animeActual = null; // Guardar referencia al anime actual para invertir orden
 let ordenInvertido = false; // Estado del orden de capítulos
 let overlayCompletadosActivo = false; // Evitar overlay duplicado al invertir
@@ -26,9 +21,9 @@ let skipScrollAlPrimerNoVisto = false; // Para evitar scroll cuando viene de bú
 let sugerenciasController = null; // AbortController de la sección Sugerencias
 let ultimoIdSugerencias = null; // Slug del anime para el que ya se pidieron sugerencias
 
-const titulo = id.replaceAll("-", " ").toLowerCase();
-const tituloFormateado = titulo.charAt(0).toUpperCase() + titulo.slice(1);
-document.title = "AniZen - " + tituloFormateado;
+const titulo = (id || "").replaceAll("-", " ").toLowerCase();
+const tituloFormateado = titulo ? titulo.charAt(0).toUpperCase() + titulo.slice(1) : "";
+if (tituloFormateado) document.title = "AniZen - " + tituloFormateado;
 
 const userID = localStorage.getItem("userID");
 
@@ -312,21 +307,15 @@ function renderRelacionados(anime) {
           </div>
           <a href="/anime?id=${item.slug}" class="timeline-card-link" id="anime-${item.id}">
             <div class="timeline-card-horizontal">
-              <img src="${item.coverImage}" alt="${item.title}" class="timeline-cover" onerror="this.src='img/loading.png'" style="view-transition-name: cover-${item.slug}">
+              <img src="${item.coverImage}" alt="${item.title}" class="timeline-cover" onerror="this.src='img/loading.png'">
               <div class="timeline-info">
-                <h4 class="timeline-title" style="view-transition-name: title-${item.slug}">${item.title}</h4>
+                <h4 class="timeline-title">${item.title}</h4>
                 <span class="timeline-relation">${item.relation}</span>
               </div>
             </div>
           </a>
         `;
         
-        node.querySelector('.timeline-card-link').addEventListener('click', () => {
-          if (typeof aplicarViewTransition === 'function') {
-            aplicarViewTransition(item.id, ''); 
-          }
-        });
-
         timelineContainer.appendChild(node);
       });
 
@@ -355,7 +344,7 @@ function renderRelacionados(anime) {
 }
 
 // Sugerencias generadas por IA a partir del anime actual.
-// La sección nace oculta en el HTML y solo se muestra si hay tarjetas.
+// La sección siempre es visible: el HTML ya trae skeletons de carga.
 async function cargarSugerenciasIA(anime) {
   const section = document.getElementById('sugerencias');
   const grid = document.getElementById('anime-grid-sugerencias');
@@ -380,6 +369,11 @@ async function cargarSugerenciasIA(anime) {
   const tituloActual = formatTitleFromSlug(slugActual);
   const prompt = buildFavoritesAnimePrompt([tituloActual], [tituloActual], '', 7);
 
+  // En lugar de quedar las tarjetas del anime anterior (o vacío), se
+  // muestran skeletons de carga; loadIaRecommendationsIntoGrid las
+  // reemplaza al llegar la respuesta (o con el mensaje de error).
+  pintarSkeletonsSugerencias(grid, 7);
+
   await loadIaRecommendationsIntoGrid({
     prompt,
     grid,
@@ -387,12 +381,11 @@ async function cargarSugerenciasIA(anime) {
     signal,
     crearAnimeCard,
     observerAnimeCards,
-    max: 7
+    max: 7,
+    // Misma clave que usa la sección de ver: si se navega anime → ver del
+    // mismo id, las sugerencias se comparten sin repetir la llamada.
+    cacheKey: id || slugActual
   });
-
-  if (!signal.aborted && ultimoIdSugerencias === slugActual && grid.querySelector('.anime-card')) {
-    section.style.display = 'flex';
-  }
 }
 
 const BANNER_PESO_MIN_BYTES = 7 * 1024;
@@ -659,15 +652,16 @@ const debounce = (fn, delay = 200) => {
     timer = setTimeout(() => fn(...args), delay);
   };
 };
-const userId = auth.currentUser?.uid || localStorage.getItem("userID");
-
 const createEpisodeButton = (ep, vistos = [], internalId) => {
   const li = document.createElement('li');
   const btn = document.createElement('a');
-  btn.href = `ver?id=${id}&episode=${ep.number}`;
+  // /ver?id= funciona en ambos contextos: en la SPA el router de
+  // index.js lo intercepta y en anime.html standalone es ruta real.
+  btn.href = `/ver?id=${id}&episode=${ep.number}`;
   btn.setAttribute('aria-label', `Ep ${ep.number}`);
   const visto = vistos.includes(ep.number.toString());
   btn.className = `episode-btn ${visto ? 'ep-visto' : 'ep-no-visto'}`;
+  btn.dataset.capitulo = String(ep.number);
   
   const img = document.createElement('img');
   if (internalId) {
@@ -708,16 +702,11 @@ const createEpisodeButton = (ep, vistos = [], internalId) => {
     if (btn.classList.contains("ep-no-visto")) {
       await manejarEstadoEpisodio(btn, icon, ep);
     }
-    img.style.setProperty('view-transition-name', `${id}-${ep.number}`);
   });
 
   icon.addEventListener('click', e => {
     e.stopPropagation();
     e.preventDefault();
-    if (!userId) {
-      mostrarPildora('no-user');
-      return
-    }
     manejarEstadoEpisodio(btn, icon, ep);
   });
 
@@ -734,6 +723,10 @@ function obtenerInfoEstadoAnime() {
 }
 
 function mostrarOverlayCapitulosCompletados() {
+  // En la SPA la ficha es una sección de index: si el usuario ya salió, la
+  // carga de episodios que la originó no debe celebrar en otra sección.
+  // En anime.html standalone body siempre tiene la clase.
+  if (!document.body.classList.contains('pagina-anime')) return false;
   // Evita duplicados usando el flag global
   if (overlayCompletadosActivo) return false;
   if (document.querySelector(".caps-completados-card")) return false;
@@ -1096,11 +1089,11 @@ function setupInvertirButton() {
     }
 }
 
-// Inicializar cuando el DOM cargue
-document.addEventListener('DOMContentLoaded', () => {
-    setupInvertirButton();
-    setupFiltroBotones();
-});
+// Inicializar al evaluar el módulo: en la SPA anime.js se importa después
+// de DOMContentLoaded y los listeners nunca se registrarían. Como módulo,
+// este código corre con el DOM ya parseado.
+setupInvertirButton();
+setupFiltroBotones();
 
 function setupFiltroBotones() {
     const botonesFiltro = document.querySelectorAll('.btn-filtro-cap');
@@ -1125,8 +1118,9 @@ function setupFiltroBotones() {
 async function actualizarCapitulosVistos(animeId, episodiosLimpios) {
   try {
     const userId = auth.currentUser?.uid || localStorage.getItem("userID");
-    if (!userId) {
-      console.warn("No hay usuario autenticado.");
+    if (!userId || userId === "null") {
+      // Sin sesión la limpieza se guarda en el progreso anónimo local.
+      guardarVistosAnonimos(animeId, episodiosLimpios.map(String));
       return;
     }
 
@@ -1176,12 +1170,6 @@ filtroCapitulo.addEventListener('input', debounce(() => {
 
 // 3. Manejador de clicks (Optimistic UI - Impecable)
 async function manejarEstadoEpisodio(btn, icon, ep) {
-  
-  if (!userId) {
-    mostrarPildora('no-user');
-    return
-  }
-
   if (btn.dataset.loading === "true") return; 
 
   const animeId = id; 
@@ -1210,88 +1198,32 @@ async function manejarEstadoEpisodio(btn, icon, ep) {
   }
 }
 
-// 4. Guardado en Firestore (Operación atómica ultra-eficiente)
+// 4. Guardado en Firestore (delegado al store compartido progreso.js)
+// El store actualiza la caché compartida de forma optimista antes de
+// escribir, así la sección ver ya ve el capítulo marcado al navegar.
 async function toggleCapituloVisto(animeId, titulo, episodio, esVisto) {
   capituloToggleInProgress = true;
 
   try {
-    const userId = auth.currentUser?.uid || localStorage.getItem("userID");
-    if (!userId) throw new Error("Usuario no autenticado");
-
-    const ref = doc(db, 'usuarios', userId, 'caps-vistos', animeId);
-
-    // Obtener estado del anime desde el DOM (elemento #statuscargado)
-    const statusElement = document.getElementById('statuscargado');
-    const estadoTexto = statusElement ? statusElement.textContent : '';
-    const esFinalizadoPorEstado = estadoTexto === 'Finalizado' || estadoTexto === 'Concluido';
-
-    // LEER UNA SOLA VEZ al inicio (optimización - antes eran 2 lecturas)
-    // Si la lista ya se cargó en esta página, se usa la memoria: el toggle
-    // manual ya no paga una lectura extra por cada clic en un episodio.
-    let nuevosVistos;
-    let docExiste;
-    if (vistosCargados) {
-      nuevosVistos = [...vistosCache].map(String);
-      docExiste = nuevosVistos.length > 0;
-    } else {
-      const snap = await getDoc(ref);
-      docExiste = snap.exists();
-      nuevosVistos = docExiste ? (snap.data().episodiosVistos || []).map(String) : [];
-    }
-
-    if (esVisto) {
-      // Marcar como visto
-      nuevosVistos = [...new Set([...nuevosVistos, episodio.toString()])];
-
-      // Verificar si se vieron todos los capítulos FILTRADOS
-      const totalFiltrados = episodiosFiltrados.length;
-      const vistosFiltrados = nuevosVistos.filter(ep => episodiosFiltrados.some(ef => ef.number.toString() === ep)).length;
-      const vistosTodosLosCapsFiltrados = vistosFiltrados >= totalFiltrados && totalFiltrados > 0;
-      const esFinalizadoPorVistos = esFinalizadoPorEstado && vistosTodosLosCapsFiltrados;
-
-      await setDoc(ref, {
-        titulo,
-        fechaAgregado: serverTimestamp(),
-        episodiosVistos: arrayUnion(episodio.toString()),
-        esFinalizadoPorVistos: esFinalizadoPorVistos
-      }, { merge: true });
-
-      // Actualizar cache local
-      vistosCache = nuevosVistos;
-    } else {
-      // Desmarcar como visto
-      if (docExiste) {
-        nuevosVistos = nuevosVistos.filter(ep => ep !== episodio.toString());
-
-        // Se relee dentro de una transacción antes de reemplazar o eliminar
-        // el documento. Así se conserva el comportamiento anterior (borrar
-        // cuando no quedan vistos) sin borrar avances de otra sesión.
-        await runTransaction(db, async transaction => {
-          const snapActual = await transaction.get(ref);
-          if (!snapActual.exists()) return;
-
-          const restantes = (snapActual.data().episodiosVistos || [])
-            .map(String)
-            .filter(numero => numero !== episodio.toString());
-
-          if (restantes.length === 0) {
-            transaction.delete(ref);
-            return;
-          }
-
-          transaction.set(ref, {
-            titulo,
-            fechaAgregado: serverTimestamp(),
-            episodiosVistos: restantes,
-            esFinalizadoPorVistos: false
-          }, { merge: true });
-        });
-
-        // Actualizar cache local
-        vistosCache = nuevosVistos;
+    // extrasVistos: el store lo invoca solo en el alta con la lista nueva
+    // completa; aquí se calcula esFinalizadoPorVistos igual que antes.
+    const nuevos = await fijarVisto(animeId, episodio, esVisto, {
+      titulo,
+      portada: animeActual?.portada,
+      extrasVistos: (lista) => {
+        const statusElement = document.getElementById('statuscargado');
+        const estadoTexto = statusElement ? statusElement.textContent : '';
+        const esFinalizadoPorEstado = estadoTexto === 'Finalizado' || estadoTexto === 'Concluido';
+        const totalFiltrados = episodiosFiltrados.length;
+        const vistosFiltrados = lista.filter(ep => episodiosFiltrados.some(ef => ef.number.toString() === ep)).length;
+        return {
+          esFinalizadoPorVistos: esFinalizadoPorEstado && vistosFiltrados >= totalFiltrados && totalFiltrados > 0
+        };
       }
-    }
-    // La memoria ya refleja el estado confirmado por Firestore.
+    });
+
+    // La memoria del store ya refleja el estado confirmado por Firestore.
+    vistosCache = nuevos.map(String);
     vistosCargados = true;
 
     // Lógicas de UI post-confirmación
@@ -1318,24 +1250,68 @@ async function toggleCapituloVisto(animeId, titulo, episodio, esVisto) {
   }
 }
 
-// 5. Carga inicial (Optimizado con authStateReady de Firebase v11)
+// ==========================================
+// 4b. SINCRONIZACIÓN VÍA STORE COMPARTIDO
+// ==========================================
+// progreso.js mantiene el estado real de caps-vistos para toda la SPA.
+// Esta suscripción repinta los botones cuando el estado cambia desde
+// fuera de esta página (p. ej. toggles hechos en la sección ver) sin
+// volver a leer Firestore.
+let fnVistosSuscripcion = null;
+let animeSuscritoVistos = null;
+
+function aplicarVistosEnMemoria(vistos) {
+  vistosCache = [...vistos];
+  vistosCargados = true;
+}
+
+// Actualiza las clases de los botones ya renderizados (la página visible
+// tiene máx. 10) y el CTA "Ver ahora". Si hay filtro activo se regenera
+// la lista porque la membresía de 'vistos'/'no-vistos' cambió.
+function refrescarBotonesVistos() {
+  if (!animeActual || !capContenedor) return;
+  const vistosSet = new Set(vistosCache);
+  capContenedor.querySelectorAll('.episode-btn').forEach(btn => {
+    const num = btn.dataset.capitulo;
+    if (num == null) return;
+    btn.classList.toggle('ep-visto', vistosSet.has(num));
+    btn.classList.toggle('ep-no-visto', !vistosSet.has(num));
+  });
+  actualizarBotonVerAhora(animeActual.episodios || [], vistosCache);
+  if (filtroActual !== 'todos') {
+    // La membresía del filtro puede cambiar: regenerar sin que el scroll
+    // al primer no visto salte de página mientras el usuario hace clicks.
+    skipScrollAlPrimerNoVisto = true;
+    crearBotonesEpisodios(animeActual, false);
+  }
+}
+
+function asegurarSuscripcionVistos() {
+  if (animeSuscritoVistos === id) return;
+  if (fnVistosSuscripcion) desuscribirVistos(animeSuscritoVistos, fnVistosSuscripcion);
+  animeSuscritoVistos = id;
+  fnVistosSuscripcion = (vistos) => {
+    if (animeSuscritoVistos !== id || !document.body.classList.contains('pagina-anime')) return;
+    aplicarVistosEnMemoria(vistos);
+    refrescarBotonesVistos();
+  };
+  suscribirVistos(id, fnVistosSuscripcion);
+}
+
+// 5. Carga inicial: delega en el store compartido (progreso.js). Si el
+// estado ya está en memoria —p. ej. se acaba de ver/modificar en la
+// sección ver— devuelve al instante sin ir a Firestore.
 async function obtenerCapitulosVistos(animeId) {
   try {
-    await auth.authStateReady(); 
+    await auth.authStateReady();
 
-    if (!auth.currentUser) {
-      console.warn("obtenerCapitulosVistos: No hay instancia de usuario. Retornando [].");
-      return [];
-    }
-
-    const ref = doc(db, 'usuarios', auth.currentUser.uid, 'caps-vistos', animeId);
-    const snap = await getDoc(ref);
-    
-    return snap.exists() ? snap.data().episodiosVistos || [] : [];
-    
+    // Sin sesión, obtenerVistos lee el progreso anónimo de localStorage.
+    // null = error sin semilla local: el llamador no marca la caché como
+    // cargada y la próxima renderización reintenta.
+    return await obtenerVistos(animeId);
   } catch (error) {
     console.error("Error al obtener capítulos vistos:", error);
-    return null; // null distingue "error" de "sin capítulos vistos" ([])
+    return null;
   }
 }
 // Función optimizada para comparar datos según la nueva estructura del backend
@@ -1592,9 +1568,6 @@ function mostrarResultadosBusqueda(termino) {
   inputBusqueda.dispatchEvent(new Event('input'));
 }
 
-cargarAnime();
-
-
 // Toggle búsqueda de capítulos
 const btnSearchCapitulo = document.getElementById('btn-search-episodio');
 const btnCloseSearchCapitulo = document.getElementById('btn-close-search-episodio');
@@ -1617,7 +1590,7 @@ if (btnCloseSearchCapitulo) {
 
 const btnFav = document.getElementById('btn-fav');
 
-actualizarEstadoFavorito()
+if (id) actualizarEstadoFavorito()
 
 function actualizarEstadoFavorito() {
   obtenerFavoritosAnime()
@@ -1676,29 +1649,13 @@ btnFav.addEventListener("click", async () => {
   }
 });
 
-let favoritosAnimesCache = null;
-
 async function toggleFavoritoAnime(titulo, agregar) {
   const user = localStorage.getItem("userID");
   if (!user) {
     throw "Usuario no autenticado";
   }
 
-  const favoritosRef = doc(collection(doc(db, "usuarios", user), "favoritos"), "lista");
-
-  // Si el cache aún no cargó (clic muy rápido tras abrir la página), lo pedimos una vez
-  const actuales = favoritosAnimesCache ?? await obtenerFavoritosAnime();
-
-  // Solo escribimos si el estado real difiere del deseado (evita writes facturables sin cambio)
-  if (actuales.includes(id) !== agregar) {
-    await setDoc(favoritosRef, {
-      animes: agregar ? arrayUnion(id) : arrayRemove(id)
-    }, { merge: true });
-
-    favoritosAnimesCache = agregar
-      ? [...actuales, id]
-      : actuales.filter(a => a !== id);
-  }
+  await fijarFavorito(id, agregar);
 
   mostrarPildora("fav", agregar, titulo);
   return {
@@ -1708,17 +1665,8 @@ async function toggleFavoritoAnime(titulo, agregar) {
 }
 
 async function obtenerFavoritosAnime() {
-  const user = localStorage.getItem("userID");
-  if (!user) return [];
-
-  const favoritosRef = doc(collection(doc(db, "usuarios", user), "favoritos"), "lista");
-  const favoritosDoc = await getDoc(favoritosRef);
-
-  const animes = favoritosDoc.exists() && Array.isArray(favoritosDoc.data().animes)
-    ? favoritosDoc.data().animes
-    : [];
-  favoritosAnimesCache = animes;
-  return animes;
+  const mapa = await asegurarEstados();
+  return mapa ? mapa.favoritos : [];
 }
 
 function actualizarBotonVerAhora(episodios, vistos = []) {
@@ -1752,8 +1700,26 @@ function actualizarBotonVerAhora(episodios, vistos = []) {
   }
 
   ctaFill.style.setProperty('--progress', progreso.toFixed(1));
-  contenedor.href = `ver?id=${id}&episode=${epObjetivo.number}`;
+  contenedor.href = `/ver?id=${id}&episode=${epObjetivo.number}`;
+  // El click marca este episodio como visto, igual que un botón de capítulo.
+  contenedor.dataset.episodioObjetivo = String(epObjetivo.number);
 }
+
+// "Ver ahora" / "Continuar viendo": además de navegar, marca como visto el
+// episodio al que apunta (solo si aún no lo está). No se espera la escritura:
+// la navegación a /ver no debe esperar a Firestore.
+document.getElementById('contenedor-barra-progreso')?.addEventListener('click', (e) => {
+  const contenedor = e.currentTarget;
+  // Solo marca cuando el CTA apunta a un episodio real (no a '#' de
+  // "Próximamente"/"Sin capítulos").
+  if (!contenedor.href.includes('/ver?')) return;
+  const episodioObjetivo = contenedor.dataset.episodioObjetivo;
+  if (!episodioObjetivo) return;
+  if (vistosCache.includes(String(episodioObjetivo))) return;
+
+  toggleCapituloVisto(id, tituloEl?.textContent || '', Number(episodioObjetivo), true)
+    .catch(error => console.error("Error marcando episodio desde el CTA:", error));
+});
 
 const btnViendo = document.getElementById('btn-viendo');
 const btnPendiente = document.getElementById('btn-pendiente');
@@ -1806,26 +1772,18 @@ buttons.forEach(btn => {
   btn.addEventListener("touchend", clearHover, { passive: true });
   btn.addEventListener("touchcancel", clearHover, { passive: true });
 });
-let estadosAnimesCache = null;
 let cargaEstadoInicial = null;
 
-// Devuelve {viendo: [...], pendiente: [...], visto: [...]}
+// Devuelve {viendo: [...], pendiente: [...], visto: [...]} desde el store
+// compartido (estados.js): memoria -> espejo -> una sola tanda de getDoc.
 async function obtenerEstadosAnimes() {
-  const user = localStorage.getItem("userID");
-  if (!user) return null;
-
-  const estados = ['viendo', 'pendiente', 'visto'];
-  const docs = await Promise.all(estados.map(estado =>
-    getDoc(doc(db, "usuarios", user, "estados", estado))
-  ));
-
-  const mapa = {};
-  estados.forEach((estado, i) => {
-    const data = docs[i].exists() ? docs[i].data() : null;
-    mapa[estado] = data && Array.isArray(data.animes) ? data.animes : [];
-  });
-  estadosAnimesCache = mapa;
-  return mapa;
+  const mapa = await asegurarEstados();
+  if (!mapa) return null;
+  return {
+    viendo: mapa.viendo,
+    pendiente: mapa.pendiente,
+    visto: mapa.visto,
+  };
 }
 
 async function obtenerEstadosConAnime() {
@@ -1856,24 +1814,9 @@ async function actualizarEstadoFirebase(estado) {
       return;
     }
 
-    await Promise.all(estadosActuales.map(e =>
-      setDoc(doc(db, "usuarios", user, "estados", e), {
-        animes: arrayRemove(id)
-      }, { merge: true })
-    ));
-
-    if (!estadoLower) return;
-
-    const estadoRef = doc(db, "usuarios", user, "estados", estadoLower);
-    await setDoc(estadoRef, { animes: arrayUnion(id) }, { merge: true });
-
-    if (estadosAnimesCache) {
-      estadosActuales.forEach(e => {
-        estadosAnimesCache[e] = (estadosAnimesCache[e] ?? []).filter(a => a !== id);
-      });
-      const lista = estadosAnimesCache[estadoLower] ?? [];
-      if (!lista.includes(id)) estadosAnimesCache[estadoLower] = [...lista, id];
-    }
+    // El store actualiza memoria+espejo de forma optimista y escribe en
+    // Firestore en segundo plano; el evento refresca la sección Lista.
+    await fijarEstado(id, estadoLower);
 
     mostrarPildora(estadoLower, true, document.getElementById('titulo')?.textContent || '');
   } catch (error) {
@@ -1904,18 +1847,8 @@ async function manejarEstadoSeleccionado(btnSeleccionado) {
     btnSeleccionado.classList.remove('active');
 
     try {
-      // Solo escribimos si el anime realmente está en ese estado (evita writes sin cambio)
-      const mapa = estadosAnimesCache ?? await obtenerEstadosAnimes();
-      const lista = mapa?.[estadoId] ?? [];
-
-      if (lista.includes(id)) {
-        const estadoRef = doc(db, "usuarios", user, "estados", estadoId);
-        await setDoc(estadoRef, { animes: arrayRemove(id) }, { merge: true });
-
-        if (estadosAnimesCache) {
-          estadosAnimesCache[estadoId] = lista.filter(a => a !== id);
-        }
-      }
+      // El store no escribe si el anime no está en ese estado (diff vacío).
+      await fijarEstado(id, null);
 
       mostrarPildora(estadoId, false, document.getElementById('titulo')?.textContent || '');
     } catch (error) {
@@ -1963,13 +1896,15 @@ async function obtenerEstadoActual() {
   const estados = await obtenerEstadosConAnime();
   return estados.length > 0 ? estados[0].toUpperCase() : null;
 }
-cargaEstadoInicial = obtenerEstadoActual();
-cargaEstadoInicial.then(estado => {
-  if (estado) {
-    const btnSeleccionado = document.getElementById(`btn-${estado.toLowerCase()}`);
-    if (btnSeleccionado) btnSeleccionado.classList.add('active'); // Solo UI
-  }
-});
+if (id) {
+  cargaEstadoInicial = obtenerEstadoActual();
+  cargaEstadoInicial.then(estado => {
+    if (estado) {
+      const btnSeleccionado = document.getElementById(`btn-${estado.toLowerCase()}`);
+      if (btnSeleccionado) btnSeleccionado.classList.add('active'); // Solo UI
+    }
+  });
+}
 
 btnViendo.addEventListener('click', () => manejarEstadoSeleccionado(btnViendo));
 btnPendiente.addEventListener('click', () => manejarEstadoSeleccionado(btnPendiente));
@@ -1994,6 +1929,7 @@ attachWheelScrollHorizontal(scrollContainer);
 //modal portada
 const modal = document.createElement('div');
 modal.id = 'modalImagen';
+modal.className = 'hidden';
 modal.innerHTML = `
   <img src="" alt="Vista Ampliada">
   <div class="modal-acciones">
@@ -2114,6 +2050,7 @@ btnDescargarImagen.addEventListener('click', async (e) => {
 });
 portadaEl.addEventListener('click', () => {
   modalImg.src = portadaEl.src;
+  modal.classList.remove('hidden');
   modal.classList.add('active');
 });
 
@@ -2128,6 +2065,11 @@ window.addEventListener('scroll', () => {
 // Formateador local: traduce las opciones de esta página a la firma única
 // de utils.js mostrarPildora(mensaje, tipo, onClick).
 function mostrarPildora(opcion, estado = true, anime = null, cap = null) {
+  // Igual que la tarjeta de completados: acciones async (favorito, estado,
+  // capítulo visto) que terminan después de salir de la ficha no deben
+  // mostrar su píldora sobre index. En anime.html standalone la clase
+  // siempre está presente.
+  if (!document.body.classList.contains('pagina-anime')) return;
   const accion = estado ? "Agregado a" : "Eliminado de";
 
   const opciones = {
@@ -2274,7 +2216,9 @@ async function limpiarDocumentosVacios() {
 }
 // ejecutar 1 vez
 async function ejecutarMantenimientoUnaVez() {
-  const cacheKey = "mantenimiento_bd_completado";
+  // v2: re-ejecuta una vez para reparar docs caps-vistos migrados sin
+  // esFinalizadoPorVistos (quedaban invisibles para "continuar viendo").
+  const cacheKey = "mantenimiento_bd_completado_v2";
   const yaEjecutado = localStorage.getItem(cacheKey);
 
   if (yaEjecutado === "true") {
@@ -2300,3 +2244,136 @@ async function ejecutarMantenimientoUnaVez() {
   }
 }
 ejecutarMantenimientoUnaVez();
+
+// ===== Navegación SPA (sección PaginaAnime dentro de index.html) =====
+// En anime.html standalone el módulo arranca solo con ?id=; en index.html
+// el router llama a window.__animeNav(slug) al activar la sección.
+let slugAnimeSPA = null;
+
+function resetearVistaAnime() {
+  tituloEl.style.removeProperty('align-items');
+  tituloEl.innerHTML = '<span id="titulocargando">Cargando...</span>';
+  info1El.innerHTML = `
+    <p class="span-text-anime1" id="scorecargando"></p>
+    <p class="span-text-anime1" id="categoriacargando"></p>
+    <p class="span-text-anime1" id="anocargando"></p>
+    <p class="span-text-anime1" id="statuscargando"></p>`;
+  if (generoContainer) {
+    generoContainer.innerHTML = `
+      <span class="genre-link genre-link-cargando genre-link-width-1" aria-hidden="true"></span>
+      <span class="genre-link genre-link-cargando genre-link-width-2" aria-hidden="true"></span>
+      <span class="genre-link genre-link-cargando genre-link-width-3" aria-hidden="true"></span>`;
+  }
+  if (capContenedor) {
+    capContenedor.innerHTML = '<li><span id="init-loading-cap" class="span-carga">Cargando episodios...</span></li>';
+  }
+  if (descripcionEl) descripcionEl.textContent = '';
+  const descripcionCargando = document.getElementById('descripcion-cargando');
+  if (descripcionCargando) {
+    descripcionCargando.textContent = '';
+    descripcionCargando.style.display = '';
+  }
+  if (portadaEl) {
+    portadaEl.src = 'img/loading.png';
+    portadaEl.classList.remove('cargo');
+  }
+  document.getElementById('covercarga')?.classList.remove('cargado');
+  document.querySelector('.anime-container1')?.style.removeProperty('--anime-portada');
+  animeDetailsGridEl?.classList.remove('sin-relacionados');
+  const relacionadosContainer = document.getElementById('animes-relacionados');
+  if (relacionadosContainer) relacionadosContainer.innerHTML = '';
+  const relacionadosSection = document.getElementById('relacionados');
+  if (relacionadosSection) relacionadosSection.style.display = 'none';
+  const initLoadingRelacionados = document.getElementById('init-loading-relacionados');
+  if (initLoadingRelacionados) initLoadingRelacionados.style.display = '';
+  const gridSugerencias = document.getElementById('anime-grid-sugerencias');
+  if (gridSugerencias) pintarSkeletonsSugerencias(gridSugerencias, 7);
+  const cta = document.getElementById('contenedor-barra-progreso');
+  if (cta) {
+    cta.href = '#';
+    const fill = cta.querySelector('.cta__fill');
+    if (fill) fill.style.setProperty('--progress', 0);
+    const strong = cta.querySelector('.cta__text strong');
+    const small = cta.querySelector('.cta__text small');
+    if (strong) strong.textContent = 'Ver ahora';
+    if (small) small.textContent = '';
+  }
+  document.querySelectorAll('.btn-estado').forEach(btn => {
+    btn.classList.remove('cargado', 'active', 'favorito');
+  });
+  if (filtroCapitulo) filtroCapitulo.value = '';
+  document.querySelectorAll('.btn-filtro-cap').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.filtro === 'todos');
+  });
+}
+
+async function iniciarAnimeSPA(nuevoId) {
+  // URLSearchParams ya devuelve el valor decodificado; se intenta decodificar
+  // por si el router pasó la forma cruda, sin romper con '%' literal.
+  if (nuevoId) {
+    try { id = decodeURIComponent(nuevoId); } catch { id = nuevoId; }
+  }
+  if (!id) return;
+  // Si ya está cargado este anime no hace falta repetir la carga: el DOM
+  // conserva su estado al salir y volver de la sección. Eso sí, el store
+  // compartido puede tener vistos más nuevos que el DOM (cambiados en la
+  // sección ver): se repinta desde memoria sin ir a Firestore.
+  if (slugAnimeSPA === id) {
+    obtenerCapitulosVistos(id).then(lista => {
+      if (lista) {
+        aplicarVistosEnMemoria(lista.map(String));
+        refrescarBotonesVistos();
+      }
+    });
+    return;
+  }
+  slugAnimeSPA = id;
+  asegurarSuscripcionVistos();
+
+  // Limpiar el fondo del anime anterior: --background-image pinta el
+  // ::before del body y persistiría la portada vieja hasta que la nueva
+  // termine de cargar. Se quita fondo-animado para que la animación zoom
+  // se reinicie cuando aplicarFondoAnime() vuelva a añadirla.
+  document.body.style.setProperty('--background-image', 'none');
+  document.body.classList.remove('fondo-animado');
+
+  animeActual = null;
+  ordenInvertido = false;
+  overlayCompletadosActivo = false;
+  filtroActual = 'todos';
+  paginaActual = 0;
+  episodiosFiltrados = [];
+  vistosCache = [];
+  vistosCargados = false;
+  primeraCarga = true;
+  skipScrollAlPrimerNoVisto = false;
+  ultimoIdSugerencias = null;
+  if (sugerenciasController) {
+    sugerenciasController.abort();
+    sugerenciasController = null;
+  }
+
+  resetearVistaAnime();
+
+  const tituloLocal = id.replaceAll("-", " ").toLowerCase();
+  const tituloFmt = tituloLocal.charAt(0).toUpperCase() + tituloLocal.slice(1);
+  document.title = "AniZen - " + tituloFmt;
+
+  cargaEstadoInicial = obtenerEstadoActual();
+  cargaEstadoInicial.then(estado => {
+    if (estado) {
+      const btnSeleccionado = document.getElementById(`btn-${estado.toLowerCase()}`);
+      if (btnSeleccionado) btnSeleccionado.classList.add('active');
+    }
+  });
+  actualizarEstadoFavorito();
+
+  await cargarAnime();
+}
+
+window.__animeNav = iniciarAnimeSPA;
+
+// En anime.html standalone el módulo arranca solo con ?id=; en index.html
+// el router invoca window.__animeNav al mostrar la sección PaginaAnime.
+const esPaginaAnimeStandalone = /\/anime(?:\.html)?\/?$/.test(location.pathname);
+if (esPaginaAnimeStandalone) iniciarAnimeSPA();

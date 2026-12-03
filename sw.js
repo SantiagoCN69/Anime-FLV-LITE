@@ -1,5 +1,5 @@
 
-const CACHE_VERSION = 'v8.7.60';
+const CACHE_VERSION = 'v8.7.71';
 
 const STATIC_CACHE = `anizenlite-static-${CACHE_VERSION}`;
 const PAGE_CACHE = `anizenlite-pages-${CACHE_VERSION}`;
@@ -59,6 +59,9 @@ const STATIC_ASSETS = [
   '/scripts/ai-recommendations.js',
   '/scripts/contacto.js',
   '/scripts/animaciones.js',
+  '/scripts/progreso.js',
+  '/scripts/estados.js',
+  '/scripts/continuar-viendo.js',
 
   '/banners-slides.json',
 

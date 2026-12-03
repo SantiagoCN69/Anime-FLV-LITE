@@ -44,7 +44,7 @@ function mostrarCargandoEnBusquedas(container) {
 }
 
 function obtenerContadorBusqueda() {
-  return isIndexPage
+  return usaVistaIndex
     ? document.getElementById('contador-busqueda')
     : busquedasContainer?.querySelector('.contador-busqueda-busquedas') || null;
 }
@@ -103,6 +103,7 @@ function limpiarVistaIndexPage(loadingSpan, contadorSpan, seccionResultados, res
     if (headerBusqueda) headerBusqueda.style.display = '';
   }
   limpiarSeccionIA();
+  document.body.classList.remove('busqueda-activa');
   handlesearchChange();
   // Restaura el icono dinámico a la sección que quedó visible tras limpiar.
   const seccionActiva = decodeURIComponent(window.location.search.split(/[?&]/)[1] || 'Ultimos-Episodios');
@@ -110,10 +111,14 @@ function limpiarVistaIndexPage(loadingSpan, contadorSpan, seccionResultados, res
 }
 
 // === VARIABLES ===
-const pathname = location.pathname;
-const isAnimePage = pathname.endsWith('/anime.html') || pathname.endsWith('anime.html') || pathname.endsWith('anime');
-const isVerPage = pathname.endsWith('/ver.html') || pathname.endsWith('ver.html') || pathname.endsWith('ver');
-const isIndexPage = pathname === '/' || pathname.endsWith('/index.html');
+// SPA: anime/ver son secciones de index, la página se detecta por clases de <body>
+const isAnimePage = () => document.body.classList.contains('pagina-anime');
+const isVerPage = () => document.body.classList.contains('pagina-ver');
+// Los resultados se pintan en la sección Busqueda-Resultados cuando esa vista
+// existe en el DOM (index.html, incluidas las secciones SPA anime/ver). Las
+// páginas standalone anime.html/ver.html no la tienen y usan el overlay
+// #busquedas.
+const usaVistaIndex = !!document.getElementById('resultados-busqueda');
 const busquedasContainer = document.getElementById('busquedas');
 const animeDetails = document.querySelector('.anime-details');
 const verAnime = document.getElementById('main-ver');
@@ -248,7 +253,7 @@ function renderizarBusquedasRecientes() {
      <h4>Búsquedas recientes</h4>
       </div>
       <button class="btn-borrar-todo" title="Borrar todo">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
         </svg>
         Borrar todo
@@ -273,7 +278,7 @@ function renderizarBusquedasRecientes() {
         </div>
       </a>
       <button class="btn-eliminar-busqueda" data-id="${anime.id}" title="Eliminar">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
           <path d="M18 6L6 18M6 6l12 12"/>
         </svg>
       </button>
@@ -290,7 +295,7 @@ function renderizarBusquedasRecientes() {
   tendenciasSection.className = 'tendencias-section';
   tendenciasSection.innerHTML = `
     <div class="tendencias-titulo">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
         <path d="M23 6l-9.5 9.5-5-5L1 18"/>
         <path d="M17 6h6v6"/>
       </svg>
@@ -462,7 +467,7 @@ function mostrarResultados(data, searchTerm, searchId) {
   const resultados = data.data || data || [];
   limpiarSeccionIA();
 
-  if (isIndexPage) {
+  if (usaVistaIndex) {
     const resultadosContainer = document.getElementById('resultados-busqueda');
     const seccionResultados = document.getElementById('Busqueda-Resultados');
     const busquedaH2 = document.getElementById('busqueda-h2');
@@ -491,7 +496,7 @@ function mostrarResultados(data, searchTerm, searchId) {
         resultadosContainer.appendChild(card);
         cards.push(card);
       });
-      if (busquedaH2) busquedaH2.textContent = 'Resultados de busqueda: ' + resultados.length;
+      if (busquedaH2) busquedaH2.textContent = 'Resultado: ' + resultados.length;
       observerAnimeCards(cards);
       const hayPocos = hayPocosCoincidencias(resultados, searchTerm);
       if (hayPocos) {
@@ -515,7 +520,7 @@ function mostrarResultados(data, searchTerm, searchId) {
   busquedasContainer.innerHTML = '';
   busquedasContainer.style.display = 'grid';
 
-  if (isAnimePage || isVerPage) {
+  if (isAnimePage() || isVerPage()) {
     document.body.classList.add('busqueda-activa');
     setDisplay(animeDetails, 'none');
     setDisplay(disqusThread, 'none');
@@ -526,12 +531,12 @@ function mostrarResultados(data, searchTerm, searchId) {
     if (!tituloBusquedas) {
       tituloBusquedas = document.createElement('h2');
       tituloBusquedas.className = 'titulo-busquedas';
-      tituloBusquedas.textContent = 'Resultados de busqueda: 0';
+      tituloBusquedas.textContent = 'Resultado: 0';
       busquedasContainer.insertBefore(tituloBusquedas, busquedasContainer.firstChild);
     }
 
     // Actualizar h2 con número de resultados
-    tituloBusquedas.textContent = 'Resultados de busqueda: ' + resultados.length;
+    tituloBusquedas.textContent = 'Resultado: ' + resultados.length;
 
     if (resultados.length === 0) {
       renderSinResultados(busquedasContainer, searchTerm, searchId);
@@ -607,6 +612,11 @@ function agregarBotonBuscarIA(container, searchTerm, posicion) {
 
 // === REDIRECCIÓN ===
 function ver(id) {
+  // Dentro de index.html la ficha de anime es una sección SPA.
+  if (window.__spaNav && document.getElementById('PaginaAnime')) {
+    window.__spaNav(`/?anime=${encodeURIComponent(id)}`);
+    return;
+  }
   location.href = `/anime?id=${id}`;
 }
 
@@ -673,12 +683,21 @@ if (busquedaInput) {
     const resultadosContainer = document.getElementById('resultados-busqueda');
 
     if (!valor || valor.length < 2) {
-      if (isIndexPage) limpiarVistaIndexPage(loadingSpan, contadorSpan, seccionResultados, resultadosContainer);
+      if (usaVistaIndex) limpiarVistaIndexPage(loadingSpan, contadorSpan, seccionResultados, resultadosContainer);
       else limpiarVistaAnimePage();
       return;
     }
 
-    if (isIndexPage) {
+    if (usaVistaIndex) {
+      // Si la búsqueda tapa el reproductor SPA se pausa el embed sin
+      // destruirlo: el usuario puede seguir viéndolo al volver. No se
+      // tocan las clases pagina-anime/pagina-ver: la búsqueda no cambia
+      // de página, solo de sección. Sí se activa busqueda-activa, que en
+      // anime/ver solo enciende el blur del fondo (::after).
+      if (isVerPage()) window.__verPausarEmbed?.();
+      if (isAnimePage() || isVerPage()) {
+        document.body.classList.add('busqueda-activa');
+      }
       document.querySelectorAll('.content-section').forEach(sec => {
         if (sec.id !== 'Busqueda-Resultados' && !sec.classList.contains('hidden')) sec.classList.add('hidden');
       });
@@ -714,7 +733,7 @@ if (busquedaInput) {
       const contadorBusqueda = obtenerContadorBusqueda();
 
       if (searchId === currentSearch) {
-        if (isIndexPage && loadingSpan) loadingSpan.style.display = 'block';
+        if (usaVistaIndex && loadingSpan) loadingSpan.style.display = 'block';
         if (contadorBusqueda) contadorBusqueda.textContent = 'cargando resultados...';
       }
 
@@ -747,7 +766,7 @@ initialDelayTimer = setTimeout(() => {
               clearInterval(busquedaCountdownInterval);
               if (busquedaTextosInterval) clearInterval(busquedaTextosInterval);
               if (searchId === currentSearch) {
-                if (isIndexPage) {
+                if (usaVistaIndex) {
                   if (loadingSpan) loadingSpan.style.display = 'none';
                   seccionResultados?.classList.remove('hidden');
                   window.dispatchEvent(new CustomEvent('iconoseccion', { detail: 'Busqueda-Resultados' }));
@@ -773,7 +792,7 @@ initialDelayTimer = setTimeout(() => {
           clearTimeout(initialDelayTimer);
           clearInterval(busquedaCountdownInterval);
           if (busquedaTextosInterval) clearInterval(busquedaTextosInterval);
-          if (isIndexPage && loadingSpan) loadingSpan.style.display = 'none';
+          if (usaVistaIndex && loadingSpan) loadingSpan.style.display = 'none';
           if (contadorSpan) contadorSpan.textContent = '';
 
           const resultados = resData || [];
@@ -788,7 +807,7 @@ initialDelayTimer = setTimeout(() => {
           if (busquedaTextosInterval) clearInterval(busquedaTextosInterval);
           if (contadorSpan) contadorSpan.textContent = '';
           console.error('Error al buscar anime:', err);
-          if (isIndexPage) {
+          if (usaVistaIndex) {
             if (loadingSpan) loadingSpan.style.display = 'none';
             seccionResultados?.classList.remove('hidden');
             window.dispatchEvent(new CustomEvent('iconoseccion', { detail: 'Busqueda-Resultados' }));
@@ -801,3 +820,57 @@ initialDelayTimer = setTimeout(() => {
     }, 500);
   });
 }
+
+// === CANCELAR BÚSQUEDA AL CAMBIAR DE SECCIÓN (SPA) ===
+// En index.html las fichas anime/ver son secciones: al pasar de un anime a
+// otro (o a cualquier sección) hay que cancelar la búsqueda activa o los
+// resultados quedan tapando la ficha nueva. Se compara la URL porque
+// 'seccionchange' también salta en recargas de la misma sección (login,
+// handlesearchChange) y ahí no hay que tocar lo que el usuario escribe.
+function restablecerBusqueda() {
+  currentSearch++;
+  clearTimeout(busquedaTimer);
+  clearTimeout(initialDelayTimer);
+  clearTimeout(ocultarRecientesTimer);
+  clearTimeout(focusBlurTimer);
+  if (busquedaCountdownInterval) { clearInterval(busquedaCountdownInterval); busquedaCountdownInterval = null; }
+  if (busquedaTextosInterval) { clearInterval(busquedaTextosInterval); busquedaTextosInterval = null; }
+  if (currentController) { currentController.abort(); currentController = null; }
+  if (currentIaController) { currentIaController.abort(); currentIaController = null; }
+  limpiarSeccionIA();
+  ocultarBusquedasRecientes();
+  document.body.classList.remove('busqueda-activa');
+  document.querySelector('header')?.classList.remove('search-active');
+  if (busquedaInput) busquedaInput.value = '';
+
+  // Vista de anime/ver: restaura ficha, comentarios y reproductor.
+  limpiarVistaAnimePage();
+
+  // Vista de index: oculta la sección de resultados y vacía el contenedor.
+  const seccionResultados = document.getElementById('Busqueda-Resultados');
+  const resultadosContainer = document.getElementById('resultados-busqueda');
+  const loadingSpan = document.getElementById('init-loading-servidores-busqueda');
+  const contadorSpan = document.getElementById('contador-busqueda');
+  if (loadingSpan) loadingSpan.style.display = 'none';
+  if (contadorSpan) contadorSpan.textContent = '';
+  const seccionActual = decodeURIComponent(window.location.search.split(/[?&]/)[1] || '');
+  if (seccionResultados && seccionActual !== 'Busqueda-Resultados') {
+    seccionResultados.classList.add('hidden');
+  }
+  if (resultadosContainer) {
+    Array.from(resultadosContainer.children).forEach(child => {
+      if (child.id !== 'init-loading-servidores-busqueda') child.remove();
+    });
+    resultadosContainer.classList.remove('sin-resultados');
+  }
+  const headerBusqueda = document.getElementById('header-section-busqueda');
+  if (headerBusqueda) headerBusqueda.style.display = '';
+}
+
+let busquedaSeccionPrevia = null;
+window.addEventListener('seccionchange', () => {
+  const clave = window.location.search;
+  if (clave === busquedaSeccionPrevia) return;
+  busquedaSeccionPrevia = clave;
+  restablecerBusqueda();
+});
