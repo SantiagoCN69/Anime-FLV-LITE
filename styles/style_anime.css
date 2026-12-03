@@ -4,17 +4,6 @@
   display: none;
 }
 
-body {
-  overflow-x: hidden !important;
-  overflow-y: auto;
-}
-
-body {
-  position: relative;
-  margin: 0;
-  overflow-x: hidden; /* Evita scroll horizontal por el ancho del 105vw */
-}
-
 /* 1. Geometría idéntica para que la imagen y la sombra calcquen perfectamente */
 body.pagina-anime::before,
 body.pagina-anime::after {
