@@ -462,13 +462,13 @@ body:has(header.search-active) .logout-modal {
   #menu-toggle {
     width: 0;
     overflow: hidden;
-    margin-right: -1.5rem;
+    margin-left: -1.5rem;
   }
 }
 .pagina-index #menu-toggle {
   width: 0;
   overflow: hidden;
-  margin-right: -1.5rem;
+  margin-left: -1.5rem;
 }
 
 #menu-toggle span {
@@ -658,7 +658,7 @@ body:has(header.search-active) .logout-modal {
     display: none;
   }
 .title,#btn-login,#btn-search,#menu-toggle,#btn-directorio {
-  transition: transform .2s ease-in-out, width .2s ease-in-out, margin-right .2s ease-in-out;
+  transition: transform .2s ease-in-out, width .2s ease-in-out, margin-left .2s ease-in-out;
 }
 /* Botón de login */
 #btn-login {
