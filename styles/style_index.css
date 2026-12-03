@@ -338,13 +338,7 @@ body.cv-sidebar #section-continuar-viendo {
     filter: brightness(1.1);
   }
 
-
-  #menu-toggle {
-    display: none !important;
-  }
-
-  @media (min-width: 601px) {
-
+@media (min-width: 601px) {
 
 .content-section {
   margin-left: calc(220px + 2rem);
@@ -361,9 +355,6 @@ footer {
 }
 @media screen and (max-width: 600px) {
 
-  #menu-toggle {
-    display: inline-block !important;
-  }
   .sidebar {
     transform: translateX(-100%);
     position: fixed;
@@ -947,6 +938,10 @@ nav.filtros {
   margin-top: calc(2rem - 10px);
 }
 
+.pagination-wrapper:has(.pagination:empty) {
+  display: none;
+}
+
 .pagination-wrapper .pagination {
   margin: 0;
   flex: 0 1 auto;
@@ -1484,7 +1479,7 @@ color: var(--p);
   }
 }
 .hero-slider__next, .hero-slider__prev {
-  top: 2rem !important;
+  display: none;
 }
   .hero-slider__prev { right: calc(1rem + 40px + 10px); }
   .hero-slider__next { right: 1rem; }
@@ -1530,9 +1525,7 @@ color: var(--p);
   visibility: visible !important; */
 }
 @media (hover: hover) {
-  .continue-card:hover .container-img > img:first-of-type, #Recomendaciones .anime-card:hover .cover {
-    transform: scale(1.25);
-  }
+
   .continue-card:hover .container-img::after {
     bottom: -50% !important;
     height: 60%;

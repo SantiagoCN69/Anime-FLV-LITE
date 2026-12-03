@@ -858,7 +858,7 @@ svg.cta__play {
     justify-content: space-between;
   }
 }
-#titulo-lista-caps, h3 {
+#titulo-lista-caps, body.pagina-anime h3 {
   color: var(--t1);
   font-size: 1.5rem;
   overflow: hidden;
@@ -1384,7 +1384,6 @@ margin-bottom: 2.5rem;
   display: flex;
   gap: 20px;
   overflow-x: auto;
-  padding-bottom: 8px;
 }
 
 /* Nodo individual (Año + Tarjeta) */
@@ -1618,7 +1617,7 @@ grid-template-columns: 1fr;
 }
 }
 
-  body::before, body::after {
+  body.pagina-anime::before, body.pagina-anime::after {
     content: none;
   }
   .anime-details {
