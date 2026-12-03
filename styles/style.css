@@ -476,10 +476,10 @@ body:has(header.search-active) .logout-modal {
   }
 }
 .pagina-index #menu-toggle {
-    width: 0;
-    overflow: hidden;
-    margin-right: -1.5rem;
-  }
+  width: 0;
+  overflow: hidden;
+  margin-right: -1.5rem;
+}
 
 #menu-toggle span {
   border-radius: 5px;
@@ -1017,6 +1017,7 @@ main {
     flex: 1;
   }
 }
+
 #header-section-historial {
   margin-top: 2.5rem;
 }
