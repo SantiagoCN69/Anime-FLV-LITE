@@ -1364,6 +1364,7 @@ svg.cta__play {
   font-family: 'Oxanium', sans-serif;
 }
 #relacionados {
+gap: 1rem;
 display: none;
 grid-area: container4;
 flex-direction: column;
