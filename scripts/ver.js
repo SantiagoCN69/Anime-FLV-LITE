@@ -2710,6 +2710,10 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+function esDispositivoMovil() {
+  return window.matchMedia("(pointer: coarse)").matches;
+}
+
 const manejarCambioPantallaCompleta = () => {
   const elemento = elementoEnPantallaCompleta();
   const videoDiv = videoContenedorGlobal;
@@ -2717,6 +2721,17 @@ const manejarCambioPantallaCompleta = () => {
   // el CSS quite el gutter del scrollbar y el borde del reproductor.
   const enPantallaVideo = pantallaCompletaSimulada || (!!elemento && videoDiv && (elemento === videoDiv || videoDiv.contains(elemento)));
   document.documentElement.classList.toggle("video-pantalla-completa", enPantallaVideo);
+  // En móvil se bloquea la orientación en horizontal mientras dure la
+  // pantalla completa; al salir se libera.
+  if (enPantallaVideo && esDispositivoMovil()) {
+    try {
+      screen.orientation?.lock?.("landscape")?.catch(() => {});
+    } catch {
+      // Pantallas sin Screen Orientation API: se queda en vertical.
+    }
+  } else {
+    screen.orientation?.unlock?.();
+  }
   enviarEstadoFullscreenVidrift();
 };
 
