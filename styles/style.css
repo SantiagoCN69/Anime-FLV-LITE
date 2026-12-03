@@ -317,7 +317,7 @@ header #busqueda{
 }
 
 #btn-login span {
-  margin-left: 6px;
+  margin-left: 7px;
 }
 
 #btn-search, #btn-close-search {
@@ -668,10 +668,10 @@ body:has(header.search-active) .logout-modal {
   border: 1px solid transparent;
 }
 
-#btn-login::after {
-  display: none;
+#btn-login.nouser::before {
+  width: 28px;
+  height: 28px;
 }
-
 /* Input de búsqueda */
 #busqueda {
   flex: 1;
