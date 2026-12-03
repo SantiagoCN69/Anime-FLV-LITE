@@ -455,8 +455,8 @@ body:has(header.search-active) .logout-modal {
 }
 #btn-close-search::after {
   content: "";
-  width: 25px;
-  height: 25px;
+  width: 22px;
+  height: 22px;
   background-color: var(--t1);
   -webkit-mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
   mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
