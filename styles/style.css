@@ -450,7 +450,6 @@ body:has(header.search-active) .logout-modal {
   align-items: center;
   justify-content: center;
   position: relative;
-  border: 1px solid rgba(var(--bgt), .3);
   border-radius: 24px;
 }
 #btn-close-search::after {
