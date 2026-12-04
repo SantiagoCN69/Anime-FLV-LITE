@@ -820,7 +820,6 @@ body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini.video-
 .mini-reproductor__acciones button:focus-visible {
   background: color-mix(in srgb, var(--t1) 16%, transparent);
   outline: none;
-  transform: translateY(-1px);
 }
 
 .mini-reproductor__acciones .mini-reproductor__play:hover,
