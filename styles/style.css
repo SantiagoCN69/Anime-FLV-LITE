@@ -312,8 +312,8 @@ header #busqueda{
   height: 25px;
   background-color: var(--t1);
 
-  -webkit-mask: url("../icons/user-solid.svg") no-repeat center / contain;
-  mask: url("../icons/user-solid.svg") no-repeat center / contain;
+  -webkit-mask: url("../icons/menu-login.svg") no-repeat center / contain;
+  mask: url("../icons/menu-login.svg") no-repeat center / contain;
 }
 #btn-login.nouser span {
   display: none;
@@ -329,7 +329,7 @@ header #busqueda{
 header div {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 1rem;
 }
 .search, #busqueda {
   display: flex;
@@ -672,8 +672,10 @@ body:has(header.search-active) .logout-modal {
 
 #btn-login.nouser::before {
   content: "";
-  width: 28px;
-  height: 28px;
+  width: 29px;
+  height: 29px;
+  mask: url("../icons/user.svg") no-repeat center / contain;
+  -webkit-mask: url("../icons/user.svg") no-repeat center / contain;
 }
 /* Input de búsqueda */
 #busqueda {
