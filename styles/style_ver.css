@@ -716,6 +716,7 @@ border-top-right-radius: 14px;
   transform: translate3d(0, 0, 0) scale(1);
   transform-origin: top left;
   will-change: transform;
+  transition: bottom .4s cubic-bezier(.22, .8, .25, 1);
 }
 
 #PaginaVer.mini-reproductor-activo #video.video--mini.video--mini-animando {
