@@ -258,13 +258,23 @@ export function mostrarSeccionDesdesearch() {
   // Animar SVGs antes de cambiar de sección.
   animarSVGCambio(id);
 
+  // El origen debe capturarse antes de ocultar PaginaVer y antes de restaurar
+  // el scroll de la ruta destino. Así coincide exactamente con la posición
+  // que el usuario está viendo, no con una posición posterior de la página.
+  const saliendoDePaginaVer = seccionVisibleActual === 'PaginaVer' && id !== 'PaginaVer';
+
+  if (saliendoDePaginaVer) {
+    window.__verLeave?.();
+  }
+
   document.querySelectorAll(".content-section").forEach(sec => {
     sec.classList.toggle("hidden", sec.id !== id);
   });
 
   // Restaura el scroll guardado de esta ruta; primera visita => arriba.
   const rutaDestino = window.location.search || `#${id}`;
-  window.scrollTo(0, scrollPorRuta.get(rutaDestino) ?? 0);
+  const scrollDestino = scrollPorRuta.get(rutaDestino) ?? 0;
+  window.scrollTo(0, scrollDestino);
   rutaVisibleActual = rutaDestino;
 
   document.querySelectorAll('.menu-item').forEach(item =>
@@ -365,11 +375,8 @@ if (config && !config.flag()) {
     if (cssVer) cssVer.disabled = false;
   }
 
-  // Al salir del reproductor hay que cortar el iframe: si no, el audio
-  // seguiría sonando con la sección oculta.
-  if (seccionPrevia === 'PaginaVer' && id !== 'PaginaVer') {
-    window.__verLeave?.();
-  }
+  // Al salir del reproductor el mini-reproductor ya se activó antes de
+  // ocultar la sección (ver llamada a __verLeave más arriba).
 
   // Feedback de anime/ver que ya estaba en pantalla (píldora, tarjeta de
   // completados) no debe quedar flotando sobre las secciones de index.

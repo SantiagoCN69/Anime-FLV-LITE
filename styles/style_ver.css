@@ -639,6 +639,233 @@ border-top-right-radius: 14px;
   border-bottom-right-radius: 14px;
 }
 
+/* Mini reproductor SPA: #video conserva exactamente su padre y su iframe;
+   solo se vuelve fijo. La sección queda visible de forma mínima para que
+   .hidden no corte la pintura de ese mismo nodo. */
+#mini-reproductor {
+  position: fixed;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  width: min(510px, calc(100vw - 2.5rem));
+  min-height: 108px;
+  overflow: hidden;
+  color: var(--t1);
+
+  background: rgba(var(--bgti), .7);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
+  /* border: 1px solid color-mix(in srgb, var(--br) 82%, white); */
+  border-radius: 16px;
+  box-shadow: 0 18px 52px rgba(0, 0, 0, .48);
+  isolation: isolate;
+  padding-left: 192px;
+}
+
+.animaciones-off #mini-reproductor {
+  background: color-mix(in srgb, var(--p) 94%, #000);
+}
+
+#mini-reproductor[hidden] {
+  display: none;
+}
+
+#PaginaVer.hidden.mini-reproductor-activo {
+  display: block !important;
+  width: 0 !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  overflow: visible !important;
+}
+
+#PaginaVer.mini-reproductor-activo #cine-overlay,
+#PaginaVer.mini-reproductor-activo #main-ver > section:not(:first-child),
+#PaginaVer.mini-reproductor-activo #main-ver > section:first-child > :not(.reproductor-container) {
+  display: none !important;
+}
+
+#PaginaVer.mini-reproductor-activo #main-ver,
+#PaginaVer.mini-reproductor-activo #main-ver > section:first-child,
+#PaginaVer.mini-reproductor-activo .reproductor-container {
+  display: block;
+  width: 0 !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+#PaginaVer.mini-reproductor-activo #controles {
+  display: none !important;
+}
+
+#PaginaVer.mini-reproductor-activo #video.video--mini {
+  position: fixed;
+  right: calc(max(1.25rem, env(safe-area-inset-right)) + min(510px, calc(100vw - 2.5rem)) - 192px);
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  z-index: 10002;
+  width: 192px;
+  height: 108px;
+  min-height: 108px;
+  max-height: none;
+  border-radius: 13px 0 0 13px;
+  background: #000;
+  transform: translate3d(0, 0, 0) scale(1);
+  transform-origin: top left;
+  will-change: transform;
+}
+
+#PaginaVer.mini-reproductor-activo #video.video--mini.video--mini-animando {
+  transition: none;
+  transform: translate3d(var(--mini-origen-x), var(--mini-origen-y), 0) scale(var(--mini-escala-x), var(--mini-escala-y));
+}
+
+#PaginaVer.mini-reproductor-activo #video.video--mini.video--mini-listo {
+  transition: transform .3s cubic-bezier(.22, .8, .25, 1);
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Al abandonar "ver" el router usa .sin-transicion para el layout de la
+   página destino. Esta es una animación intencional del mismo #video y no
+   debe ser anulada por esa regla global. */
+body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini.video--mini-listo {
+  transition: transform .3s cubic-bezier(.22, .8, .25, 1) !important;
+}
+
+/* El mismo #video se invierte temporalmente hasta la posición de la tarjeta
+   y luego CSS lo expande a su lugar natural en la página. */
+#video.video--restaurando {
+  transform-origin: right bottom;
+  transition: none;
+  will-change: transform;
+  transform: translate3d(var(--mini-origen-x), var(--mini-origen-y), 0) scale(var(--mini-escala-x), var(--mini-escala-y));
+}
+
+#video.video--restaurando.video--restaurado {
+  transition: transform .3s cubic-bezier(.22, .8, .25, 1);
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+#PaginaVer.mini-reproductor-activo #video.video--mini iframe,
+#PaginaVer.mini-reproductor-activo #video.video--mini video {
+  width: 100%;
+  height: 100%;
+}
+
+.mini-reproductor__info {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: .3rem;
+  padding: 1rem .6rem 1rem 1rem;
+}
+
+.mini-reproductor__titulo,
+.mini-reproductor__episodio {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-reproductor__titulo {
+  font-size: .92rem;
+}
+
+.mini-reproductor__episodio {
+  color: var(--t2);
+  font-size: .8rem;
+}
+
+.mini-reproductor__acciones {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  margin-left: auto;
+  padding: .65rem;
+}
+
+.mini-reproductor__acciones button {
+  display: grid;
+  width: 2.15rem;
+  height: 2.15rem;
+  place-items: center;
+  padding: 0;
+  color: color-mix(in srgb, var(--t1) 88%, var(--t2));
+  cursor: pointer;
+  background: color-mix(in srgb, var(--t1) 7%, transparent);
+  border-radius: 10px;
+  transition: transform .16s ease, background-color .16s ease, border-color .16s ease;
+}
+
+.mini-reproductor__acciones button[hidden] {
+  display: none;
+}
+
+.mini-reproductor__acciones button svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  display: block;
+}
+
+.mini-reproductor__acciones .mini-reproductor__play {
+  color: #fff;
+  background: linear-gradient(135deg, var(--btn), var(--btn2));
+  border-color: transparent;
+}
+
+.mini-reproductor__acciones button:hover,
+.mini-reproductor__acciones button:focus-visible {
+  background: color-mix(in srgb, var(--t1) 16%, transparent);
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.mini-reproductor__acciones .mini-reproductor__play:hover,
+.mini-reproductor__acciones .mini-reproductor__play:focus-visible {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--btn) 88%, white), color-mix(in srgb, var(--btn2) 88%, white));
+}
+
+@media (max-width: 600px) {
+  #mini-reproductor {
+    right: .5rem;
+    bottom: calc(6.6rem + env(safe-area-inset-bottom));
+    width: calc(100vw - 1.5rem);
+    min-height: 82px;
+    border-radius: 13px;
+    padding-left: 146px;
+  }
+
+  #PaginaVer.mini-reproductor-activo #video.video--mini {
+    right: calc(.5rem + (100vw - 1.5rem) - 146px);
+    bottom: calc(6.6rem + env(safe-area-inset-bottom));
+    width: 146px;
+    height: 82px;
+    min-height: 82px;
+  }
+
+  .mini-reproductor__info {
+    padding: .65rem .25rem .65rem .7rem;
+  }
+
+  .mini-reproductor__titulo {
+    font-size: .78rem;
+  }
+
+  .mini-reproductor__episodio {
+    font-size: .7rem;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #PaginaVer.mini-reproductor-activo #video.video--mini {
+    transition: none;
+  }
+}
+
 /* 1. Quitar el scrollbar-gutter del HTML */
 html.video-pantalla-completa {
   scrollbar-gutter: unset !important; /* o 'auto' si unset te da problemas visuales */

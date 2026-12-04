@@ -638,6 +638,227 @@ const textoSiguiente = document.getElementById("texto-siguiente");
 const textoSelectorEpisodio = document.getElementById("texto-selector-episodio");
 const videoContenedorGlobal = document.getElementById("video");
 
+// #video nunca se reubica ni se recrea: al minimizar solo recibe una clase
+// CSS. Mover un iframe de padre puede reiniciarlo en algunos navegadores.
+let miniReproductor = null;
+let miniReproductorPausado = false;
+let animacionMiniVideoRaf = null;
+
+function limpiarAnimacionMiniVideo() {
+  if (animacionMiniVideoRaf) cancelAnimationFrame(animacionMiniVideoRaf);
+  animacionMiniVideoRaf = null;
+  videoContenedorGlobal?.classList.remove(
+    "video--mini-animando",
+    "video--mini-listo",
+    "video--restaurando",
+    "video--restaurado"
+  );
+  videoContenedorGlobal?.style.removeProperty("--mini-origen-x");
+  videoContenedorGlobal?.style.removeProperty("--mini-origen-y");
+  videoContenedorGlobal?.style.removeProperty("--mini-escala-x");
+  videoContenedorGlobal?.style.removeProperty("--mini-escala-y");
+}
+
+function animarMinimizacionVideo(origen) {
+  const video = videoContenedorGlobal;
+  if (!video || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const destino = video.getBoundingClientRect();
+  if (!destino.width || !destino.height) return;
+
+  video.style.setProperty("--mini-origen-x", `${origen.left - destino.left}px`);
+  video.style.setProperty("--mini-origen-y", `${origen.top - destino.top}px`);
+  video.style.setProperty("--mini-escala-x", String(origen.width / destino.width));
+  video.style.setProperty("--mini-escala-y", String(origen.height / destino.height));
+  video.classList.add("video--mini-animando");
+  void video.offsetWidth;
+
+  // Dos frames garantizan que el navegador llegue a pintar el estado inicial
+  // antes de cambiar transform; al entrar otra vez a PaginaVer es esencial.
+  animacionMiniVideoRaf = requestAnimationFrame(() => {
+    animacionMiniVideoRaf = requestAnimationFrame(() => {
+      video.classList.add("video--mini-listo");
+      const terminar = (evento) => {
+        if (evento.propertyName !== "transform") return;
+        video.removeEventListener("transitionend", terminar);
+        limpiarAnimacionMiniVideo();
+      };
+      video.addEventListener("transitionend", terminar);
+      animacionMiniVideoRaf = null;
+    });
+  });
+}
+
+function animarExpansionVideo(origen) {
+  const video = videoContenedorGlobal;
+  if (!video || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  const destino = video.getBoundingClientRect();
+  if (!destino.width || !destino.height) return;
+
+  // Con origen bottom right, el translate debe compensar el ancho/alto que
+  // el scale "roba" del borde inferior-derecho para que el frame inicial
+  // coincida exactamente con la posición de la miniatura.
+  video.style.setProperty("--mini-origen-x", `${origen.left - destino.left - (destino.width - origen.width)}px`);
+  video.style.setProperty("--mini-origen-y", `${origen.top - destino.top - (destino.height - origen.height)}px`);
+  video.style.setProperty("--mini-escala-x", String(origen.width / destino.width));
+  video.style.setProperty("--mini-escala-y", String(origen.height / destino.height));
+  video.classList.add("video--restaurando");
+  void video.offsetWidth;
+
+  // Al volver desde una sección distinta el layout normal aparece en este
+  // mismo turno. Esperar dos frames evita que la expansión se salte.
+  animacionMiniVideoRaf = requestAnimationFrame(() => {
+    animacionMiniVideoRaf = requestAnimationFrame(() => {
+      video.classList.add("video--restaurado");
+      const terminar = (evento) => {
+        if (evento.propertyName !== "transform") return;
+        video.removeEventListener("transitionend", terminar);
+        limpiarAnimacionMiniVideo();
+      };
+      video.addEventListener("transitionend", terminar);
+      animacionMiniVideoRaf = null;
+    });
+  });
+}
+
+const iconoPlay = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.4v13.2c0 .8.9 1.3 1.6.8l10-6.6a1 1 0 0 0 0-1.7l-10-6.6A1 1 0 0 0 8 5.4Z" fill="currentColor"/></svg>`;
+const iconoPausa = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5A1.5 1.5 0 0 1 8.5 4h1A1.5 1.5 0 0 1 11 5.5v13A1.5 1.5 0 0 1 9.5 20h-1A1.5 1.5 0 0 1 7 18.5v-13Zm6 0A1.5 1.5 0 0 1 14.5 4h1A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5v-13Z" fill="currentColor"/></svg>`;
+
+function actualizarBotonMiniReproductor(pausado) {
+  const boton = miniReproductor?.querySelector(".mini-reproductor__play");
+  if (!boton) return;
+  boton.innerHTML = pausado ? iconoPlay : iconoPausa;
+  boton.setAttribute("aria-label", pausado ? "Reproducir" : "Pausar");
+  boton.title = pausado ? "Reproducir" : "Pausar";
+  boton.setAttribute("aria-pressed", String(pausado));
+}
+
+function actualizarControlesMiniReproductor() {
+  const botonPlay = miniReproductor?.querySelector(".mini-reproductor__play");
+  if (!botonPlay) return;
+
+  const videoDirecto = videoContenedorGlobal?.querySelector("video");
+  const iframeVidrift = videoContenedorGlobal?.querySelector('iframe[src*="vidrift.net"]');
+  // Solo se ofrece play/pausa cuando podemos controlarlo de forma fiable:
+  // <video> nativo o el protocolo postMessage de Vidrift.
+  botonPlay.hidden = !videoDirecto && !iframeVidrift;
+}
+
+function alternarReproduccionMini() {
+  const videoDirecto = videoContenedorGlobal?.querySelector("video");
+  const estabaPausado = videoDirecto ? videoDirecto.paused : miniReproductorPausado;
+  miniReproductorPausado = !estabaPausado;
+
+  if (videoDirecto) {
+    if (miniReproductorPausado) videoDirecto.pause();
+    else videoDirecto.play().catch(() => {
+      miniReproductorPausado = true;
+      actualizarBotonMiniReproductor(true);
+    });
+  } else {
+    // Vidrift expone estos comandos. Para otros embeds se intenta el atajo
+    // habitual, sin tocar ni sustituir el iframe que sigue dentro de #video.
+    if (ventanaVidriftActiva) {
+      ventanaVidriftActiva.postMessage(
+        { type: miniReproductorPausado ? "vidrift:pause" : "vidrift:play" },
+        ORIGEN_VIDRIFT
+      );
+    } else {
+      videoContenedorGlobal?.querySelectorAll("iframe").forEach((iframe) => {
+        try {
+          iframe.contentWindow?.dispatchEvent(
+            new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true })
+          );
+        } catch {
+          // El embed es cross-origin y solo acepta su propia API.
+        }
+      });
+    }
+  }
+  actualizarBotonMiniReproductor(miniReproductorPausado);
+}
+
+function crearMiniReproductor() {
+  if (miniReproductor) return miniReproductor;
+
+  const contenedor = document.createElement("aside");
+  contenedor.id = "mini-reproductor";
+  contenedor.hidden = true;
+  contenedor.setAttribute("aria-label", "Reproductor en curso");
+  contenedor.innerHTML = `
+    <div class="mini-reproductor__info">
+      <strong class="mini-reproductor__titulo"></strong>
+      <span class="mini-reproductor__episodio"></span>
+    </div>
+    <div class="mini-reproductor__acciones">
+      <button type="button" class="mini-reproductor__play" aria-label="Pausar" title="Pausar" aria-pressed="false">${iconoPausa}</button>
+      <button type="button" class="mini-reproductor__volver" aria-label="Volver al reproductor" title="Volver al reproductor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6m0-6-8 8M9 21H3v-6m0 6 8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="mini-reproductor__cerrar" aria-label="Cerrar reproductor" title="Cerrar reproductor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </div>
+  `;
+
+  contenedor.querySelector(".mini-reproductor__volver").addEventListener("click", () => {
+    const parametros = new URLSearchParams({ ver: animeId, episode: String(episodioActualIndex || 1) });
+    if (modoDoblado) parametros.set("servers", "dob");
+    const destino = `/?${parametros.toString()}`;
+    if (typeof window.__spaNav === "function") window.__spaNav(destino);
+    else window.location.href = destino;
+  });
+  contenedor.querySelector(".mini-reproductor__play").addEventListener("click", alternarReproduccionMini);
+  contenedor.querySelector(".mini-reproductor__cerrar").addEventListener("click", cerrarMiniReproductor);
+
+  document.body.appendChild(contenedor);
+  miniReproductor = contenedor;
+  return contenedor;
+}
+
+function restaurarMiniReproductor() {
+  if (!videoContenedorGlobal || !miniReproductor) return;
+
+  const estabaEnMini = videoContenedorGlobal.classList.contains("video--mini");
+  const origen = estabaEnMini ? videoContenedorGlobal.getBoundingClientRect() : null;
+  const puedeAnimarExpansion = estabaEnMini && document.body.classList.contains("pagina-ver");
+  limpiarAnimacionMiniVideo();
+  document.getElementById("PaginaVer")?.classList.remove("mini-reproductor-activo");
+  miniReproductorPausado = false;
+  videoContenedorGlobal.classList.remove("video--mini");
+  miniReproductor.hidden = true;
+  if (puedeAnimarExpansion && origen) animarExpansionVideo(origen);
+}
+
+function cerrarMiniReproductor() {
+  // Cerrar es una acción explícita del usuario: aquí sí se libera el iframe.
+  reproduccionActualId++;
+  ventanaVidriftActiva = null;
+  cambioEpisodioVidriftEnCurso = false;
+  saltoOutroVidriftEnCurso = false;
+  if (videoContenedorGlobal) videoContenedorGlobal.innerHTML = "";
+  episodioCargadoIndex = null;
+  restaurarMiniReproductor();
+}
+
+function minimizarReproductor() {
+  const video = videoContenedorGlobal;
+  if (!video?.querySelector("iframe, video")) return false;
+
+  if (pantallaCompletaSimulada) quitarPantallaCompletaSimulada();
+  const origen = video.getBoundingClientRect();
+  const contenedor = crearMiniReproductor();
+  document.getElementById("PaginaVer")?.classList.add("mini-reproductor-activo");
+  video.classList.add("video--mini");
+  animarMinimizacionVideo(origen);
+  miniReproductorPausado = false;
+  actualizarBotonMiniReproductor(false);
+  actualizarControlesMiniReproductor();
+
+  const titulo = tituloAnime || btnVolverAnime?.textContent || "Reproduciendo";
+  contenedor.querySelector(".mini-reproductor__titulo").textContent = titulo;
+  contenedor.querySelector(".mini-reproductor__episodio").textContent = `Episodio ${episodioActualIndex || episodeNumber || 1}`;
+  contenedor.hidden = false;
+  return true;
+}
+
 // Variable global para capítulos vistos (compartida con refrescarUIEstadoCapitulo)
 // Es un espejo del store compartido progreso.js: la fuente de verdad vive
 // allí para que anime.js, ver.js e index.js nunca trabajen con copias
@@ -3591,6 +3812,9 @@ function reiniciarEstadoVer() {
 }
 
 async function iniciarVer() {
+  // Si se vuelve desde otra sección, devuelve el mismo nodo #video a su
+  // posición original antes de que la vista vuelva a ser visible.
+  restaurarMiniReproductor();
   params = new URLSearchParams(location.search);
   const nuevoId = params.get("id") || params.get("ver");
   if (!nuevoId) return;
@@ -3615,7 +3839,7 @@ async function iniciarVer() {
     }
 
     const reproductorVacio = !videoContenedorGlobal
-      || !videoContenedorGlobal.querySelector("iframe");
+      || !videoContenedorGlobal.querySelector("iframe, video");
     if (nuevoEpisodio !== episodioActualIndex || serversCambio || reproductorVacio) {
       episodioActualIndex = nuevoEpisodio;
       tituloAnime = animeId.replaceAll("-", " ");
@@ -3698,17 +3922,12 @@ async function iniciarVer() {
 
 window.__verNav = iniciarVer;
 
-// Al salir de la sección PaginaVer hay que destruir el reproductor: el
-// iframe de Vidrift seguiría reproduciendo audio aunque esté oculto.
-// La preferencia de cine queda en localStorage y se restaura al volver.
+// Al salir de la sección PaginaVer se conserva el iframe en una tarjeta fija.
+// Así sigue reproduciendo aunque su sección original quede oculta. Solo el
+// botón de cerrar (o un cambio a otro anime) destruye el embed.
 function salirDeVerSPA() {
   if (pantallaCompletaSimulada) quitarPantallaCompletaSimulada();
-  reproduccionActualId++;
-  ventanaVidriftActiva = null;
-  cambioEpisodioVidriftEnCurso = false;
-  saltoOutroVidriftEnCurso = false;
-  if (videoContenedorGlobal) videoContenedorGlobal.innerHTML = "";
-  episodioCargadoIndex = null;
+  minimizarReproductor();
   document.body.classList.remove("cine");
   document.documentElement.classList.remove("video-pantalla-completa", "video-fs-simulado");
 }
