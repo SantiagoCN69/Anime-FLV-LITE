@@ -315,8 +315,10 @@ header #busqueda{
   -webkit-mask: url("../icons/user-solid.svg") no-repeat center / contain;
   mask: url("../icons/user-solid.svg") no-repeat center / contain;
 }
-
-#btn-login span {
+#btn-login.nouser span {
+  display: none;
+}
+#btn-login:not(.nouser) span {
   margin-left: 7px;
 }
 
@@ -669,6 +671,7 @@ body:has(header.search-active) .logout-modal {
 }
 
 #btn-login.nouser::before {
+  content: "";
   width: 28px;
   height: 28px;
 }
