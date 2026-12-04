@@ -787,6 +787,27 @@ function volverAlReproductorDesdeMini() {
   else window.location.href = destino;
 }
 
+// Descarte lateral del mini-reproductor: la tarjeta y el #video se
+// desvanecen con blur hacia el lado del desliz antes de destruir el iframe.
+function cerrarMiniReproductorConDesliz(direccion) {
+  const tarjeta = miniReproductor;
+  const video = videoContenedorGlobal?.classList.contains("video--mini")
+    ? videoContenedorGlobal : null;
+  const dir = direccion < 0 ? "-1" : "1";
+  for (const el of [tarjeta, video]) {
+    if (!el) continue;
+    el.style.setProperty("--mini-swipe-dir", dir);
+    el.classList.add("mini-reproductor--saliendo");
+  }
+  setTimeout(() => {
+    tarjeta?.classList.remove("mini-reproductor--saliendo");
+    tarjeta?.style.removeProperty("--mini-swipe-dir");
+    video?.classList.remove("mini-reproductor--saliendo");
+    video?.style.removeProperty("--mini-swipe-dir");
+    cerrarMiniReproductor();
+  }, 280);
+}
+
 function crearMiniReproductor() {
   if (miniReproductor) return miniReproductor;
 
@@ -833,10 +854,13 @@ function crearMiniReproductor() {
     if (!toque) return;
     const dx = toque.clientX - inicio.x;
     const dy = toque.clientY - inicio.y;
-    // Swipe vertical hacia arriba: abrir el reproductor completo.
+    // Swipe vertical hacia arriba: abrir. Horizontal: descartar con blur.
     if (dy < -36 && Math.abs(dy) > Math.abs(dx)) {
       gestoMiniReciente = Date.now();
       volverAlReproductorDesdeMini();
+    } else if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      gestoMiniReciente = Date.now();
+      cerrarMiniReproductorConDesliz(dx);
     }
   }, { passive: true });
   contenedor.addEventListener("touchcancel", () => { toqueMini = null; }, { passive: true });

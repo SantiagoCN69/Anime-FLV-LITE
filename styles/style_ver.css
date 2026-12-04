@@ -665,7 +665,17 @@ border-top-right-radius: 14px;
   /* La tarjeta gestiona su swipe hacia arriba; sin esto el navegador
      puede cancelar el touch al interpretarlo como scroll de la página. */
   touch-action: none;
-  transition: bottom .4s cubic-bezier(.22, .8, .25, 1);
+  transition: bottom .4s cubic-bezier(.22, .8, .25, 1),
+              opacity .3s ease, transform .3s ease, filter .3s ease;
+}
+
+/* Descarte lateral del mini-reproductor: tarjeta y #video se desvanecen
+   con blur hacia el lado del gesto antes de destruir el iframe. */
+#mini-reproductor.mini-reproductor--saliendo,
+#PaginaVer.mini-reproductor-activo #video.video--mini.mini-reproductor--saliendo {
+  opacity: 0;
+  filter: blur(10px);
+  transform: translateX(calc(var(--mini-swipe-dir, 1) * 140%)) scale(.92);
 }
 
 .animaciones-off #mini-reproductor {
@@ -720,7 +730,8 @@ border-top-right-radius: 14px;
   transform: translate3d(0, 0, 0) scale(1);
   transform-origin: top left;
   will-change: transform;
-  transition: bottom .4s cubic-bezier(.22, .8, .25, 1);
+  transition: bottom .4s cubic-bezier(.22, .8, .25, 1),
+              transform .3s ease, opacity .3s ease, filter .3s ease;
 }
 
 #PaginaVer.mini-reproductor-activo #video.video--mini.video--mini-animando {
