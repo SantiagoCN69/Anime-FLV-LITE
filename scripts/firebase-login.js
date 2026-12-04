@@ -188,7 +188,7 @@ function crearmodal(user = false) {
   if (user) {
     modal.innerHTML += `<button id='confirm-logout' class="modal-btn-b">Salir</button>`;
   } else {
-    modal.innerHTML = `<button id='confirm-login' class="modal-btn-b">Iniciar</button>` + modal.innerHTML;
+    modal.innerHTML = `<button id='confirm-login' class="modal-btn-b">Iniciar sesión</button>` + modal.innerHTML;
   }
 
   modal.insertAdjacentHTML('beforeend', '<div class="theme-dots" id="theme-dots"></div>');
