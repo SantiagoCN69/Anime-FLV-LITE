@@ -1709,8 +1709,8 @@ h4 {
 }
 #confirm-logout::before {
   background-color: #ff4d4d;
-    -webkit-mask-image: url("../icons/enter.svg");
-  mask-image: url("../icons/enter.svg");
+    -webkit-mask-image: url("../icons/exit.svg");
+  mask-image: url("../icons/exit.svg");
 }
 #contacto-link::before {
     -webkit-mask-image: url("../icons/plane.svg");
