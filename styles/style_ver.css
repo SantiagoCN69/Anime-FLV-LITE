@@ -845,6 +845,16 @@ body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini.video-
     min-height: 82px;
   }
 
+  /* La ficha de anime no muestra la barra de navegación inferior: la mini
+     tarjeta aprovecha ese espacio y desciende con la misma transición. */
+  body.pagina-anime #mini-reproductor {
+    bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  
+  body.pagina-anime #PaginaVer.mini-reproductor-activo #video.video--mini {
+    bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
   .mini-reproductor__info {
     padding: .65rem .25rem .65rem .7rem;
   }
