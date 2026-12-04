@@ -113,7 +113,7 @@ function updateUIForUser(user) {
     btnLogin.classList.remove('nouser');
     document.body.classList.remove('no-user');
   } else {
-    btnLogin.innerHTML = '<span>Iniciar</span>';
+    btnLogin.innerHTML = '<span>Iniciar sesión</span>';
     btnLogin.classList.add('nouser');
   }
 }
