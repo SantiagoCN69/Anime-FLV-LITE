@@ -927,6 +927,24 @@ html.video-fs-simulado #video {
   background: #000;
 }
 
+/* En pantalla completa (real o simulada) el #video mini debe llenar la
+   pantalla: sin esto quedan su width/height de 192x108px. */
+#video.video--mini:fullscreen,
+#video.video--mini:-webkit-full-screen,
+html.video-fs-simulado #video.video--mini {
+  width: 100% !important;
+  height: 100% !important;
+  right: auto !important;
+  bottom: auto !important;
+  border-radius: 0 !important;
+}
+
+/* Con el video a pantalla completa la tarjeta mini estorba. */
+html.video-pantalla-completa #mini-reproductor,
+html.video-fs-simulado #mini-reproductor {
+  display: none !important;
+}
+
 #main-ver iframe {
   width: 100%;
   height: 100%;

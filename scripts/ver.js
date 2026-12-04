@@ -779,6 +779,13 @@ function alternarReproduccionMini() {
   actualizarBotonMiniReproductor(miniReproductorPausado);
 }
 
+// Desde el mini: vuelve a "ver" y pide pantalla completa en el mismo gesto
+// del usuario (requestFullscreen exige un gesto válido).
+function volverYFullscreenDesdeMini() {
+  volverAlReproductorDesdeMini();
+  manejarFullscreenVidrift(true);
+}
+
 function volverAlReproductorDesdeMini() {
   const parametros = new URLSearchParams({ ver: animeId, episode: String(episodioActualIndex || 1) });
   if (modoDoblado) parametros.set("servers", "dob");
@@ -822,12 +829,12 @@ function crearMiniReproductor() {
     </div>
     <div class="mini-reproductor__acciones">
       <button type="button" class="mini-reproductor__play" aria-label="Pausar" title="Pausar" aria-pressed="false">${iconoPausa}</button>
-      <button type="button" class="mini-reproductor__volver" aria-label="Volver al reproductor" title="Volver al reproductor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6m0-6-8 8M9 21H3v-6m0 6 8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="mini-reproductor__volver" aria-label="Abrir en pantalla completa" title="Abrir en pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button type="button" class="mini-reproductor__cerrar" aria-label="Cerrar reproductor" title="Cerrar reproductor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
   `;
 
-  contenedor.querySelector(".mini-reproductor__volver").addEventListener("click", volverAlReproductorDesdeMini);
+  contenedor.querySelector(".mini-reproductor__volver").addEventListener("click", volverYFullscreenDesdeMini);
   contenedor.querySelector(".mini-reproductor__play").addEventListener("click", alternarReproduccionMini);
   contenedor.querySelector(".mini-reproductor__cerrar").addEventListener("click", cerrarMiniReproductor);
 
