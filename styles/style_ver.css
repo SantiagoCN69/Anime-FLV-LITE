@@ -638,10 +638,7 @@ border-top-right-radius: 14px;
   border-bottom-left-radius: 14px;
   border-bottom-right-radius: 14px;
 }
-
-/* Mini reproductor SPA: #video conserva exactamente su padre y su iframe;
-   solo se vuelve fijo. La sección queda visible de forma mínima para que
-   .hidden no corte la pintura de ese mismo nodo. */
+/* Mini reproductor SPA: #video conserva su padre y su iframe; solo recibe .video--mini */
 #mini-reproductor {
   position: fixed;
   right: max(1.25rem, env(safe-area-inset-right));
@@ -651,35 +648,24 @@ border-top-right-radius: 14px;
   align-items: center;
   width: min(510px, calc(100vw - 2.5rem));
   min-height: 108px;
+  padding-left: 192px;
   overflow: hidden;
   color: var(--t1);
-
-  background: rgba(var(--bgti), .7);
-  -webkit-backdrop-filter: blur(30px);
-  backdrop-filter: blur(30px);
-  /* border: 1px solid color-mix(in srgb, var(--br) 82%, white); */
+  background: rgba(var(--bgti), .78);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
   border-radius: 16px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, .44), 0 2px 8px rgba(0, 0, 0, .32);
-  isolation: isolate;
-  padding-left: 192px;
-  /* La tarjeta gestiona su swipe hacia arriba; sin esto el navegador
-     puede cancelar el touch al interpretarlo como scroll de la página. */
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .4);
+  contain: layout style paint;
   touch-action: none;
-  transition: bottom .4s cubic-bezier(.22, .8, .25, 1),
-              opacity .3s ease, transform .3s ease, filter .3s ease;
-}
-
-/* Descarte lateral del mini-reproductor: tarjeta y #video se desvanecen
-   con blur hacia el lado del gesto antes de destruir el iframe. */
-#mini-reproductor.mini-reproductor--saliendo,
-#PaginaVer.mini-reproductor-activo #video.video--mini.mini-reproductor--saliendo {
-  opacity: 0;
-  filter: blur(10px);
-  transform: translateX(calc(var(--mini-swipe-dir, 1) * 140%)) scale(.92);
+  transform: translate3d(0, 0, 0);
+  transition: transform .32s cubic-bezier(.22, .8, .25, 1);
 }
 
 .animaciones-off #mini-reproductor {
-  background: color-mix(in srgb, var(--p) 94%, #000);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: color-mix(in srgb, var(--p) 95%, #000);
 }
 
 #mini-reproductor[hidden] {
@@ -696,7 +682,8 @@ border-top-right-radius: 14px;
 
 #PaginaVer.mini-reproductor-activo #cine-overlay,
 #PaginaVer.mini-reproductor-activo #main-ver > section:not(:first-child),
-#PaginaVer.mini-reproductor-activo #main-ver > section:first-child > :not(.reproductor-container) {
+#PaginaVer.mini-reproductor-activo #main-ver > section:first-child > :not(.reproductor-container),
+#PaginaVer.mini-reproductor-activo #controles {
   display: none !important;
 }
 
@@ -712,10 +699,6 @@ border-top-right-radius: 14px;
   overflow: visible !important;
 }
 
-#PaginaVer.mini-reproductor-activo #controles {
-  display: none !important;
-}
-
 #PaginaVer.mini-reproductor-activo #video.video--mini {
   position: fixed;
   right: calc(max(1.25rem, env(safe-area-inset-right)) + min(510px, calc(100vw - 2.5rem)) - 192px);
@@ -727,55 +710,22 @@ border-top-right-radius: 14px;
   max-height: none;
   border-radius: 13px 0 0 13px;
   background: #000;
-  transform: translate3d(0, 0, 0) scale(1);
-  transform-origin: top left;
-  will-change: transform;
-  transition: bottom .4s cubic-bezier(.22, .8, .25, 1),
-              transform .3s ease, opacity .3s ease, filter .3s ease;
+  contain: strict;
+  transform: translate3d(0, 0, 0);
+  transition: transform .32s cubic-bezier(.22, .8, .25, 1);
 }
 
-#PaginaVer.mini-reproductor-activo #video.video--mini.video--mini-animando {
-  transition: none;
-  transform: translate3d(var(--mini-origen-x), var(--mini-origen-y), 0) scale(var(--mini-escala-x), var(--mini-escala-y));
-}
-
-#PaginaVer.mini-reproductor-activo #video.video--mini.video--mini-listo {
-  transition: transform .4s cubic-bezier(.22, .8, .25, 1), bottom .4s cubic-bezier(.22, .8, .25, 1);
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-/* Al abandonar "ver" el router usa .sin-transicion para el layout de la
-   página destino. Esta es una animación intencional del mismo #video y no
-   debe ser anulada por esa regla global. */
-body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini.video--mini-listo {
-  transition: transform .4s cubic-bezier(.22, .8, .25, 1), bottom .4s cubic-bezier(.22, .8, .25, 1) !important;
-}
-
-/* Al volver de anime a index, .sin-transicion también alcanza al #video
-   aunque su tarjeta viva fuera de .content-section. Se conserva únicamente
-   la subida/bajada intencional de bottom. */
+/* Mantiene suave el ajuste vertical aunque el router active .sin-transicion */
+body.sin-transicion #mini-reproductor,
 body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini {
-  transition: bottom .4s cubic-bezier(.22, .8, .25, 1) !important;
-}
-
-/* El mismo #video se invierte temporalmente hasta la posición de la tarjeta
-   y luego CSS lo expande a su lugar natural en la página. */
-#video.video--restaurando {
-  transform-origin: right bottom;
-  transition: none;
-  will-change: transform;
-  transform: translate3d(var(--mini-origen-x), var(--mini-origen-y), 0) scale(var(--mini-escala-x), var(--mini-escala-y));
-}
-
-#video.video--restaurando.video--restaurado {
-  transition: transform .4s cubic-bezier(.22, .8, .25, 1);
-  transform: translate3d(0, 0, 0) scale(1);
+  transition: transform .32s cubic-bezier(.22, .8, .25, 1) !important;
 }
 
 #PaginaVer.mini-reproductor-activo #video.video--mini iframe,
 #PaginaVer.mini-reproductor-activo #video.video--mini video {
   width: 100%;
   height: 100%;
+  pointer-events: none;
 }
 
 .mini-reproductor__info {
@@ -793,14 +743,8 @@ body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini {
   white-space: nowrap;
 }
 
-.mini-reproductor__titulo {
-  font-size: .92rem;
-}
-
-.mini-reproductor__episodio {
-  color: var(--t2);
-  font-size: .8rem;
-}
+.mini-reproductor__titulo { font-size: .92rem; }
+.mini-reproductor__episodio { color: var(--t2); font-size: .8rem; }
 
 .mini-reproductor__acciones {
   display: flex;
@@ -820,18 +764,11 @@ body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini {
   cursor: pointer;
   background: color-mix(in srgb, var(--t1) 7%, transparent);
   border-radius: 10px;
-  transition: transform .16s ease, background-color .16s ease, border-color .16s ease;
+  transition: background-color .15s ease;
 }
 
-.mini-reproductor__acciones button[hidden] {
-  display: none;
-}
-
-.mini-reproductor__acciones button svg {
-  width: 1.05rem;
-  height: 1.05rem;
-  display: block;
-}
+.mini-reproductor__acciones button[hidden] { display: none; }
+.mini-reproductor__acciones button svg { width: 1.05rem; height: 1.05rem; display: block; }
 
 .mini-reproductor__acciones .mini-reproductor__play {
   color: #fff;
@@ -839,28 +776,20 @@ body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini {
   border-color: transparent;
 }
 
-.mini-reproductor__acciones button:hover,
-.mini-reproductor__acciones button:focus-visible {
-  background: color-mix(in srgb, var(--t1) 16%, transparent);
-  outline: none;
-}
-
-.mini-reproductor__acciones .mini-reproductor__play:hover,
-.mini-reproductor__acciones .mini-reproductor__play:focus-visible {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--btn) 88%, white), color-mix(in srgb, var(--btn2) 88%, white));
-}
-
 @media (max-width: 600px) {
-  /* La tarjeta y el video se centran como una sola pieza: mismos márgenes
-     laterales (.75rem) y el video ocupa la franja izquierda del padding. */
   #mini-reproductor {
     left: .75rem;
     right: auto;
     bottom: calc(6.6rem + env(safe-area-inset-bottom));
     width: calc(100vw - 1.5rem);
     min-height: 82px;
-    border-radius: 13px;
     padding-left: 146px;
+    border-radius: 13px;
+    /* Sin backdrop-filter en móvil: evita recompilar el video detrás cada frame */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: color-mix(in srgb, var(--p) 94%, #000);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .38);
   }
 
   #PaginaVer.mini-reproductor-activo #video.video--mini {
@@ -872,49 +801,28 @@ body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini {
     min-height: 82px;
   }
 
-  /* La ficha de anime no muestra la barra de navegación inferior: la mini
-     tarjeta aprovecha ese espacio y desciende con la misma transición. */
-  body.pagina-anime #mini-reproductor {
-    bottom: max(1rem, env(safe-area-inset-bottom));
-  }
-  
+  /* Desplazamiento hacia abajo mediante transform (GPU) en lugar de cambiar bottom */
+  body.pagina-anime #mini-reproductor,
   body.pagina-anime #PaginaVer.mini-reproductor-activo #video.video--mini {
-    bottom: max(1rem, env(safe-area-inset-bottom));
+    transform: translate3d(0, 5.6rem, 0);
   }
 
-  .mini-reproductor__info {
-    padding: .65rem .25rem .65rem .7rem;
-  }
-
-  .mini-reproductor__titulo {
-    font-size: .78rem;
-  }
-
-  .mini-reproductor__episodio {
-    font-size: .7rem;
-  }
-
+  .mini-reproductor__info { padding: .65rem .25rem .65rem .7rem; }
+  .mini-reproductor__titulo { font-size: .78rem; }
+  .mini-reproductor__episodio { font-size: .7rem; }
 }
 
-/* En "ver" el tirón hacia abajo del top es un gesto propio (volver
-   atrás). Sin esto, el pull-to-refresh/overscroll del navegador se
-   apropia del touch y el gesto nunca llega a evaluarse. */
-html:has(> body.pagina-ver) {
-  overscroll-behavior-y: none;
-}
+html:has(> body.pagina-ver) { overscroll-behavior-y: none; }
 
 @media (prefers-reduced-motion: reduce) {
+  #mini-reproductor,
   #PaginaVer.mini-reproductor-activo #video.video--mini {
-    transition: none;
+    transition: none !important;
   }
 }
 
-/* 1. Quitar el scrollbar-gutter del HTML */
-html.video-pantalla-completa {
-  scrollbar-gutter: unset !important; /* o 'auto' si unset te da problemas visuales */
-}
+html.video-pantalla-completa { scrollbar-gutter: unset !important; }
 
-/* 2. Quitar el borde y redondear esquinas del contenedor #video */
 html.video-pantalla-completa #video,
 #video:fullscreen,
 #video:-webkit-full-screen {
@@ -922,7 +830,6 @@ html.video-pantalla-completa #video,
   border-radius: 0 !important;
   outline: none !important;
   box-shadow: none !important;
-  /* Garantizar que llene la pantalla sin márgenes residuales */
   margin: 0 !important;
   padding: 0 !important;
 }
@@ -934,19 +841,18 @@ html.video-fs-simulado #video {
   background: #000;
 }
 
-/* En pantalla completa (real o simulada) el #video mini debe llenar la
-   pantalla: sin esto quedan su width/height de 192x108px. */
 #video.video--mini:fullscreen,
 #video.video--mini:-webkit-full-screen,
 html.video-fs-simulado #video.video--mini {
   width: 100% !important;
   height: 100% !important;
+  left: 0 !important;
   right: auto !important;
   bottom: auto !important;
   border-radius: 0 !important;
+  transform: none !important;
 }
 
-/* Con el video a pantalla completa la tarjeta mini estorba. */
 html.video-pantalla-completa #mini-reproductor,
 html.video-fs-simulado #mini-reproductor {
   display: none !important;

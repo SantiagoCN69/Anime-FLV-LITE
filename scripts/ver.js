@@ -642,83 +642,117 @@ const videoContenedorGlobal = document.getElementById("video");
 // CSS. Mover un iframe de padre puede reiniciarlo en algunos navegadores.
 let miniReproductor = null;
 let miniReproductorPausado = false;
-let animacionMiniVideoRaf = null;
+let animacionMiniActual = null;
 
-function limpiarAnimacionMiniVideo() {
-  if (animacionMiniVideoRaf) cancelAnimationFrame(animacionMiniVideoRaf);
-  animacionMiniVideoRaf = null;
-  videoContenedorGlobal?.classList.remove(
-    "video--mini-animando",
-    "video--mini-listo",
-    "video--restaurando",
-    "video--restaurado"
-  );
-  videoContenedorGlobal?.style.removeProperty("--mini-origen-x");
-  videoContenedorGlobal?.style.removeProperty("--mini-origen-y");
-  videoContenedorGlobal?.style.removeProperty("--mini-escala-x");
-  videoContenedorGlobal?.style.removeProperty("--mini-escala-y");
+const esMovilMini = () => window.matchMedia("(max-width: 600px)").matches;
+const prefiereSinMovimiento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function cancelarAnimacionMini() {
+  if (animacionMiniActual) {
+    animacionMiniActual.cancel();
+    animacionMiniActual = null;
+  }
 }
 
 function animarMinimizacionVideo(origen) {
   const video = videoContenedorGlobal;
-  if (!video || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!video || prefiereSinMovimiento()) return;
+
+  cancelarAnimacionMini();
+
+  // En móvil el iframe cambia de relación/tamaño; evitar escalarlo desde 100vw
+  // elimina el tirón de GPU y evita que los controles del player se estiren.
+  if (esMovilMini()) {
+    animacionMiniActual = video.animate(
+      [
+        { opacity: 0, transform: "translate3d(14px, -18px, 0) scale(.96)" },
+        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
+      ],
+      { duration: 240, easing: "cubic-bezier(.22, .8, .25, 1)" }
+    );
+    return;
+  }
 
   const destino = video.getBoundingClientRect();
   if (!destino.width || !destino.height) return;
 
-  video.style.setProperty("--mini-origen-x", `${origen.left - destino.left}px`);
-  video.style.setProperty("--mini-origen-y", `${origen.top - destino.top}px`);
-  video.style.setProperty("--mini-escala-x", String(origen.width / destino.width));
-  video.style.setProperty("--mini-escala-y", String(origen.height / destino.height));
-  video.classList.add("video--mini-animando");
-  void video.offsetWidth;
+  const dx = origen.left - destino.left;
+  const dy = origen.top - destino.top;
+  const sx = origen.width / destino.width;
+  const sy = origen.height / destino.height;
 
-  // Dos frames garantizan que el navegador llegue a pintar el estado inicial
-  // antes de cambiar transform; al entrar otra vez a PaginaVer es esencial.
-  animacionMiniVideoRaf = requestAnimationFrame(() => {
-    animacionMiniVideoRaf = requestAnimationFrame(() => {
-      video.classList.add("video--mini-listo");
-      const terminar = (evento) => {
-        if (evento.propertyName !== "transform") return;
-        video.removeEventListener("transitionend", terminar);
-        limpiarAnimacionMiniVideo();
-      };
-      video.addEventListener("transitionend", terminar);
-      animacionMiniVideoRaf = null;
-    });
-  });
+  animacionMiniActual = video.animate(
+    [
+      { transformOrigin: "top left", transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
+      { transformOrigin: "top left", transform: "translate3d(0, 0, 0) scale(1, 1)" }
+    ],
+    { duration: 320, easing: "cubic-bezier(.22, .8, .25, 1)" }
+  );
 }
 
 function animarExpansionVideo(origen) {
   const video = videoContenedorGlobal;
-  if (!video || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!video || prefiereSinMovimiento()) return;
+
+  cancelarAnimacionMini();
+
+  if (esMovilMini()) {
+    animacionMiniActual = video.animate(
+      [
+        { opacity: 0.35, transform: "translate3d(0, 14px, 0) scale(.97)" },
+        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
+      ],
+      { duration: 220, easing: "cubic-bezier(.22, .8, .25, 1)" }
+    );
+    return;
+  }
 
   const destino = video.getBoundingClientRect();
   if (!destino.width || !destino.height) return;
 
-  // Con origen bottom right, el translate debe compensar el ancho/alto que
-  // el scale "roba" del borde inferior-derecho para que el frame inicial
-  // coincida exactamente con la posición de la miniatura.
-  video.style.setProperty("--mini-origen-x", `${origen.left - destino.left - (destino.width - origen.width)}px`);
-  video.style.setProperty("--mini-origen-y", `${origen.top - destino.top - (destino.height - origen.height)}px`);
-  video.style.setProperty("--mini-escala-x", String(origen.width / destino.width));
-  video.style.setProperty("--mini-escala-y", String(origen.height / destino.height));
-  video.classList.add("video--restaurando");
-  void video.offsetWidth;
+  const dx = origen.left - destino.left - (destino.width - origen.width);
+  const dy = origen.top - destino.top - (destino.height - origen.height);
+  const sx = origen.width / destino.width;
+  const sy = origen.height / destino.height;
 
-  // Al volver desde una sección distinta el layout normal aparece en este
-  // mismo turno. Esperar dos frames evita que la expansión se salte.
-  animacionMiniVideoRaf = requestAnimationFrame(() => {
-    animacionMiniVideoRaf = requestAnimationFrame(() => {
-      video.classList.add("video--restaurado");
-      const terminar = (evento) => {
-        if (evento.propertyName !== "transform") return;
-        video.removeEventListener("transitionend", terminar);
-        limpiarAnimacionMiniVideo();
-      };
-      video.addEventListener("transitionend", terminar);
-      animacionMiniVideoRaf = null;
-    });
+  animacionMiniActual = video.animate(
+    [
+      { transformOrigin: "right bottom", transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
+      { transformOrigin: "right bottom", transform: "translate3d(0, 0, 0) scale(1, 1)" }
+    ],
+    { duration: 320, easing: "cubic-bezier(.22, .8, .25, 1)" }
+  );
+}
+
+// Descarte lateral 100% en compositor (solo transform + opacity, sin filter: blur)
+function cerrarMiniReproductorConDesliz(direccion) {
+  const tarjeta = miniReproductor;
+  const video = videoContenedorGlobal?.classList.contains("video--mini")
+    ? videoContenedorGlobal
+    : null;
+
+  if (prefiereSinMovimiento() || (!tarjeta && !video)) {
+    cerrarMiniReproductor();
+    return;
+  }
+
+  cancelarAnimacionMini();
+  const desplazamiento = `${direccion < 0 ? "-115%" : "115%"}`;
+  const keyframes = [
+    { opacity: 1, transform: "translate3d(0, 0, 0)" },
+    { opacity: 0, transform: `translate3d(${desplazamiento}, 0, 0)` }
+  ];
+  const opciones = { duration: 220, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" };
+
+  const animaciones = [tarjeta, video]
+    .filter(Boolean)
+    .map((el) => el.animate(keyframes, opciones).finished);
+
+  Promise.allSettled(animaciones).then(() => {
+    // Limpiar efectos forwards antes de ocultar
+    tarjeta?.getAnimations().forEach((a) => a.cancel());
+    video?.getAnimations().forEach((a) => a.cancel());
+    cerrarMiniReproductor();
   });
 }
 
@@ -736,13 +770,16 @@ function actualizarBotonMiniReproductor(pausado) {
 
 function actualizarControlesMiniReproductor() {
   const botonPlay = miniReproductor?.querySelector(".mini-reproductor__play");
-  if (!botonPlay) return;
+  const botonVolver = miniReproductor?.querySelector(".mini-reproductor__volver");
+  if (!botonPlay && !botonVolver) return;
 
   const videoDirecto = videoContenedorGlobal?.querySelector("video");
   const iframeVidrift = videoContenedorGlobal?.querySelector('iframe[src*="vidrift.net"]');
-  // Solo se ofrece play/pausa cuando podemos controlarlo de forma fiable:
-  // <video> nativo o el protocolo postMessage de Vidrift.
-  botonPlay.hidden = !videoDirecto && !iframeVidrift;
+  // Solo se ofrece play/pausa y pantalla completa cuando el embed es
+  // controlable de forma fiable: <video> nativo o el protocolo de Vidrift.
+  const ocultar = !videoDirecto && !iframeVidrift;
+  if (botonPlay) botonPlay.hidden = ocultar;
+  if (botonVolver) botonVolver.hidden = ocultar;
 }
 
 function alternarReproduccionMini() {
@@ -792,27 +829,6 @@ function volverAlReproductorDesdeMini() {
   const destino = `/?${parametros.toString()}`;
   if (typeof window.__spaNav === "function") window.__spaNav(destino);
   else window.location.href = destino;
-}
-
-// Descarte lateral del mini-reproductor: la tarjeta y el #video se
-// desvanecen con blur hacia el lado del desliz antes de destruir el iframe.
-function cerrarMiniReproductorConDesliz(direccion) {
-  const tarjeta = miniReproductor;
-  const video = videoContenedorGlobal?.classList.contains("video--mini")
-    ? videoContenedorGlobal : null;
-  const dir = direccion < 0 ? "-1" : "1";
-  for (const el of [tarjeta, video]) {
-    if (!el) continue;
-    el.style.setProperty("--mini-swipe-dir", dir);
-    el.classList.add("mini-reproductor--saliendo");
-  }
-  setTimeout(() => {
-    tarjeta?.classList.remove("mini-reproductor--saliendo");
-    tarjeta?.style.removeProperty("--mini-swipe-dir");
-    video?.classList.remove("mini-reproductor--saliendo");
-    video?.style.removeProperty("--mini-swipe-dir");
-    cerrarMiniReproductor();
-  }, 280);
 }
 
 function crearMiniReproductor() {
@@ -934,7 +950,7 @@ function restaurarMiniReproductor() {
   const estabaEnMini = videoContenedorGlobal.classList.contains("video--mini");
   const origen = estabaEnMini ? videoContenedorGlobal.getBoundingClientRect() : null;
   const puedeAnimarExpansion = estabaEnMini && document.body.classList.contains("pagina-ver");
-  limpiarAnimacionMiniVideo();
+  cancelarAnimacionMini();
   document.getElementById("PaginaVer")?.classList.remove("mini-reproductor-activo");
   miniReproductorPausado = false;
   videoContenedorGlobal.classList.remove("video--mini");
