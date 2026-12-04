@@ -648,10 +648,11 @@ const esMovilMini = () => window.matchMedia("(max-width: 600px)").matches;
 const prefiereSinMovimiento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function cancelarAnimacionMini() {
-  if (animacionMiniActual) {
-    animacionMiniActual.cancel();
-    animacionMiniActual = null;
-  }
+  const animaciones = Array.isArray(animacionMiniActual)
+    ? animacionMiniActual
+    : [animacionMiniActual];
+  for (const animacion of animaciones) animacion?.cancel();
+  animacionMiniActual = null;
 }
 
 function animarMinimizacionVideo(origen) {
@@ -663,13 +664,19 @@ function animarMinimizacionVideo(origen) {
   // En móvil el iframe cambia de relación/tamaño; evitar escalarlo desde 100vw
   // elimina el tirón de GPU y evita que los controles del player se estiren.
   if (esMovilMini()) {
-    animacionMiniActual = video.animate(
-      [
-        { opacity: 0, transform: "translate3d(14px, -18px, 0) scale(.96)" },
-        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
-      ],
-      { duration: 240, easing: "cubic-bezier(.22, .8, .25, 1)" }
-    );
+    const opciones = { duration: 240, easing: "cubic-bezier(.22, .8, .25, 1)" };
+    // Transform aditivo: si el CSS ya tiene un desplazamiento base
+    // (p. ej. body.pagina-anime), la animación se suma y no lo pisa.
+    animacionMiniActual = [
+      video.animate(
+        [
+          { transform: "translate3d(14px, -18px, 0) scale(.96)" },
+          { transform: "translate3d(0, 0, 0) scale(1)" }
+        ],
+        { ...opciones, composite: "add" }
+      ),
+      video.animate([{ opacity: 0 }, { opacity: 1 }], opciones)
+    ];
     return;
   }
 
@@ -686,7 +693,7 @@ function animarMinimizacionVideo(origen) {
       { transformOrigin: "top left", transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
       { transformOrigin: "top left", transform: "translate3d(0, 0, 0) scale(1, 1)" }
     ],
-    { duration: 320, easing: "cubic-bezier(.22, .8, .25, 1)" }
+    { duration: 320, easing: "cubic-bezier(.22, .8, .25, 1)", composite: "add" }
   );
 }
 
@@ -697,13 +704,17 @@ function animarExpansionVideo(origen) {
   cancelarAnimacionMini();
 
   if (esMovilMini()) {
-    animacionMiniActual = video.animate(
-      [
-        { opacity: 0.35, transform: "translate3d(0, 14px, 0) scale(.97)" },
-        { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
-      ],
-      { duration: 220, easing: "cubic-bezier(.22, .8, .25, 1)" }
-    );
+    const opciones = { duration: 220, easing: "cubic-bezier(.22, .8, .25, 1)" };
+    animacionMiniActual = [
+      video.animate(
+        [
+          { transform: "translate3d(0, 14px, 0) scale(.97)" },
+          { transform: "translate3d(0, 0, 0) scale(1)" }
+        ],
+        { ...opciones, composite: "add" }
+      ),
+      video.animate([{ opacity: 0.35 }, { opacity: 1 }], opciones)
+    ];
     return;
   }
 
@@ -720,7 +731,7 @@ function animarExpansionVideo(origen) {
       { transformOrigin: "right bottom", transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
       { transformOrigin: "right bottom", transform: "translate3d(0, 0, 0) scale(1, 1)" }
     ],
-    { duration: 320, easing: "cubic-bezier(.22, .8, .25, 1)" }
+    { duration: 320, easing: "cubic-bezier(.22, .8, .25, 1)", composite: "add" }
   );
 }
 
@@ -738,15 +749,21 @@ function cerrarMiniReproductorConDesliz(direccion) {
 
   cancelarAnimacionMini();
   const desplazamiento = `${direccion < 0 ? "-115%" : "115%"}`;
-  const keyframes = [
-    { opacity: 1, transform: "translate3d(0, 0, 0)" },
-    { opacity: 0, transform: `translate3d(${desplazamiento}, 0, 0)` }
-  ];
   const opciones = { duration: 220, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" };
 
   const animaciones = [tarjeta, video]
     .filter(Boolean)
-    .map((el) => el.animate(keyframes, opciones).finished);
+    .flatMap((el) => [
+      // Transform aditivo para no pisar el desplazamiento base del CSS.
+      el.animate(
+        [
+          { transform: "translate3d(0, 0, 0)" },
+          { transform: `translate3d(${desplazamiento}, 0, 0)` }
+        ],
+        { ...opciones, composite: "add" }
+      ).finished,
+      el.animate([{ opacity: 1 }, { opacity: 0 }], opciones).finished
+    ]);
 
   Promise.allSettled(animaciones).then(() => {
     // Limpiar efectos forwards antes de ocultar
