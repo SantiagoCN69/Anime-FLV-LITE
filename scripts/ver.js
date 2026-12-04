@@ -2770,8 +2770,8 @@ function nombreServidorDesdeUrl(url, fallback) {
 }
 
 function nombreBaseServidor(srv) {
-  return String(srv?.name || "").split(" ")[0]
-    || nombreServidorDesdeUrl(srv?.url, "");
+  return nombreServidorDesdeUrl(srv?.url, "")
+    || String(srv?.name || "").split(" ")[0];
 }
 
 function nombreVisibleServidor(srv, indice) {
