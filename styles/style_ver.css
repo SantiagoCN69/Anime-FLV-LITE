@@ -659,7 +659,7 @@ border-top-right-radius: 14px;
   backdrop-filter: blur(30px);
   /* border: 1px solid color-mix(in srgb, var(--br) 82%, white); */
   border-radius: 16px;
-  box-shadow: 0 18px 52px rgba(0, 0, 0, .48);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .44), 0 2px 8px rgba(0, 0, 0, .32);
   isolation: isolate;
   padding-left: 192px;
 }
@@ -716,7 +716,12 @@ border-top-right-radius: 14px;
   transform: translate3d(0, 0, 0) scale(1);
   transform-origin: top left;
   will-change: transform;
-  transition: bottom .4s cubic-bezier(.22, .8, .25, 1);
+  /* transform/opacity/filter cubren el arrastre y la salida con blur;
+     el transform .26s no interfiere con la animación de minimizado porque
+     .video--mini-animando lleva transition:none y .video--mini-listo
+     declara la suya propia. */
+  transition: bottom .4s cubic-bezier(.22, .8, .25, 1),
+              transform .26s ease, opacity .26s ease, filter .26s ease;
 }
 
 #PaginaVer.mini-reproductor-activo #video.video--mini.video--mini-animando {
@@ -836,8 +841,11 @@ body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini {
 }
 
 @media (max-width: 600px) {
+  /* La tarjeta y el video se centran como una sola pieza: mismos márgenes
+     laterales (.75rem) y el video ocupa la franja izquierda del padding. */
   #mini-reproductor {
-    right: .5rem;
+    left: .75rem;
+    right: auto;
     bottom: calc(6.6rem + env(safe-area-inset-bottom));
     width: calc(100vw - 1.5rem);
     min-height: 82px;
@@ -846,7 +854,8 @@ body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini {
   }
 
   #PaginaVer.mini-reproductor-activo #video.video--mini {
-    right: calc(.5rem + (100vw - 1.5rem) - 146px);
+    left: .75rem;
+    right: auto;
     bottom: calc(6.6rem + env(safe-area-inset-bottom));
     width: 146px;
     height: 82px;
