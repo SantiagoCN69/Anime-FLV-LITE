@@ -183,7 +183,7 @@ header {
   margin: 0 auto;
   height:80px;
   background: var(--b);
-  gap:1.5rem;
+  gap:1rem;
   border-bottom: 1px solid var(--br);
   transition: background-color .3s ease, border-bottom .3s ease;
 
