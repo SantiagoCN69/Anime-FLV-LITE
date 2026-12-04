@@ -724,7 +724,7 @@ border-top-right-radius: 14px;
 }
 
 #PaginaVer.mini-reproductor-activo #video.video--mini.video--mini-listo {
-  transition: transform .3s cubic-bezier(.22, .8, .25, 1);
+  transition: transform .4s cubic-bezier(.22, .8, .25, 1), bottom .4s cubic-bezier(.22, .8, .25, 1);
   transform: translate3d(0, 0, 0) scale(1);
 }
 
@@ -732,7 +732,14 @@ border-top-right-radius: 14px;
    página destino. Esta es una animación intencional del mismo #video y no
    debe ser anulada por esa regla global. */
 body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini.video--mini-listo {
-  transition: transform .3s cubic-bezier(.22, .8, .25, 1) !important;
+  transition: transform .4s cubic-bezier(.22, .8, .25, 1), bottom .4s cubic-bezier(.22, .8, .25, 1) !important;
+}
+
+/* Al volver de anime a index, .sin-transicion también alcanza al #video
+   aunque su tarjeta viva fuera de .content-section. Se conserva únicamente
+   la subida/bajada intencional de bottom. */
+body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini {
+  transition: bottom .4s cubic-bezier(.22, .8, .25, 1) !important;
 }
 
 /* El mismo #video se invierte temporalmente hasta la posición de la tarjeta
@@ -745,7 +752,7 @@ body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini.video-
 }
 
 #video.video--restaurando.video--restaurado {
-  transition: transform .3s cubic-bezier(.22, .8, .25, 1);
+  transition: transform .4s cubic-bezier(.22, .8, .25, 1);
   transform: translate3d(0, 0, 0) scale(1);
 }
 
