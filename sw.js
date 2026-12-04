@@ -1,5 +1,5 @@
 
-const CACHE_VERSION = 'v8.7.71';
+const CACHE_VERSION = 'v8.7.72';
 
 const STATIC_CACHE = `anizenlite-static-${CACHE_VERSION}`;
 const PAGE_CACHE = `anizenlite-pages-${CACHE_VERSION}`;

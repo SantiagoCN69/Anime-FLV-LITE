@@ -779,6 +779,14 @@ function alternarReproduccionMini() {
   actualizarBotonMiniReproductor(miniReproductorPausado);
 }
 
+function volverAlReproductorDesdeMini() {
+  const parametros = new URLSearchParams({ ver: animeId, episode: String(episodioActualIndex || 1) });
+  if (modoDoblado) parametros.set("servers", "dob");
+  const destino = `/?${parametros.toString()}`;
+  if (typeof window.__spaNav === "function") window.__spaNav(destino);
+  else window.location.href = destino;
+}
+
 function crearMiniReproductor() {
   if (miniReproductor) return miniReproductor;
 
@@ -798,15 +806,40 @@ function crearMiniReproductor() {
     </div>
   `;
 
-  contenedor.querySelector(".mini-reproductor__volver").addEventListener("click", () => {
-    const parametros = new URLSearchParams({ ver: animeId, episode: String(episodioActualIndex || 1) });
-    if (modoDoblado) parametros.set("servers", "dob");
-    const destino = `/?${parametros.toString()}`;
-    if (typeof window.__spaNav === "function") window.__spaNav(destino);
-    else window.location.href = destino;
-  });
+  contenedor.querySelector(".mini-reproductor__volver").addEventListener("click", volverAlReproductorDesdeMini);
   contenedor.querySelector(".mini-reproductor__play").addEventListener("click", alternarReproduccionMini);
   contenedor.querySelector(".mini-reproductor__cerrar").addEventListener("click", cerrarMiniReproductor);
+
+  // Tocar la tarjeta o deslizar hacia arriba (fuera de los botones) abre
+  // el reproductor completo, igual que el botón "volver".
+  let toqueMini = null;
+  let gestoMiniReciente = 0;
+  contenedor.addEventListener("click", (evento) => {
+    if (evento.target.closest("button")) return;
+    if (Date.now() - gestoMiniReciente < 400) return;
+    volverAlReproductorDesdeMini();
+  });
+  contenedor.addEventListener("touchstart", (evento) => {
+    if (evento.target.closest("button")) { toqueMini = null; return; }
+    const toque = evento.touches[0];
+    toqueMini = toque ? { x: toque.clientX, y: toque.clientY } : null;
+  }, { passive: true });
+  contenedor.addEventListener("touchend", (evento) => {
+    if (!toqueMini) return;
+    const inicio = toqueMini;
+    toqueMini = null;
+    if (evento.target.closest("button")) return;
+    const toque = evento.changedTouches[0];
+    if (!toque) return;
+    const dx = toque.clientX - inicio.x;
+    const dy = toque.clientY - inicio.y;
+    // Swipe vertical hacia arriba: abrir el reproductor completo.
+    if (dy < -36 && Math.abs(dy) > Math.abs(dx)) {
+      gestoMiniReciente = Date.now();
+      volverAlReproductorDesdeMini();
+    }
+  }, { passive: true });
+  contenedor.addEventListener("touchcancel", () => { toqueMini = null; }, { passive: true });
 
   document.body.appendChild(contenedor);
   miniReproductor = contenedor;

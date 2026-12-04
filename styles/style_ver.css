@@ -662,6 +662,10 @@ border-top-right-radius: 14px;
   box-shadow: 0 12px 28px rgba(0, 0, 0, .44), 0 2px 8px rgba(0, 0, 0, .32);
   isolation: isolate;
   padding-left: 192px;
+  /* La tarjeta gestiona su swipe hacia arriba; sin esto el navegador
+     puede cancelar el touch al interpretarlo como scroll de la página. */
+  touch-action: none;
+  transition: bottom .4s cubic-bezier(.22, .8, .25, 1);
 }
 
 .animaciones-off #mini-reproductor {
@@ -716,12 +720,7 @@ border-top-right-radius: 14px;
   transform: translate3d(0, 0, 0) scale(1);
   transform-origin: top left;
   will-change: transform;
-  /* transform/opacity/filter cubren el arrastre y la salida con blur;
-     el transform .26s no interfiere con la animación de minimizado porque
-     .video--mini-animando lleva transition:none y .video--mini-listo
-     declara la suya propia. */
-  transition: bottom .4s cubic-bezier(.22, .8, .25, 1),
-              transform .26s ease, opacity .26s ease, filter .26s ease;
+  transition: bottom .4s cubic-bezier(.22, .8, .25, 1);
 }
 
 #PaginaVer.mini-reproductor-activo #video.video--mini.video--mini-animando {
