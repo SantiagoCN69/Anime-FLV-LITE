@@ -183,13 +183,12 @@ function crearmodal(user = false) {
   modal.innerHTML = `
     <button id="preferencias-btn">Preferencias</button>
     <button id="contacto-link">Contacto</button>
-    <a id="investigacion-link" target="_blank" href="investigacion">Investigación</a>
   `;
   
   if (user) {
     modal.innerHTML += `<button id='confirm-logout' class="modal-btn-b">Salir</button>`;
   } else {
-    modal.innerHTML += `<button id='confirm-login' class="modal-btn-b">Iniciar</button>`;
+    modal.innerHTML = `<button id='confirm-login' class="modal-btn-b">Iniciar</button>` + modal.innerHTML;
   }
 
   modal.insertAdjacentHTML('beforeend', '<div class="theme-dots" id="theme-dots"></div>');
