@@ -936,7 +936,6 @@ let cambioEpisodioVidriftEnCurso = false;
 let saltoOutroVidriftEnCurso = false;
 let cacheTmdbVidrift = null;
 let promesaTmdbVidrift = null;
-let firestoreTmdbConsultado = false;
 let documentoAnimeCache = undefined;
 
 const CACHE_TTL = 5 * 60 * 1000;
@@ -2698,17 +2697,9 @@ function guardarCacheTmdbVidrift(
   persistirCacheTmdbVidrift();
 }
 
-function sembrarCacheTmdbDesdeDatos(datos) {
-  // Solo marca Firestore como consultado: la temporada efectiva puede
-  // requerir la cadena de relations de la API (async), así que la
-  // validación real de la caché ocurre en resolverDatosTmdbVidrift.
-  firestoreTmdbConsultado = true;
-}
-
 function recordarDocumentoAnime(datos) {
   if (!datos) return;
   documentoAnimeCache = datos;
-  sembrarCacheTmdbDesdeDatos(datos);
 }
 
 // Algunos enlaces llegan con el ID numérico de TMDB directamente en `id`
@@ -2718,6 +2709,39 @@ function recordarDocumentoAnime(datos) {
 function obtenerTmdbIdDirectoDesdeAnimeId() {
   const id = String(animeId || "").trim();
   return /^\d+$/.test(id) && Number(id) > 0 ? Number(id) : null;
+}
+
+// La asociación ya guardada por el catálogo contiene todo lo necesario para
+// construir la URL del embed. Se usa antes de las validaciones de temporada,
+// que son útiles para casos especiales pero no deberían retrasar el primer
+// byte de Vidrift en los títulos normales.
+async function obtenerAsociacionTmdbInicial() {
+  // La caché local ya contiene el offset calculado: no hay que tocar la red
+  // para una visita repetida del mismo anime.
+  if (cacheTmdbVidrift?.animeId === animeId && cacheTmdbVidrift?.tmdbId && cacheTmdbVidrift.confiable) {
+    episodioOffsetTemporadaVidrift = cacheTmdbVidrift.offsetEpisodio || 0;
+    return cacheTmdbVidrift;
+  }
+
+  const animeDatos = documentoAnimeCache || await obtenerDatosAnimeParaServidores();
+  const tmdbId = Number(animeDatos?.tmdbId);
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0) return null;
+
+  const mediaType = animeDatos.tmdbMediaType === "movie" ? "movie" : "tv";
+  if (mediaType === "movie") {
+    return { tmdbId, tmdbSeason: 1, mediaType };
+  }
+
+  const tmdbSeason = Number(animeDatos.tmdbSeason);
+  if (!Number.isInteger(tmdbSeason) || tmdbSeason <= 0) return null;
+
+  // Una temporada que el catálogo y el slug identifican igual no necesita
+  // esperar la validación completa. Los casos que TMDB unifica (offset) se
+  // dejan al flujo avanzado para no arrancar con un capítulo incorrecto.
+  const temporadaDelSlug = detectarTemporadaDesdeAnimeId(animeId);
+  if (temporadaDelSlug > 1 && tmdbSeason === 1) return null;
+
+  return { tmdbId, tmdbSeason, mediaType };
 }
 
 // Un ID numérico puede apuntar a una serie o a una película. Se consultan
@@ -2799,44 +2823,32 @@ async function resolverDatosTmdbVidrift() {
 
     const animeDatosRef = doc(db, "datos-animes", animeId);
 
-    if (!firestoreTmdbConsultado) {
-      firestoreTmdbConsultado = true;
-      let animeDatos = documentoAnimeCache;
-
-      if (!animeDatos) {
-        // Comparte la promesa en curso con la carga de servidores: una sola
-        // lectura de Firestore para ambos consumidores.
-        animeDatos = await obtenerDatosAnimeParaServidores();
-        if (animeDatos) {
-          debugLog("Documento de Firestore obtenido para TMDB.", animeId);
-        } else {
-          debugLog("El documento no existe en Firestore o no se pudo leer.");
-        }
+    // La carga inicial puede haber pedido el mismo documento para crear el
+    // iframe. Reutilizarlo aquí evita la carrera en la que la marca de
+    // "consultado" hacía que la validación acabara buscando de nuevo en TMDB.
+    const animeDatos = documentoAnimeCache || await obtenerDatosAnimeParaServidores();
+    if (animeDatos?.tmdbId) {
+      debugLog("ID de TMDB encontrado en Firestore.", animeDatos.tmdbId);
+      const esPelicula = animeDatos.tmdbMediaType === "movie";
+      const tmdbSeason = esPelicula ? 1 : await resolverTemporadaVidrift(animeDatos.tmdbId, animeDatos.tmdbSeason);
+      if (!tmdbSeason) return null;
+      guardarCacheTmdbVidrift(animeDatos.tmdbId, tmdbSeason, animeDatos.tmdbMediaType, temporadaEfectiva, episodioOffsetTemporadaVidrift);
+      if (!esPelicula && Number(animeDatos.tmdbSeason) !== tmdbSeason) {
+        ejecutarEnSegundoPlano(
+          setDoc(animeDatosRef, { tmdbSeason }, { merge: true }),
+          "No se pudo actualizar la temporada TMDB en Firestore"
+        );
       }
-
-      if (animeDatos?.tmdbId) {
-        debugLog("ID de TMDB encontrado en Firestore.", animeDatos.tmdbId);
-        const esPelicula = animeDatos.tmdbMediaType === "movie";
-        const tmdbSeason = esPelicula ? 1 : await resolverTemporadaVidrift(animeDatos.tmdbId, animeDatos.tmdbSeason);
-        if (!tmdbSeason) return null;
-        guardarCacheTmdbVidrift(animeDatos.tmdbId, tmdbSeason, animeDatos.tmdbMediaType, temporadaEfectiva, episodioOffsetTemporadaVidrift);
-        if (!esPelicula && Number(animeDatos.tmdbSeason) !== tmdbSeason) {
-          ejecutarEnSegundoPlano(
-            setDoc(animeDatosRef, { tmdbSeason }, { merge: true }),
-            "No se pudo actualizar la temporada TMDB en Firestore"
-          );
-        }
-        debugLog("[Vidrift] ID recuperado de Firestore", {
-          animeId,
-          tmdbId: animeDatos.tmdbId,
-          temporada: tmdbSeason,
-          episodio: episodioActualIndex
-        });
-        return cacheTmdbVidrift;
-      }
-      if (animeDatos) {
-        debugLog("El documento de Firestore no tiene tmdbId.");
-      }
+      debugLog("[Vidrift] ID recuperado de Firestore", {
+        animeId,
+        tmdbId: animeDatos.tmdbId,
+        temporada: tmdbSeason,
+        episodio: episodioActualIndex
+      });
+      return cacheTmdbVidrift;
+    }
+    if (animeDatos) {
+      debugLog("El documento de Firestore no tiene tmdbId.");
     }
 
     debugLog("Buscando el anime en TMDB.", tituloAnime);
@@ -3585,6 +3597,50 @@ async function mostrarVideo(link, botonSeleccionado) {
     };
 
     const tTmdb = performance.now();
+    const asociacionInicial = await obtenerAsociacionTmdbInicial();
+    if (reproduccionId !== reproduccionActualId) return;
+
+    if (asociacionInicial?.tmdbId) {
+      // La ruta rápida confía en la asociación guardada sin verificarla. La
+      // validación en segundo plano puede corregir tmdbId, temporada, offset
+      // o tipo (p. ej. temporadas unificadas en TMDB): si el resultado
+      // difiere de lo que ya está reproduciendo el iframe, se recarga una
+      // sola vez con los datos verificados.
+      const uso = {
+        tmdbId: Number(asociacionInicial.tmdbId),
+        tmdbSeason: Number(asociacionInicial.tmdbSeason) || 1,
+        esPelicula: asociacionInicial.mediaType === "movie",
+        offset: Number(episodioOffsetTemporadaVidrift) || 0
+      };
+      cargarIframeConTMDB(uso.tmdbId, uso.tmdbSeason, uso.esPelicula ? "movie" : "tv");
+      ejecutarEnSegundoPlano(
+        (async () => {
+          const validada = await resolverDatosTmdbVidrift();
+          if (reproduccionId !== reproduccionActualId || !validada?.tmdbId) return;
+          const offsetValidado = Number(episodioOffsetTemporadaVidrift) || 0;
+          const difiere =
+            Number(validada.tmdbId) !== uso.tmdbId
+            || (validada.mediaType === "movie") !== uso.esPelicula
+            || (!uso.esPelicula && Number(validada.tmdbSeason) !== uso.tmdbSeason)
+            || (!uso.esPelicula && offsetValidado !== uso.offset);
+          if (!difiere) return;
+          debugLog("[Vidrift] La validación corrigió la asociación inicial; se recarga el iframe.", {
+            animeId,
+            usado: uso,
+            validado: {
+              tmdbId: validada.tmdbId,
+              tmdbSeason: validada.tmdbSeason,
+              mediaType: validada.mediaType,
+              offset: offsetValidado
+            }
+          });
+          cargarIframeConTMDB(validada.tmdbId, validada.tmdbSeason, validada.mediaType);
+        })(),
+        "No se pudo validar la asociación TMDB de Vidrift"
+      );
+      return;
+    }
+
     const asociacion = await resolverDatosTmdbVidrift();
     // debugLog(tSalto(), "resolverDatosTmdbVidrift tardó", Math.round(performance.now() - tTmdb), "ms");
     if (reproduccionId !== reproduccionActualId) return;
@@ -3789,7 +3845,6 @@ function reiniciarEstadoVer() {
   saltoOutroVidriftEnCurso = false;
   cacheTmdbVidrift = null;
   promesaTmdbVidrift = null;
-  firestoreTmdbConsultado = false;
   documentoAnimeCache = undefined;
   episodioOffsetTemporadaVidrift = 0;
   promesaOffsetTemporada = null;
