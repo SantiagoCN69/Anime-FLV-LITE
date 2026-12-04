@@ -896,6 +896,13 @@ body.sin-transicion #PaginaVer.mini-reproductor-activo #video.video--mini {
 
 }
 
+/* En "ver" el tirón hacia abajo del top es un gesto propio (volver
+   atrás). Sin esto, el pull-to-refresh/overscroll del navegador se
+   apropia del touch y el gesto nunca llega a evaluarse. */
+html:has(> body.pagina-ver) {
+  overscroll-behavior-y: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #PaginaVer.mini-reproductor-activo #video.video--mini {
     transition: none;

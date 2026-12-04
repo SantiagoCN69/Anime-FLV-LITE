@@ -877,6 +877,57 @@ function crearMiniReproductor() {
   return contenedor;
 }
 
+// Arriba del todo en "ver", deslizar hacia abajo vuelve atrás en el
+// historial (o a la ficha del anime si no hay historial).
+const seccionPrincipalVer = document.querySelector("#main-ver > section:nth-child(1)");
+let toqueSeccionVer = null;
+let gestoVerDisparado = false;
+
+function evaluarGestoAtrasVer(toqueFinal) {
+  const inicio = toqueSeccionVer;
+  if (!inicio || gestoVerDisparado || window.scrollY > 0) return;
+  const dx = toqueFinal.clientX - inicio.x;
+  const dy = toqueFinal.clientY - inicio.y;
+  if (dy > 110 && Math.abs(dy) > Math.abs(dx) * 1.6) {
+    gestoVerDisparado = true;
+    volverAtrasDesdeVer();
+  }
+}
+
+function volverAtrasDesdeVer() {
+  if (history.length > 1) {
+    history.back();
+    return;
+  }
+  const destino = `/?anime=${encodeURIComponent(animeId)}`;
+  if (typeof window.__spaNav === "function") window.__spaNav(destino);
+  else window.location.href = destino;
+}
+
+seccionPrincipalVer?.addEventListener("touchstart", (evento) => {
+  gestoVerDisparado = false;
+  if (window.scrollY > 0) { toqueSeccionVer = null; return; }
+  const toque = evento.touches[0];
+  toqueSeccionVer = toque ? { x: toque.clientX, y: toque.clientY } : null;
+}, { passive: true, capture: true });
+
+// El gesto se evalúa en touchmove: el navegador puede cancelar el touch
+// (overscroll/pull-to-refresh) antes de que llegue el touchend.
+seccionPrincipalVer?.addEventListener("touchmove", (evento) => {
+  if (!toqueSeccionVer || gestoVerDisparado) return;
+  if (window.scrollY > 0) { toqueSeccionVer = null; return; }
+  const toque = evento.touches[0];
+  if (toque) evaluarGestoAtrasVer(toque);
+}, { passive: true, capture: true });
+
+seccionPrincipalVer?.addEventListener("touchend", (evento) => {
+  const toque = evento.changedTouches[0];
+  if (toque && !gestoVerDisparado) evaluarGestoAtrasVer(toque);
+  toqueSeccionVer = null;
+}, { passive: true, capture: true });
+
+seccionPrincipalVer?.addEventListener("touchcancel", () => { toqueSeccionVer = null; }, { passive: true });
+
 function restaurarMiniReproductor() {
   if (!videoContenedorGlobal || !miniReproductor) return;
 
