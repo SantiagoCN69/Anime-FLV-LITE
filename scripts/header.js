@@ -7,7 +7,7 @@ const TEXTOS_CARGA_SERVIDORES = [
   'activa el modo cine para una vista más limpia...',
   'pide recomendaciones a la IA si no encuentras un título...',
   'los servidores marcado son los que mejor funcionan...',
-  'instala AniZen para acceder más facilmente...',
+  'instala AniZen para acceder más fácilmente...',
   'revisa las noticias de anime dentro del reproductor...'
 ];
 
