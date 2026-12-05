@@ -3449,6 +3449,22 @@ async function mostrarVideo(link, botonSeleccionado) {
       // El doblado puede llegar como pista de audio del servidor actual o
       // como otra "source" (las etiquetas de Vidrift son "Servidor · Idioma").
       // Se confirma por el estado real, igual que el subtítulo.
+      // Píldora compartida: avisa que Vidrift no tiene la pista en español
+      // y ofrece saltar al siguiente servidor externo si el usuario quiere.
+      const avisarSinEspanolVidrift = (mensaje, motivo) => {
+        const siguienteIndicePagina = embeds.findIndex((servidor, indice) =>
+          indice > servidorActualIndex && !servidor.url?.includes("mediafire.com")
+        );
+        const nombreSiguiente = siguienteIndicePagina === -1
+          ? null
+          : nombreVisibleServidor(embeds[siguienteIndicePagina], siguienteIndicePagina);
+        mostrarPildora(
+          nombreSiguiente ? `${mensaje} Cambia a ${nombreSiguiente}.` : mensaje,
+          "default",
+          () => intentarSiguienteServidor(reproduccionId, motivo, false), 6000
+        );
+      };
+
       const seleccionarAudioEspanol = (campo, valor) => {
         const pendiente = `${campo}:${valor}`;
         if (!valor || audioEspanolPendiente === pendiente) return;
@@ -3520,19 +3536,7 @@ async function mostrarVideo(link, botonSeleccionado) {
             iframe.contentWindow.postMessage({ type: "vidrift:set", server: siguienteServidor.value }, ORIGEN_VIDRIFT);
           } else if (!avisoSubEspanolAgotado && Array.isArray(event.data.servers) && event.data.servers.length > 0) {
             avisoSubEspanolAgotado = true;
-            const siguienteIndicePagina = embeds.findIndex((servidor, indice) =>
-              indice > servidorActualIndex && !servidor.url?.includes("mediafire.com")
-            );
-            const nombreSiguiente = siguienteIndicePagina === -1
-              ? null
-              : nombreVisibleServidor(embeds[siguienteIndicePagina], siguienteIndicePagina);
-            mostrarPildora(
-              nombreSiguiente
-                ? `Server sin subtítulos en español. Cambia a ${nombreSiguiente}.`
-                : "Server sin subtítulos en español.",
-              "default",
-              () => intentarSiguienteServidor(reproduccionId, "Vidrift sin subtítulos en español", false), 6000
-            );
+            avisarSinEspanolVidrift("Server sin subtítulos en español.", "Vidrift sin subtítulos en español");
             if (servidorActual && servidorActual !== servidorVidriftOriginal) {
               iframe.contentWindow.postMessage({ type: "vidrift:set", server: servidorVidriftOriginal }, ORIGEN_VIDRIFT);
             }
@@ -3611,19 +3615,7 @@ async function mostrarVideo(link, botonSeleccionado) {
                 }
                 if (!avisoAudioEspanolAgotado) {
                   avisoAudioEspanolAgotado = true;
-                  const siguienteIndicePagina = embeds.findIndex((servidor, indice) =>
-                    indice > servidorActualIndex && !servidor.url?.includes("mediafire.com")
-                  );
-                  const nombreSiguiente = siguienteIndicePagina === -1
-                    ? null
-                    : nombreVisibleServidor(embeds[siguienteIndicePagina], siguienteIndicePagina);
-                  mostrarPildora(
-                    nombreSiguiente
-                      ? `Vidrift sin audio en español. Cambia a ${nombreSiguiente}.`
-                      : "Vidrift sin audio en español.",
-                    "default",
-                    () => intentarSiguienteServidor(reproduccionId, "Vidrift sin audio en español", false), 6000
-                  );
+                  avisarSinEspanolVidrift("Vidrift sin audio en español.", "Vidrift sin audio en español");
                 }
                 audioComprobado = true;
               }
