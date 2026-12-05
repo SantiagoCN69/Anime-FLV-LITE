@@ -1983,7 +1983,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // un swipe sobre ellos no debe abrir el drawer (igual que idsRestringidos
     // de sidebar.js en las páginas originales).
     '#capitulos', '#animes-relacionados', '#noticias_container', '#controles',
-    '#generos', '#anime-grid-sugerencias', '#anime-grid-sugerencias-ver', '#pildora-temporal', '#botones-estados-sp'
+    '#generos', '#anime-grid-sugerencias', '#anime-grid-sugerencias-ver', '#pildora-temporal', '#botones-estados-sp', '#mini-reproductor'
   ].join(','); 
   
   const isException = (element) => element?.closest(excepcionesSelector) !== null;
