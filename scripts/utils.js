@@ -254,6 +254,9 @@ document.addEventListener("pointerup", (e) => {
   const pill = document.querySelector(".pildora");
   if (!pill) return;
   const vertical = Math.abs(dy) > Math.abs(dx);
+  // Deslizar hacia abajo no descarta la píldora: es el gesto natural de
+  // "seguir bajando" y el usuario lo hace sin querer al hacer scroll.
+  if (vertical && dy > 0) return;
   const dist = vertical ? dy : dx;
   if (Math.abs(dist) < 60) return;
   pill.style.setProperty("--desliz-x", vertical ? "0px" : `${dist > 0 ? "140px" : "-140px"}`);
