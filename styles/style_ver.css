@@ -660,6 +660,7 @@ border-top-right-radius: 14px;
   height: var(--mini-h);
   min-height: var(--mini-h);
   padding-left: var(--mini-video-w);
+  border: 1px solid var(--br);
   overflow: hidden;
   color: var(--t1);
   background: rgba(var(--bgti), .78);
