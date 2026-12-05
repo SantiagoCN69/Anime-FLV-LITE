@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.8.0/firebas
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-auth.js";
 import { getFirestore, collection, getDocs, query, doc, getDoc, setDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebaseconfig.js";
+import { mountThemeDots } from "./theme-dots.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -191,7 +192,23 @@ function crearmodal(user = false) {
     modal.innerHTML = `<button id='confirm-login' class="modal-btn-b">Iniciar sesión</button>` + modal.innerHTML;
   }
 
+  modal.insertAdjacentHTML('beforeend', '<div class="theme-dots" id="theme-dots"></div>');
+
   document.body.appendChild(modal);
+
+  const themeDots = modal.querySelector('#theme-dots');
+  if (themeDots) {
+    mountThemeDots(themeDots, {
+      onSelect: (theme) => {
+        if (auth && auth.currentUser) {
+          setDoc(doc(db, 'usuarios', auth.currentUser.uid), {
+            theme,
+            lastUpdated: serverTimestamp()
+          }, { merge: true }).catch(err => console.error("Error guardando tema:", err));
+        }
+      }
+    });
+  }
 
   const posicionarModal = () => {
     const rect = loginButton.getBoundingClientRect();
