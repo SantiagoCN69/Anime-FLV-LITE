@@ -693,7 +693,8 @@ function cerrarMiniReproductorConDesliz(direccion, inicioX = 0) {
   }
 
   cancelarAnimacionMini();
-  const desplazamiento = direccion < 0 ? "-115%" : "115%";
+  const ancho = miniReproductor?.offsetWidth || video?.offsetWidth || 400;
+  const desplazamiento = `${direccion < 0 ? -(ancho + 40) : ancho + 40}px`;
   const opciones = { duration: 200, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" };
 
   animacionesActivas = objetivos.flatMap((el) => {
@@ -805,6 +806,7 @@ function vincularGestosMini(contenedor) {
 
     if (e.type === "pointercancel") {
       setTransicionArrastre(false);
+      void contenedor.offsetWidth;
       document.documentElement.style.removeProperty("--drag-x");
       return;
     }
@@ -819,6 +821,7 @@ function vincularGestosMini(contenedor) {
     }
 
     setTransicionArrastre(false);
+    void contenedor.offsetWidth;
     document.documentElement.style.removeProperty("--drag-x");
 
     if (!inicio.movido || (dy < -36 && Math.abs(dy) > Math.abs(dx))) {
