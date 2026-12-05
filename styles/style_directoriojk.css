@@ -145,7 +145,7 @@ justify-content: space-between;
   height: 100%;
 }
 
-#card-synopsis {
+.card-synopsis {
   display: none;
   font-size: 14px;
   margin-top: 0;
@@ -157,7 +157,7 @@ justify-content: space-between;
   overflow: auto;
   white-space: wrap;
 }
-#card-synopsis::-webkit-scrollbar-thumb {
+.card-synopsis::-webkit-scrollbar-thumb {
   display: none;
 }
 /* ===== LAYOUT 1: GRID TARJETAS PEQUEÑAS ===== */
@@ -224,7 +224,7 @@ justify-content: space-between;
   text-align: start;
 }
 
-#contenedor-animes.layout3 #card-synopsis {
+#contenedor-animes.layout3 .card-synopsis {
   opacity: 1;
   max-height: 150px;
   display: block !important;

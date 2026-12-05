@@ -5,8 +5,8 @@ const scrollOffset = 30;
 
 const handleScroll = () => {
   const shouldScroll = window.scrollY > scrollOffset && !document.body.classList.contains('animaciones-off');
-  header.classList.toggle('scrolled', shouldScroll);
-  sidebar.classList.toggle('scrolled', shouldScroll);
+  header?.classList.toggle('scrolled', shouldScroll);
+  sidebar?.classList.toggle('scrolled', shouldScroll);
   indexpagination?.classList.toggle('scrolled', shouldScroll);
 };
 
@@ -22,186 +22,179 @@ window.addEventListener('scroll', () => {
   });
 }, { passive: true });
 
-// Las tarjetas ya no usan animación de entrada: se marcan visibles al
-// instante. Se conserva la clase .show porque hay código que consulta
-// ".anime-card:not(.show)" para saber qué falta por procesar.
 export function observerAnimeCards(target) {
-    const marcar = (card) => {
-        if (card instanceof Element) card.classList.add('show');
-    };
+  const marcar = (card) => {
+    if (card instanceof Element) card.classList.add('show');
+  };
 
-    if (!target) {
-        document.querySelectorAll('.anime-card:not(.show)').forEach(marcar);
-        return;
-    }
+  if (!target) {
+    document.querySelectorAll('.anime-card:not(.show)').forEach(marcar);
+    return;
+  }
 
-    if (target instanceof Element) {
-        marcar(target);
-        return;
-    }
+  if (target instanceof Element) {
+    marcar(target);
+    return;
+  }
 
-    target.forEach?.(marcar);
+  target.forEach?.(marcar);
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function normalizarEstado(estado) {
+  if (!estado) return null;
+  const norm = estado.toLowerCase().trim();
+  if (norm.includes('emisión') || norm.includes('emision') || norm.includes('currently') || norm.startsWith('en ')) {
+    return { tipo: 'emision', icon: 'circle-solid-blue.svg', texto: 'En emisión' };
+  }
+  if (norm.includes('estrenar') || norm.includes('proximamente') || norm.includes('próximamente') || norm.startsWith('por ')) {
+    return { tipo: 'proximamente', icon: 'circle-solid-yellow.svg', texto: 'Próximamente' };
+  }
+  return { tipo: 'finalizado', icon: 'circle-solid.svg', texto: 'Finalizado' };
 }
 
 export function crearAnimeCard(anime, opciones = {}) {
-    const { episodioUrl = null, variant = 'default', onClick = null } = opciones;
+  const { episodioUrl = null, variant = 'default', onClick = null } = opciones;
 
-    const titleText = anime.title || anime.titulo || anime.name || 'Título desconocido';
-    let title = `<strong>${titleText}</strong>`;
+  const rawTitle = anime.title || anime.titulo || anime.name || 'Título desconocido';
+  const safeTitle = escapeHtml(rawTitle);
 
-    let id = anime.id;
-    if (!id && anime.url) id = anime.url.replace(/\/$/, '').split('/').pop();
-    if (!id && anime.cover) id = anime.cover.replace(/\/$/, '').split('/').pop().replace(/\.[^/.]+$/, '');
-    if (!id) id = titleText.toLowerCase().trim().replace(/[\s\W-]+/g, '-');
+  let id = anime.id;
+  if (!id && anime.url) id = anime.url.replace(/\/$/, '').split('/').pop();
+  if (!id && anime.cover) id = anime.cover.replace(/\/$/, '').split('/').pop().replace(/\.[^/.]+$/, '');
+  if (!id) id = rawTitle.toLowerCase().trim().replace(/[\s\W-]+/g, '-');
 
-    const coverImage = anime.cover || anime.image || anime.portada || anime.images?.webp?.image_url || 'img/loading.png';
-    const rating = (anime.score || anime.rating)?.toString().split(/\s+/)[0];
-    const type = anime.type;
-    const episodio = anime.episodio || anime.last_episode;
-    const estado = anime.estado || anime.status;
+  const coverImage = escapeHtml(anime.cover || anime.image || anime.portada || anime.images?.webp?.image_url || '/img/loading.png');
+  const rawRating = parseFloat((anime.score ?? anime.rating)?.toString().split(/\s+/)[0]);
+  const type = anime.type;
+  const episodio = anime.episodio || anime.last_episode;
+  const estadoInfo = normalizarEstado(anime.estado || anime.status);
+  const esProximamente = estadoInfo?.tipo === 'proximamente';
 
-    const chapterHtml = episodio ? `<span class="chapter">EP ${episodio}</span>` : '';
-    const typeHtml = (type && type.toLowerCase() !== 'desconocido') ? `<span class="type">${type}</span>` : '';
+  const chapterHtml = episodio ? `<span class="chapter">EP ${escapeHtml(episodio)}</span>` : '';
+  const typeHtml = (type && type.toLowerCase() !== 'desconocido') ? `<span class="type">${escapeHtml(type)}</span>` : '';
 
-    let estadoHtml = '';
-    if (estado) {
-        const estNormalizado = estado.toLowerCase().split(/\s+/)[0];
-        let icon = 'circle-solid.svg';
-        let textoEstado = "Finalizado";
+  let estadoHtml = '';
+  if (estadoInfo) {
+    estadoHtml = `<span class="estado"><img src="/icons/${estadoInfo.icon}" alt="">${estadoInfo.texto}</span>`;
+  } else if (episodioUrl) {
+    estadoHtml = `<span class="estado">Episodio ${escapeHtml(episodioUrl)}</span>`;
+  }
 
-        if (estNormalizado.includes('emisión') || estNormalizado.includes('emision') || estNormalizado.includes('currently') || estNormalizado === 'en') {
-            icon = 'circle-solid-blue.svg';
-            textoEstado = 'En emisión';
-        } else if (estNormalizado.includes('estrenar') || estNormalizado.includes('proximamente') || estNormalizado.includes('por')) {
-            icon = 'circle-solid-yellow.svg';
-            textoEstado = 'Próximamente';
-        }
-        estadoHtml = `<span class="estado"><img src="../icons/${icon}" alt="${textoEstado}">${textoEstado}</span>`;
-    } else if (episodioUrl && !estado) {
-        estadoHtml = `<span class="estado">Episodio ${episodioUrl}</span>`;
+  let ratingHtml = '';
+  if (!Number.isNaN(rawRating)) {
+    const formattedRating = Math.round(rawRating * 10) / 10;
+    const displayRating = anime.score ? `${formattedRating}/10` : `${formattedRating}`;
+    ratingHtml = `<span class="rating"><img src="/icons/star-solid.svg" alt="Calificación">${displayRating}</span>`;
+  }
+
+  let bodyHtml = `<strong>${safeTitle}</strong>`;
+  if (variant === 'schedule') {
+    const timeText = escapeHtml(anime.time_ago || 'Sin última hora de emisión');
+    bodyHtml = `<div class="content" data-time_ago="${timeText}"><strong>${safeTitle}</strong></div>`;
+  } else if (variant === 'jk') {
+    const safeSynopsis = escapeHtml(anime.synopsis || '');
+    bodyHtml = `<div class="content"><strong>${safeTitle}</strong><p class="card-synopsis">${safeSynopsis}</p></div>`;
+  }
+
+  const card = document.createElement('a');
+  card.className = `anime-card ${variant === 'schedule' ? 'anime-card-schedule' : ''} ${variant === 'jk' ? 'anime-card-jk' : ''}`.trim();
+  if (anime.day) card.dataset.day = anime.day;
+
+  if (!esProximamente) {
+    card.href = episodioUrl ? `/ver?id=${encodeURIComponent(id)}&episode=${encodeURIComponent(episodioUrl)}` : `/anime?id=${encodeURIComponent(id)}`;
+    card.setAttribute('aria-label', episodioUrl ? `Ver ${rawTitle} episodio ${episodioUrl}` : `Ver ${rawTitle}`);
+  } else {
+    card.classList.add('sin-link');
+  }
+
+  card.innerHTML = `
+    <div class="container-img">
+      <img src="${coverImage}" class="cover" alt="${safeTitle}" loading="lazy" decoding="async">
+      <img src="/icons/play-solid-trasparent.svg" class="play-icon" alt="">
+      ${chapterHtml}
+      ${estadoHtml}
+      ${ratingHtml}
+      ${typeHtml}
+    </div>
+    ${bodyHtml}
+  `;
+
+  card.addEventListener('click', (e) => {
+    if (esProximamente) {
+      e.preventDefault();
+      return;
     }
+    if (onClick) onClick(anime);
+  });
 
-    let ratingHtml = '';
-    if (rating) {
-        const formattedRating = Math.round(rating * 10) / 10;
-        const displayRating = anime.score ? `${formattedRating}/10` : formattedRating;
-        ratingHtml = `<span class="rating"><img src="../icons/star-solid.svg" alt="${formattedRating}">${displayRating}</span>`;
-    }
-
-    let extraTopHtml = '';
-    let extraBottomHtml = '';
-    if (variant === 'schedule') {
-        const timeText = anime.time_ago || 'Sin última hora de emisión';
-        extraTopHtml = `<div class="content" data-time_ago="${timeText}">`;
-        extraBottomHtml = `</div>`;
-    } else if (variant === 'jk') {
-        extraBottomHtml = `<div class="content">${title}<p id="card-synopsis">${anime.synopsis || ""}</p></div>`;
-        title = "";
-    }
-
-    const card = document.createElement('a');
-    card.className = `anime-card ${variant === 'schedule' ? 'anime-card-schedule' : ''} ${variant === 'jk' ? 'anime-card-jk' : ''}`.trim();
-    if (anime.day) card.dataset.day = anime.day;
-
-
-    // Los animes "Próximamente" aún no tienen página: la tarjeta no es un enlace.
-    if (anime.estado !== 'estrenar') {
-        card.href = episodioUrl ? `/ver?id=${id}&episode=${episodioUrl}` : `/anime?id=${id}`;
-        card.setAttribute('aria-label', episodioUrl ? `Ver ${titleText} episodio ${episodioUrl}` : `Ver ${titleText}`);
-    } else {
-        card.removeAttribute('href');
-        card.classList.add('sin-link');
-    }
-
-    card.innerHTML = `
-        <div class="container-img">
-            <img src="${coverImage}" class="cover" alt="${titleText}" loading="lazy" decoding="async">
-            <img src="./icons/play-solid-trasparent.svg" class="play-icon" alt="play">
-            ${chapterHtml}
-            ${estadoHtml}
-            ${ratingHtml}
-            ${typeHtml}
-        </div>
-        ${extraTopHtml}
-        ${title}
-        ${extraBottomHtml}
-    `;
-
-    card.addEventListener('click', (e) => {
-        if (anime.estado === 'estrenar') {
-            e.preventDefault();
-            return;
-        }
-        if (onClick) onClick(anime);
-    });
-
-    return card;
+  return card;
 }
 
-// Desplaza un contenedor hasta dejar completamente visible la primera
-// tarjeta cortada en el borde (snap por tarjeta, no por px fijos).
 function scrollSnapPorTarjeta(container, dir, horizontal) {
   const cards = Array.from(container.children);
   if (!cards.length) return;
 
-  // Propiedades del eje activo: horizontal (x) o vertical (y).
-  const eje = horizontal
-    ? { pos: 'offsetLeft', tam: 'offsetWidth', vista: 'clientWidth', total: 'scrollWidth', scroll: 'scrollLeft' }
-    : { pos: 'offsetTop', tam: 'offsetHeight', vista: 'clientHeight', total: 'scrollHeight', scroll: 'scrollTop' };
+  const containerRect = container.getBoundingClientRect();
+  const scrollActual = horizontal ? container.scrollLeft : container.scrollTop;
+  const vista = horizontal ? container.clientWidth : container.clientHeight;
+  const maxScroll = Math.max(0, (horizontal ? container.scrollWidth : container.scrollHeight) - vista);
 
-  const limite = container[eje.vista];
-  const maxScroll = Math.max(0, container[eje.total] - limite);
-  const scrollActual = container[eje.scroll];
+  const posiciones = cards.map((card) => {
+    const rect = card.getBoundingClientRect();
+    const inicio = horizontal
+      ? rect.left - containerRect.left + scrollActual
+      : rect.top - containerRect.top + scrollActual;
+    const tam = horizontal ? rect.width : rect.height;
+    return { inicio: Math.round(inicio), fin: Math.round(inicio + tam) };
+  });
 
   const irA = (pos) => container.scrollTo(
     horizontal ? { left: pos, behavior: 'smooth' } : { top: pos, behavior: 'smooth' }
   );
 
-  // Primera tarjeta que sobresale por el borde visible desde `desde`.
-  const snapDesde = (desde) => {
-    const cortada = cards.find(c => c[eje.pos] + c[eje.tam] > desde + limite + 1);
-    return cortada ? Math.min(cortada[eje.pos], maxScroll) : null;
-  };
-
   if (dir === 'next') {
-    const destino = snapDesde(scrollActual);
-    if (destino !== null && destino > scrollActual) irA(destino);
+    const cortada = posiciones.find((p) => p.fin > scrollActual + vista + 1);
+    if (cortada) {
+      const destino = Math.min(cortada.inicio, maxScroll);
+      if (destino > scrollActual + 1) irA(destino);
+    }
     return;
   }
 
   if (scrollActual <= 0) return;
 
-  // Posiciones de snap alcanzables: 0 y el inicio de cada tarjeta cortada.
-  const posiciones = [0];
-  for (let actual = 0; actual < maxScroll;) {
-    const siguiente = snapDesde(actual);
-    if (siguiente === null || siguiente <= actual) break;
-    posiciones.push(siguiente);
-    actual = siguiente;
-  }
+  // Retrocede ~una vista (simétrico a "next"): la última tarjeta que
+  // empezaría antes del borde izquierdo menos el ancho visible.
+  const objetivo = scrollActual - vista;
+  const destinoPrev = [...posiciones]
+    .reverse()
+    .find((p) => p.inicio <= objetivo + 1);
 
-  irA(posiciones.reverse().find(p => p < scrollActual - 1) ?? 0);
+  irA(destinoPrev ? Math.max(0, destinoPrev.inicio) : 0);
 }
 
 export function scrollFilaUnaTarjeta(container, dir) {
   scrollSnapPorTarjeta(container, dir, true);
 }
 
-// Igual que scrollFilaUnaTarjeta pero elige el eje según el layout actual:
-// horizontal si el contenedor es una fila (flex-direction: row), vertical si no.
 export function scrollContenedorUnaTarjeta(container, dir) {
   const horizontal = getComputedStyle(container).flexDirection === 'row';
   scrollSnapPorTarjeta(container, dir, horizontal);
 }
 
-// Convierte la rueda vertical en scroll horizontal, pero solo si el
-// contenedor aún puede desplazarse en esa dirección; en los bordes el
-// scroll pasa a la página para no atrapar el cursor.
-// `condicion` (opcional) permite limitar cuándo aplica, p. ej. por viewport.
 export function attachWheelScrollHorizontal(element, condicion = () => true) {
   if (!element) return;
   element.addEventListener('wheel', (evento) => {
-    if (evento.deltaY === 0 || !condicion()) return;
+    if (evento.deltaY === 0 || Math.abs(evento.deltaX) > Math.abs(evento.deltaY) || !condicion()) return;
 
     const maxScroll = element.scrollWidth - element.clientWidth;
     const puede = evento.deltaY > 0
@@ -214,19 +207,24 @@ export function attachWheelScrollHorizontal(element, condicion = () => true) {
   }, { passive: false });
 }
 
-//pildora visual check
-export function mostrarPildora(mensaje, tipo = "default", onClick = null, duracion = 3000) {
+let pillTimer = null;
+let pillRemoveTimer = null;
+
+export function mostrarPildora(mensaje, tipo = 'default', onClick = null, duracion = 3000) {
+  clearTimeout(pillTimer);
+  clearTimeout(pillRemoveTimer);
   document.querySelector('.pildora')?.remove();
 
-  const pill = document.createElement("div");
+  const pill = document.createElement('div');
   pill.id = 'pildora-temporal';
   pill.className = `pildora pildora-${tipo}`;
   pill.textContent = mensaje;
 
   if (onClick) {
-    // Una píldora clicable se descarta al usarla: ya cumplió su función.
-    pill.classList.add("clicable");
+    pill.classList.add('clicable');
     pill.onclick = () => {
+      clearTimeout(pillTimer);
+      clearTimeout(pillRemoveTimer);
       pill.remove();
       onClick();
     };
@@ -234,34 +232,34 @@ export function mostrarPildora(mensaje, tipo = "default", onClick = null, duraci
 
   document.body.appendChild(pill);
 
-  setTimeout(() => {
-    pill.classList.add("saliendo");
-    setTimeout(() => pill.remove(), 400);
+  pillTimer = setTimeout(() => {
+    pill.classList.add('saliendo');
+    pillRemoveTimer = setTimeout(() => pill.remove(), 400);
   }, duracion);
 }
 
 let pillSwipeStart = null;
-document.addEventListener("pointerdown", (e) => {
-  pillSwipeStart = e.target.closest?.(".pildora")
-    ? { x: e.clientX, y: e.clientY }
-    : null;
+document.addEventListener('pointerdown', (e) => {
+  const pill = e.target.closest?.('.pildora');
+  pillSwipeStart = pill ? { el: pill, x: e.clientX, y: e.clientY } : null;
 });
-document.addEventListener("pointerup", (e) => {
+
+document.addEventListener('pointerup', (e) => {
   if (!pillSwipeStart) return;
-  const dx = e.clientX - pillSwipeStart.x;
-  const dy = e.clientY - pillSwipeStart.y;
+  const { el, x, y } = pillSwipeStart;
   pillSwipeStart = null;
-  const pill = document.querySelector(".pildora");
-  if (!pill) return;
-  const vertical = Math.abs(dy) > Math.abs(dx);
-  // Deslizar hacia abajo no descarta la píldora: es el gesto natural de
-  // "seguir bajando" y el usuario lo hace sin querer al hacer scroll.
-  if (vertical && dy > 0) return;
-  const dist = vertical ? dy : dx;
-  if (Math.abs(dist) < 60) return;
-  pill.style.setProperty("--desliz-x", vertical ? "0px" : `${dist > 0 ? "140px" : "-140px"}`);
-  pill.style.setProperty("--desliz-y", vertical ? `${dist > 0 ? "140px" : "-140px"}` : "0px");
-  pill.classList.add("deslizando");
-  setTimeout(() => pill.remove(), 400);
+
+  if (!el.isConnected) return;
+  const dx = e.clientX - x;
+  const dy = e.clientY - y;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)) return;
+
+  clearTimeout(pillTimer);
+  clearTimeout(pillRemoveTimer);
+  el.style.setProperty('--desliz-x', dx > 0 ? '140px' : '-140px');
+  el.style.setProperty('--desliz-y', '0px');
+  el.classList.add('deslizando');
+  pillRemoveTimer = setTimeout(() => el.remove(), 400);
 });
-document.addEventListener("pointercancel", () => { pillSwipeStart = null; });
+
+document.addEventListener('pointercancel', () => { pillSwipeStart = null; });

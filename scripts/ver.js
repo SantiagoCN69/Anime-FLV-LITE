@@ -638,6 +638,7 @@ const textoSiguiente = document.getElementById("texto-siguiente");
 const textoSelectorEpisodio = document.getElementById("texto-selector-episodio");
 const videoContenedorGlobal = document.getElementById("video");
 
+
 // #video nunca se reubica ni se recrea: al minimizar solo recibe una clase
 // CSS. Mover un iframe de padre puede reiniciarlo en algunos navegadores.
 let miniReproductor = null;
