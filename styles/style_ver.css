@@ -660,7 +660,7 @@ border-top-right-radius: 14px;
   height: var(--mini-h);
   min-height: var(--mini-h);
   padding-left: var(--mini-video-w);
-  border: 1px solid var(--br);
+  /* border: 1px solid var(--br); */
   overflow: hidden;
   color: var(--t1);
   background: rgba(var(--bgti), .78);
@@ -717,8 +717,9 @@ border-top-right-radius: 14px;
     aspect-ratio: auto;
     margin: 0 !important;
     padding: 0 !important;
-    border: 1px solid var(--br) !important;
-    border-right: 0 !important;
+    border: 0 !important;
+    /* border: 1px solid var(--br) !important;
+    border-right: 0 !important; */
     border-radius: 13px 0 0 13px;
     background: #000;
     contain: strict;
