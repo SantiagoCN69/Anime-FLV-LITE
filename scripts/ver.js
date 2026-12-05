@@ -682,29 +682,37 @@ function animarTransicionVideo(modo) {
   ];
 }
 
-function cerrarMiniReproductorConDesliz(direccion) {
+function cerrarMiniReproductorConDesliz(direccion, inicioX = 0) {
   const video = videoContenedorGlobal?.classList.contains("video--mini") ? videoContenedorGlobal : null;
   const objetivos = [miniReproductor, video].filter(Boolean);
 
   if (mqSinMovimiento.matches || !objetivos.length) {
+    document.documentElement.style.removeProperty("--drag-x");
     cerrarMiniReproductor();
     return;
   }
 
   cancelarAnimacionMini();
   const desplazamiento = direccion < 0 ? "-115%" : "115%";
-  const opciones = { duration: 220, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" };
+  const opciones = { duration: 200, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" };
 
-  animacionesActivas = objetivos.flatMap((el) => [
-    el.animate(
-      [{ transform: "translate3d(0, 0, 0)" }, { transform: `translate3d(${desplazamiento}, 0, 0)` }],
-      { ...opciones, composite: "add" }
-    ),
-    el.animate([{ opacity: 1 }, { opacity: 0 }], opciones)
-  ]);
+  animacionesActivas = objetivos.flatMap((el) => {
+    el.style.setProperty("transition", "none", "important");
+    return [
+      el.animate(
+        [
+          { transform: `translate3d(${inicioX}px, 0, 0)` },
+          { transform: `translate3d(${desplazamiento}, 0, 0)` }
+        ],
+        { ...opciones, composite: "add" }
+      ),
+      el.animate([{ opacity: 1 }, { opacity: 0 }], opciones)
+    ];
+  });
 
   Promise.allSettled(animacionesActivas.map((a) => a.finished)).then(() => {
     cancelarAnimacionMini();
+    objetivos.forEach((el) => el.style.removeProperty("transition"));
     document.documentElement.style.removeProperty("--drag-x");
     cerrarMiniReproductor();
   });
@@ -775,7 +783,7 @@ function vincularGestosMini(contenedor) {
   contenedor.addEventListener("pointerdown", (e) => {
     if (e.target.closest("button") || (e.pointerType === "mouse" && e.button !== 0)) return;
     contenedor.setPointerCapture(e.pointerId);
-    arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY, movido: false };
+    arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, movido: false };
     setTransicionArrastre(true);
   });
 
@@ -785,6 +793,7 @@ function vincularGestosMini(contenedor) {
     const dy = e.clientY - arrastre.y;
     if (!arrastre.movido && Math.hypot(dx, dy) > 8) arrastre.movido = true;
     if (arrastre.movido && Math.abs(dx) > Math.abs(dy)) {
+      arrastre.dx = dx;
       document.documentElement.style.setProperty("--drag-x", `${dx}px`);
     }
   });
@@ -793,18 +802,27 @@ function vincularGestosMini(contenedor) {
     if (!arrastre || e.pointerId !== arrastre.id) return;
     const inicio = arrastre;
     arrastre = null;
-    setTransicionArrastre(false);
-    document.documentElement.style.removeProperty("--drag-x");
 
-    if (e.type === "pointercancel") return;
+    if (e.type === "pointercancel") {
+      setTransicionArrastre(false);
+      document.documentElement.style.removeProperty("--drag-x");
+      return;
+    }
 
     const dx = e.clientX - inicio.x;
     const dy = e.clientY - inicio.y;
 
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      document.documentElement.style.removeProperty("--drag-x");
+      cerrarMiniReproductorConDesliz(dx, inicio.dx);
+      return;
+    }
+
+    setTransicionArrastre(false);
+    document.documentElement.style.removeProperty("--drag-x");
+
     if (!inicio.movido || (dy < -36 && Math.abs(dy) > Math.abs(dx))) {
       volverAlReproductorDesdeMini();
-    } else if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      cerrarMiniReproductorConDesliz(dx);
     }
   };
 
@@ -845,32 +863,54 @@ function crearMiniReproductor() {
   let toque = null;
   let disparado = false;
 
-  const evaluar = (punto) => {
-    if (!toque || disparado || window.scrollY > 0) return;
-    const dx = punto.clientX - toque.x;
-    const dy = punto.clientY - toque.y;
-    if (dy > 110 && Math.abs(dy) > Math.abs(dx) * 1.6) {
-      disparado = true;
-      if (history.length > 1) history.back();
-      else navegarSpa(`/?anime=${encodeURIComponent(animeId)}`);
-    }
+  const estaArriba = () => {
+    const paginaVer = document.getElementById("PaginaVer");
+    const mainVer = document.getElementById("main-ver");
+    return window.scrollY <= 2 && (!paginaVer || paginaVer.scrollTop <= 2) && (!mainVer || mainVer.scrollTop <= 2);
+  };
+
+  const dispararAtras = () => {
+    disparado = true;
+    if (history.length > 1) history.back();
+    else navegarSpa(`/?anime=${encodeURIComponent(animeId)}`);
   };
 
   document.addEventListener("touchstart", (e) => {
     disparado = false;
-    toque = (window.scrollY === 0 && e.target.closest("#main-ver > section:first-child"))
+    if (!document.body.classList.contains("pagina-ver") || !estaArriba()) {
+      toque = null;
+      return;
+    }
+    const seccion = e.target.closest("#main-ver > section:first-child");
+    toque = seccion && e.touches.length === 1
       ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
       : null;
   }, { passive: true, capture: true });
 
   document.addEventListener("touchmove", (e) => {
     if (!toque || disparado) return;
-    if (window.scrollY > 0) { toque = null; return; }
-    if (e.touches[0]) evaluar(e.touches[0]);
-  }, { passive: true, capture: true });
+    if (!estaArriba()) {
+      toque = null;
+      return;
+    }
+    const punto = e.touches[0];
+    if (!punto) return;
+
+    const dx = punto.clientX - toque.x;
+    const dy = punto.clientY - toque.y;
+
+    if (dy > 14 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+      if (e.cancelable) e.preventDefault();
+      if (dy > 95) dispararAtras();
+    }
+  }, { passive: false, capture: true });
 
   document.addEventListener("touchend", (e) => {
-    if (e.changedTouches[0]) evaluar(e.changedTouches[0]);
+    if (toque && !disparado && estaArriba() && e.changedTouches[0]) {
+      const dx = e.changedTouches[0].clientX - toque.x;
+      const dy = e.changedTouches[0].clientY - toque.y;
+      if (dy > 95 && Math.abs(dy) > Math.abs(dx) * 1.4) dispararAtras();
+    }
     toque = null;
   }, { passive: true, capture: true });
 
