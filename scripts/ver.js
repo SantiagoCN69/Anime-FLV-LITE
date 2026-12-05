@@ -3354,6 +3354,7 @@ async function mostrarVideo(link, botonSeleccionado) {
       let intervaloEstadoVidrift = null;
       let intentosInfoSiguiente = 0;
       let avisoSubEspanolAgotado = false;
+      let avisoAudioEspanolAgotado = false;
       const servidoresVidriftProbados = new Set();
       let servidorVidriftOriginal = null;
       let servidorSinSubtituloEspanol = null;
@@ -3596,6 +3597,33 @@ async function mostrarVideo(link, botonSeleccionado) {
                 debugLog("[Vidrift] Ningún servidor interno tiene audio en español; se conserva el audio actual");
                 if (servidorActual && servidorActual !== servidorVidriftAudioOriginal) {
                   iframe.contentWindow.postMessage({ type: "vidrift:set", server: servidorVidriftAudioOriginal }, ORIGEN_VIDRIFT);
+                }
+                // Sin español en ningún servidor: se deja la primera pista
+                // de audio disponible, sea del idioma que sea.
+                if (!audioEspanolPendiente) {
+                  const primeraAudio = event.data.audios?.[0];
+                  const primeraFuente = event.data.sources?.[0];
+                  if (primeraAudio?.value && event.data.audio !== primeraAudio.value) {
+                    seleccionarAudioEspanol("audio", primeraAudio.value);
+                  } else if (!primeraAudio?.value && primeraFuente?.value && event.data.source !== primeraFuente.value) {
+                    seleccionarAudioEspanol("source", primeraFuente.value);
+                  }
+                }
+                if (!avisoAudioEspanolAgotado) {
+                  avisoAudioEspanolAgotado = true;
+                  const siguienteIndicePagina = embeds.findIndex((servidor, indice) =>
+                    indice > servidorActualIndex && !servidor.url?.includes("mediafire.com")
+                  );
+                  const nombreSiguiente = siguienteIndicePagina === -1
+                    ? null
+                    : nombreVisibleServidor(embeds[siguienteIndicePagina], siguienteIndicePagina);
+                  mostrarPildora(
+                    nombreSiguiente
+                      ? `Vidrift sin audio en español. Cambia a ${nombreSiguiente}.`
+                      : "Vidrift sin audio en español.",
+                    "default",
+                    () => intentarSiguienteServidor(reproduccionId, "Vidrift sin audio en español", false), 6000
+                  );
                 }
                 audioComprobado = true;
               }
