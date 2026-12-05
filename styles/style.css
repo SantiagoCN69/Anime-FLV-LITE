@@ -1663,14 +1663,13 @@ h4 {
   transform: scale(1);
   height: unset;
   padding: 8px;
-  gap: 5px;
 }
 
 .logout-modal button,
 .logout-modal a {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 11px;
   text-align: start;
   padding: 1rem;
   font-size: 1rem;
