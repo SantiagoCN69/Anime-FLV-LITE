@@ -139,6 +139,7 @@ svg {
 
 button {
   background: none;
+  font: inherit;
   border: none;
   cursor: pointer;
 }
@@ -296,7 +297,7 @@ header #busqueda{
   display: flex;
   align-items: center;
   position: relative;
-  font-size: 1rem;
+  font-size: .9rem;
 }
 
 #btn-login img {
@@ -308,8 +309,8 @@ header #busqueda{
 #btn-login.nouser::before {
   content: "";
   display: inline-block;
-  width: 25px;
-  height: 25px;
+  width: 22px;
+  height: 22px;
   background-color: var(--t1);
 
   -webkit-mask: url("../icons/menu-login.svg") no-repeat center / contain;
@@ -330,6 +331,16 @@ header div {
   display: flex;
   align-items: center;
   gap: 1rem;
+}
+@media (max-width: 600px) {
+  header div {
+    gap: 0.5rem;
+  }
+}
+@media (max-width: 340px) {
+  header div {
+    gap: 0;
+  }
 }
 .search, #busqueda {
   display: flex;
@@ -363,7 +374,9 @@ header div {
     top: 0;
     z-index: 10 !important;
   }
-
+.title, #btn-login, #btn-amigos, #btn-search, #menu-toggle, #btn-directorio {
+  transition: transform .2s ease-in-out, width .2s ease-in-out, margin-left .2s ease-in-out;
+}
   .busquedas-recientes-dropdown {
     width: calc(100vw - 2rem) !important;
     right: 1rem !important;
@@ -391,18 +404,18 @@ header div {
 
 #btn-search::before {
   content: "";
-  width: 25px;
-  height: 25px;
+  width: 24px;
+  height: 24px;
   background-color: var(--t1);
   -webkit-mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
   mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
 }
-  
-  
+
 /* Al hacer clic en el search */
 header.search-active .title,
 header.search-active #btn-directorio,
 header.search-active #btn-search,
+header.search-active #btn-amigos,
 header.search-active #btn-login,
 header.search-active #menu-toggle {
   transform: translateY(-100px);
@@ -659,9 +672,7 @@ body:has(header.search-active) .logout-modal {
   #btn-login span{
     display: none;
   }
-.title,#btn-login,#btn-search,#menu-toggle,#btn-directorio {
-  transition: transform .2s ease-in-out, width .2s ease-in-out, margin-left .2s ease-in-out;
-}
+
 /* Botón de login */
 #btn-login {
   background-color: transparent;
@@ -670,13 +681,10 @@ body:has(header.search-active) .logout-modal {
   border: 1px solid transparent;
 }
 
-#btn-login.nouser::before {
-  content: "";
-  width: 29px;
-  height: 29px;
-  mask: url("../icons/user.svg") no-repeat center / contain;
-  -webkit-mask: url("../icons/user.svg") no-repeat center / contain;
-}
+/* #btn-login.nouser::before {
+  width: 25px;
+  height: 25px;
+} */
 /* Input de búsqueda */
 #busqueda {
   flex: 1;
