@@ -639,165 +639,91 @@ const textoSelectorEpisodio = document.getElementById("texto-selector-episodio")
 const videoContenedorGlobal = document.getElementById("video");
 
 
-// #video nunca se reubica ni se recrea: al minimizar solo recibe una clase
-// CSS. Mover un iframe de padre puede reiniciarlo en algunos navegadores.
 let miniReproductor = null;
 let miniReproductorPausado = false;
-let animacionMiniActual = null;
+let animacionesActivas = [];
 
-const esMovilMini = () => window.matchMedia("(max-width: 600px)").matches;
-const prefiereSinMovimiento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mqMovil = window.matchMedia("(max-width: 600px)");
+const mqSinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
+const EASING_SUAVE = "cubic-bezier(.22, .8, .25, 1)";
+
+const ICONOS = {
+  play: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.4v13.2c0 .8.9 1.3 1.6.8l10-6.6a1 1 0 0 0 0-1.7l-10-6.6A1 1 0 0 0 8 5.4Z" fill="currentColor"/></svg>`,
+  pausa: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5A1.5 1.5 0 0 1 8.5 4h1A1.5 1.5 0 0 1 11 5.5v13A1.5 1.5 0 0 1 9.5 20h-1A1.5 1.5 0 0 1 7 18.5v-13Zm6 0A1.5 1.5 0 0 1 14.5 4h1A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5v-13Z" fill="currentColor"/></svg>`,
+  expandir: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  cerrar: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
+};
 
 function cancelarAnimacionMini() {
-  const animaciones = Array.isArray(animacionMiniActual)
-    ? animacionMiniActual
-    : [animacionMiniActual];
-  for (const animacion of animaciones) animacion?.cancel();
-  animacionMiniActual = null;
+  animacionesActivas.forEach((a) => a.cancel());
+  animacionesActivas = [];
 }
 
-function animarMinimizacionVideo(origen) {
+function animarTransicionVideo(modo) {
   const video = videoContenedorGlobal;
-  if (!video || prefiereSinMovimiento()) return;
+  if (!video || mqSinMovimiento.matches) return;
 
   cancelarAnimacionMini();
+  const esMinimizar = modo === "minimizar";
+  const movil = mqMovil.matches;
 
-  // En móvil el iframe cambia de relación/tamaño; evitar escalarlo desde 100vw
-  // elimina el tirón de GPU y evita que los controles del player se estiren.
-  if (esMovilMini()) {
-    const opciones = { duration: 240, easing: "cubic-bezier(.22, .8, .25, 1)" };
-    // Transform aditivo: si el CSS ya tiene un desplazamiento base
-    // (p. ej. body.pagina-anime), la animación se suma y no lo pisa.
-    animacionMiniActual = [
-      video.animate(
-        [
-          { transform: "translate3d(14px, -18px, 0) scale(.96)" },
-          { transform: "translate3d(0, 0, 0) scale(1)" }
-        ],
-        { ...opciones, composite: "add" }
-      ),
-      video.animate([{ opacity: 0 }, { opacity: 1 }], opciones)
-    ];
-    return;
-  }
+  const offsetInicial = esMinimizar
+    ? (movil ? "translate3d(14px, -18px, 0) scale(.96)" : "translate3d(-24px, -18px, 0) scale(.96)")
+    : (movil ? "translate3d(0, 14px, 0) scale(.97)" : "translate3d(18px, 14px, 0) scale(.97)");
 
-  const destino = video.getBoundingClientRect();
-  if (!destino.width || !destino.height) return;
+  const opciones = { duration: esMinimizar ? 240 : 220, easing: EASING_SUAVE };
 
-  const dx = origen.left - destino.left;
-  const dy = origen.top - destino.top;
-  const sx = origen.width / destino.width;
-  const sy = origen.height / destino.height;
-
-  animacionMiniActual = video.animate(
-    [
-      { transformOrigin: "top left", transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
-      { transformOrigin: "top left", transform: "translate3d(0, 0, 0) scale(1, 1)" }
-    ],
-    { duration: 320, easing: "cubic-bezier(.22, .8, .25, 1)", composite: "add" }
-  );
+  animacionesActivas = [
+    video.animate(
+      [{ transform: offsetInicial }, { transform: "translate3d(0, 0, 0) scale(1)" }],
+      { ...opciones, composite: "add" }
+    ),
+    video.animate([{ opacity: esMinimizar ? 0 : 0.35 }, { opacity: 1 }], opciones)
+  ];
 }
 
-function animarExpansionVideo(origen) {
-  const video = videoContenedorGlobal;
-  if (!video || prefiereSinMovimiento()) return;
-
-  cancelarAnimacionMini();
-
-  if (esMovilMini()) {
-    const opciones = { duration: 220, easing: "cubic-bezier(.22, .8, .25, 1)" };
-    animacionMiniActual = [
-      video.animate(
-        [
-          { transform: "translate3d(0, 14px, 0) scale(.97)" },
-          { transform: "translate3d(0, 0, 0) scale(1)" }
-        ],
-        { ...opciones, composite: "add" }
-      ),
-      video.animate([{ opacity: 0.35 }, { opacity: 1 }], opciones)
-    ];
-    return;
-  }
-
-  const destino = video.getBoundingClientRect();
-  if (!destino.width || !destino.height) return;
-
-  const dx = origen.left - destino.left - (destino.width - origen.width);
-  const dy = origen.top - destino.top - (destino.height - origen.height);
-  const sx = origen.width / destino.width;
-  const sy = origen.height / destino.height;
-
-  animacionMiniActual = video.animate(
-    [
-      { transformOrigin: "right bottom", transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
-      { transformOrigin: "right bottom", transform: "translate3d(0, 0, 0) scale(1, 1)" }
-    ],
-    { duration: 320, easing: "cubic-bezier(.22, .8, .25, 1)", composite: "add" }
-  );
-}
-
-// Descarte lateral 100% en compositor (solo transform + opacity, sin filter: blur)
 function cerrarMiniReproductorConDesliz(direccion) {
-  const tarjeta = miniReproductor;
-  const video = videoContenedorGlobal?.classList.contains("video--mini")
-    ? videoContenedorGlobal
-    : null;
+  const video = videoContenedorGlobal?.classList.contains("video--mini") ? videoContenedorGlobal : null;
+  const objetivos = [miniReproductor, video].filter(Boolean);
 
-  if (prefiereSinMovimiento() || (!tarjeta && !video)) {
+  if (mqSinMovimiento.matches || !objetivos.length) {
     cerrarMiniReproductor();
     return;
   }
 
   cancelarAnimacionMini();
-  const desplazamiento = `${direccion < 0 ? "-115%" : "115%"}`;
+  const desplazamiento = direccion < 0 ? "-115%" : "115%";
   const opciones = { duration: 220, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" };
 
-  const animaciones = [tarjeta, video]
-    .filter(Boolean)
-    .flatMap((el) => [
-      // Transform aditivo para no pisar el desplazamiento base del CSS.
-      el.animate(
-        [
-          { transform: "translate3d(0, 0, 0)" },
-          { transform: `translate3d(${desplazamiento}, 0, 0)` }
-        ],
-        { ...opciones, composite: "add" }
-      ).finished,
-      el.animate([{ opacity: 1 }, { opacity: 0 }], opciones).finished
-    ]);
+  animacionesActivas = objetivos.flatMap((el) => [
+    el.animate(
+      [{ transform: "translate3d(0, 0, 0)" }, { transform: `translate3d(${desplazamiento}, 0, 0)` }],
+      { ...opciones, composite: "add" }
+    ),
+    el.animate([{ opacity: 1 }, { opacity: 0 }], opciones)
+  ]);
 
-  Promise.allSettled(animaciones).then(() => {
-    // Limpiar efectos forwards antes de ocultar
-    tarjeta?.getAnimations().forEach((a) => a.cancel());
-    video?.getAnimations().forEach((a) => a.cancel());
+  Promise.allSettled(animacionesActivas.map((a) => a.finished)).then(() => {
+    cancelarAnimacionMini();
+    document.documentElement.style.removeProperty("--drag-x");
     cerrarMiniReproductor();
   });
 }
 
-const iconoPlay = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.4v13.2c0 .8.9 1.3 1.6.8l10-6.6a1 1 0 0 0 0-1.7l-10-6.6A1 1 0 0 0 8 5.4Z" fill="currentColor"/></svg>`;
-const iconoPausa = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5A1.5 1.5 0 0 1 8.5 4h1A1.5 1.5 0 0 1 11 5.5v13A1.5 1.5 0 0 1 9.5 20h-1A1.5 1.5 0 0 1 7 18.5v-13Zm6 0A1.5 1.5 0 0 1 14.5 4h1A1.5 1.5 0 0 1 17 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5v-13Z" fill="currentColor"/></svg>`;
-
 function actualizarBotonMiniReproductor(pausado) {
   const boton = miniReproductor?.querySelector(".mini-reproductor__play");
   if (!boton) return;
-  boton.innerHTML = pausado ? iconoPlay : iconoPausa;
-  boton.setAttribute("aria-label", pausado ? "Reproducir" : "Pausar");
-  boton.title = pausado ? "Reproducir" : "Pausar";
+  const etiqueta = pausado ? "Reproducir" : "Pausar";
+  boton.innerHTML = pausado ? ICONOS.play : ICONOS.pausa;
+  boton.setAttribute("aria-label", etiqueta);
+  boton.title = etiqueta;
   boton.setAttribute("aria-pressed", String(pausado));
 }
 
 function actualizarControlesMiniReproductor() {
   const botonPlay = miniReproductor?.querySelector(".mini-reproductor__play");
-  const botonVolver = miniReproductor?.querySelector(".mini-reproductor__volver");
-  if (!botonPlay && !botonVolver) return;
-
-  const videoDirecto = videoContenedorGlobal?.querySelector("video");
-  const iframeVidrift = videoContenedorGlobal?.querySelector('iframe[src*="vidrift.net"]');
-  // Solo se ofrece play/pausa y pantalla completa cuando el embed es
-  // controlable de forma fiable: <video> nativo o el protocolo de Vidrift.
-  const ocultar = !videoDirecto && !iframeVidrift;
-  if (botonPlay) botonPlay.hidden = ocultar;
-  if (botonVolver) botonVolver.hidden = ocultar;
+  if (!botonPlay) return;
+  botonPlay.hidden = !videoContenedorGlobal?.querySelector('video, iframe[src*="vidrift.net"]');
 }
 
 function alternarReproduccionMini() {
@@ -806,47 +732,84 @@ function alternarReproduccionMini() {
   miniReproductorPausado = !estabaPausado;
 
   if (videoDirecto) {
-    if (miniReproductorPausado) videoDirecto.pause();
-    else videoDirecto.play().catch(() => {
-      miniReproductorPausado = true;
-      actualizarBotonMiniReproductor(true);
-    });
-  } else {
-    // Vidrift expone estos comandos. Para otros embeds se intenta el atajo
-    // habitual, sin tocar ni sustituir el iframe que sigue dentro de #video.
-    if (ventanaVidriftActiva) {
-      ventanaVidriftActiva.postMessage(
-        { type: miniReproductorPausado ? "vidrift:pause" : "vidrift:play" },
-        ORIGEN_VIDRIFT
-      );
+    if (miniReproductorPausado) {
+      videoDirecto.pause();
     } else {
-      videoContenedorGlobal?.querySelectorAll("iframe").forEach((iframe) => {
-        try {
-          iframe.contentWindow?.dispatchEvent(
-            new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true })
-          );
-        } catch {
-          // El embed es cross-origin y solo acepta su propia API.
-        }
+      videoDirecto.play().catch(() => {
+        miniReproductorPausado = true;
+        actualizarBotonMiniReproductor(true);
       });
     }
+  } else if (ventanaVidriftActiva) {
+    ventanaVidriftActiva.postMessage(
+      { type: miniReproductorPausado ? "vidrift:pause" : "vidrift:play" },
+      ORIGEN_VIDRIFT
+    );
   }
+
   actualizarBotonMiniReproductor(miniReproductorPausado);
 }
 
-// Desde el mini: vuelve a "ver" y pide pantalla completa en el mismo gesto
-// del usuario (requestFullscreen exige un gesto válido).
-function volverYFullscreenDesdeMini() {
-  volverAlReproductorDesdeMini();
-  manejarFullscreenVidrift(true);
+function navegarSpa(destino) {
+  if (typeof window.__spaNav === "function") window.__spaNav(destino);
+  else window.location.href = destino;
 }
 
 function volverAlReproductorDesdeMini() {
   const parametros = new URLSearchParams({ ver: animeId, episode: String(episodioActualIndex || 1) });
   if (modoDoblado) parametros.set("servers", "dob");
-  const destino = `/?${parametros.toString()}`;
-  if (typeof window.__spaNav === "function") window.__spaNav(destino);
-  else window.location.href = destino;
+  navegarSpa(`/?${parametros}`);
+}
+
+function vincularGestosMini(contenedor) {
+  let arrastre = null;
+
+  const setTransicionArrastre = (activa) => {
+    [contenedor, videoContenedorGlobal].forEach((el) => {
+      if (!el) return;
+      if (activa) el.style.setProperty("transition", "none", "important");
+      else el.style.removeProperty("transition");
+    });
+  };
+
+  contenedor.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button") || (e.pointerType === "mouse" && e.button !== 0)) return;
+    contenedor.setPointerCapture(e.pointerId);
+    arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY, movido: false };
+    setTransicionArrastre(true);
+  });
+
+  contenedor.addEventListener("pointermove", (e) => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const dx = e.clientX - arrastre.x;
+    const dy = e.clientY - arrastre.y;
+    if (!arrastre.movido && Math.hypot(dx, dy) > 8) arrastre.movido = true;
+    if (arrastre.movido && Math.abs(dx) > Math.abs(dy)) {
+      document.documentElement.style.setProperty("--drag-x", `${dx}px`);
+    }
+  });
+
+  const finalizarPuntero = (e) => {
+    if (!arrastre || e.pointerId !== arrastre.id) return;
+    const inicio = arrastre;
+    arrastre = null;
+    setTransicionArrastre(false);
+    document.documentElement.style.removeProperty("--drag-x");
+
+    if (e.type === "pointercancel") return;
+
+    const dx = e.clientX - inicio.x;
+    const dy = e.clientY - inicio.y;
+
+    if (!inicio.movido || (dy < -36 && Math.abs(dy) > Math.abs(dx))) {
+      volverAlReproductorDesdeMini();
+    } else if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      cerrarMiniReproductorConDesliz(dx);
+    }
+  };
+
+  contenedor.addEventListener("pointerup", finalizarPuntero);
+  contenedor.addEventListener("pointercancel", finalizarPuntero);
 }
 
 function crearMiniReproductor() {
@@ -862,122 +825,75 @@ function crearMiniReproductor() {
       <span class="mini-reproductor__episodio"></span>
     </div>
     <div class="mini-reproductor__acciones">
-      <button type="button" class="mini-reproductor__play" aria-label="Pausar" title="Pausar" aria-pressed="false">${iconoPausa}</button>
-      <button type="button" class="mini-reproductor__volver" aria-label="Abrir en pantalla completa" title="Abrir en pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <button type="button" class="mini-reproductor__cerrar" aria-label="Cerrar reproductor" title="Cerrar reproductor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button type="button" class="mini-reproductor__play" aria-label="Pausar" title="Pausar" aria-pressed="false">${ICONOS.pausa}</button>
+      <button type="button" class="mini-reproductor__volver" aria-label="Abrir reproductor" title="Abrir reproductor">${ICONOS.expandir}</button>
+      <button type="button" class="mini-reproductor__cerrar" aria-label="Cerrar reproductor" title="Cerrar reproductor">${ICONOS.cerrar}</button>
     </div>
   `;
 
-  contenedor.querySelector(".mini-reproductor__volver").addEventListener("click", volverYFullscreenDesdeMini);
   contenedor.querySelector(".mini-reproductor__play").addEventListener("click", alternarReproduccionMini);
+  contenedor.querySelector(".mini-reproductor__volver").addEventListener("click", volverAlReproductorDesdeMini);
   contenedor.querySelector(".mini-reproductor__cerrar").addEventListener("click", cerrarMiniReproductor);
 
-  // Tocar la tarjeta o deslizar hacia arriba (fuera de los botones) abre
-  // el reproductor completo, igual que el botón "volver".
-  let toqueMini = null;
-  let gestoMiniReciente = 0;
-  contenedor.addEventListener("click", (evento) => {
-    if (evento.target.closest("button")) return;
-    if (Date.now() - gestoMiniReciente < 400) return;
-    volverAlReproductorDesdeMini();
-  });
-  contenedor.addEventListener("touchstart", (evento) => {
-    if (evento.target.closest("button")) { toqueMini = null; return; }
-    const toque = evento.touches[0];
-    toqueMini = toque ? { x: toque.clientX, y: toque.clientY } : null;
-  }, { passive: true });
-  contenedor.addEventListener("touchend", (evento) => {
-    if (!toqueMini) return;
-    const inicio = toqueMini;
-    toqueMini = null;
-    if (evento.target.closest("button")) return;
-    const toque = evento.changedTouches[0];
-    if (!toque) return;
-    const dx = toque.clientX - inicio.x;
-    const dy = toque.clientY - inicio.y;
-    // Swipe vertical hacia arriba: abrir. Horizontal: descartar con blur.
-    if (dy < -36 && Math.abs(dy) > Math.abs(dx)) {
-      gestoMiniReciente = Date.now();
-      volverAlReproductorDesdeMini();
-    } else if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      gestoMiniReciente = Date.now();
-      cerrarMiniReproductorConDesliz(dx);
-    }
-  }, { passive: true });
-  contenedor.addEventListener("touchcancel", () => { toqueMini = null; }, { passive: true });
-
+  vincularGestosMini(contenedor);
   document.body.appendChild(contenedor);
   miniReproductor = contenedor;
   return contenedor;
 }
 
-// Arriba del todo en "ver", deslizar hacia abajo vuelve atrás en el
-// historial (o a la ficha del anime si no hay historial).
-const seccionPrincipalVer = document.querySelector("#main-ver > section:nth-child(1)");
-let toqueSeccionVer = null;
-let gestoVerDisparado = false;
+(() => {
+  let toque = null;
+  let disparado = false;
 
-function evaluarGestoAtrasVer(toqueFinal) {
-  const inicio = toqueSeccionVer;
-  if (!inicio || gestoVerDisparado || window.scrollY > 0) return;
-  const dx = toqueFinal.clientX - inicio.x;
-  const dy = toqueFinal.clientY - inicio.y;
-  if (dy > 110 && Math.abs(dy) > Math.abs(dx) * 1.6) {
-    gestoVerDisparado = true;
-    volverAtrasDesdeVer();
-  }
-}
+  const evaluar = (punto) => {
+    if (!toque || disparado || window.scrollY > 0) return;
+    const dx = punto.clientX - toque.x;
+    const dy = punto.clientY - toque.y;
+    if (dy > 110 && Math.abs(dy) > Math.abs(dx) * 1.6) {
+      disparado = true;
+      if (history.length > 1) history.back();
+      else navegarSpa(`/?anime=${encodeURIComponent(animeId)}`);
+    }
+  };
 
-function volverAtrasDesdeVer() {
-  if (history.length > 1) {
-    history.back();
-    return;
-  }
-  const destino = `/?anime=${encodeURIComponent(animeId)}`;
-  if (typeof window.__spaNav === "function") window.__spaNav(destino);
-  else window.location.href = destino;
-}
+  document.addEventListener("touchstart", (e) => {
+    disparado = false;
+    toque = (window.scrollY === 0 && e.target.closest("#main-ver > section:first-child"))
+      ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
+      : null;
+  }, { passive: true, capture: true });
 
-seccionPrincipalVer?.addEventListener("touchstart", (evento) => {
-  gestoVerDisparado = false;
-  if (window.scrollY > 0) { toqueSeccionVer = null; return; }
-  const toque = evento.touches[0];
-  toqueSeccionVer = toque ? { x: toque.clientX, y: toque.clientY } : null;
-}, { passive: true, capture: true });
+  document.addEventListener("touchmove", (e) => {
+    if (!toque || disparado) return;
+    if (window.scrollY > 0) { toque = null; return; }
+    if (e.touches[0]) evaluar(e.touches[0]);
+  }, { passive: true, capture: true });
 
-// El gesto se evalúa en touchmove: el navegador puede cancelar el touch
-// (overscroll/pull-to-refresh) antes de que llegue el touchend.
-seccionPrincipalVer?.addEventListener("touchmove", (evento) => {
-  if (!toqueSeccionVer || gestoVerDisparado) return;
-  if (window.scrollY > 0) { toqueSeccionVer = null; return; }
-  const toque = evento.touches[0];
-  if (toque) evaluarGestoAtrasVer(toque);
-}, { passive: true, capture: true });
+  document.addEventListener("touchend", (e) => {
+    if (e.changedTouches[0]) evaluar(e.changedTouches[0]);
+    toque = null;
+  }, { passive: true, capture: true });
 
-seccionPrincipalVer?.addEventListener("touchend", (evento) => {
-  const toque = evento.changedTouches[0];
-  if (toque && !gestoVerDisparado) evaluarGestoAtrasVer(toque);
-  toqueSeccionVer = null;
-}, { passive: true, capture: true });
-
-seccionPrincipalVer?.addEventListener("touchcancel", () => { toqueSeccionVer = null; }, { passive: true });
+  document.addEventListener("touchcancel", () => { toque = null; }, { passive: true });
+})();
 
 function restaurarMiniReproductor() {
   if (!videoContenedorGlobal || !miniReproductor) return;
 
   const estabaEnMini = videoContenedorGlobal.classList.contains("video--mini");
-  const origen = estabaEnMini ? videoContenedorGlobal.getBoundingClientRect() : null;
-  const puedeAnimarExpansion = estabaEnMini && document.body.classList.contains("pagina-ver");
+  const puedeAnimar = estabaEnMini && document.body.classList.contains("pagina-ver");
+
   cancelarAnimacionMini();
   document.getElementById("PaginaVer")?.classList.remove("mini-reproductor-activo");
+  document.documentElement.style.removeProperty("--drag-x");
   miniReproductorPausado = false;
   videoContenedorGlobal.classList.remove("video--mini");
   miniReproductor.hidden = true;
-  if (puedeAnimarExpansion && origen) animarExpansionVideo(origen);
+
+  if (puedeAnimar) animarTransicionVideo("expandir");
 }
 
 function cerrarMiniReproductor() {
-  // Cerrar es una acción explícita del usuario: aquí sí se libera el iframe.
   reproduccionActualId++;
   ventanaVidriftActiva = null;
   cambioEpisodioVidriftEnCurso = false;
@@ -992,18 +908,20 @@ function minimizarReproductor() {
   if (!video?.querySelector("iframe, video")) return false;
 
   if (pantallaCompletaSimulada) quitarPantallaCompletaSimulada();
-  const origen = video.getBoundingClientRect();
   const contenedor = crearMiniReproductor();
+
   document.getElementById("PaginaVer")?.classList.add("mini-reproductor-activo");
   video.classList.add("video--mini");
-  animarMinimizacionVideo(origen);
+  animarTransicionVideo("minimizar");
+
   miniReproductorPausado = false;
   actualizarBotonMiniReproductor(false);
   actualizarControlesMiniReproductor();
 
-  const titulo = tituloAnime || btnVolverAnime?.textContent || "Reproduciendo";
-  contenedor.querySelector(".mini-reproductor__titulo").textContent = titulo;
-  contenedor.querySelector(".mini-reproductor__episodio").textContent = `Episodio ${episodioActualIndex || episodeNumber || 1}`;
+  contenedor.querySelector(".mini-reproductor__titulo").textContent =
+    tituloAnime || btnVolverAnime?.textContent || "Reproduciendo";
+  contenedor.querySelector(".mini-reproductor__episodio").textContent =
+    `Episodio ${episodioActualIndex || episodeNumber || 1}`;
   contenedor.hidden = false;
   return true;
 }
