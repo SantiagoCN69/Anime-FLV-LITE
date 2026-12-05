@@ -811,11 +811,7 @@ body.sin-transicion :is(#mini-reproductor, #PaginaVer.mini-reproductor-activo #v
   }
 
   #mini-reproductor {
-    border-radius: 13px;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: color-mix(in srgb, var(--p) 94%, #000);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, .38);
+    background: rgba(var(--bgti), .8);
   }
 
   .mini-reproductor__info { padding: .65rem .25rem .65rem .7rem; }
