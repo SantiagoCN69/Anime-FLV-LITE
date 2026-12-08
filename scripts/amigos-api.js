@@ -47,6 +47,21 @@ const solicitudIdPorAmigo = new Map();
 let presenciaUid = null;
 let desuscribirConexion = null;
 let conexionPresenciaRef = null;
+let timerLatidoPresencia = null;
+let presenciaConectada = false;
+
+// Latido de presencia: cada pestaña refresca el ts de su conexión cada
+// 60s. Los lectores descartan conexiones sin latido reciente, así un
+// onDisconnect perdido (token expirado, red caída) no deja al usuario
+// "en línea" para siempre.
+const PRESENCIA_LATIDO_MS = 60000;
+const PRESENCIA_STALE_MS = PRESENCIA_LATIDO_MS * 2.5;
+
+function conexionesVivas(conexiones) {
+  if (!conexiones || typeof conexiones !== 'object') return [];
+  const limite = Date.now() - PRESENCIA_STALE_MS;
+  return Object.values(conexiones).filter(c => c && (Number(c.ts) || 0) > limite);
+}
 
 function activarPresencia(uid) {
   if (presenciaUid === uid && conexionPresenciaRef) return;
@@ -60,15 +75,23 @@ function activarPresencia(uid) {
   const conectadoRef = ref(dbRt, '.info/connected');
 
   desuscribirConexion = onValue(conectadoRef, async (snap) => {
+    presenciaConectada = Boolean(snap.val()) && presenciaUid === uid;
     if (!snap.val() || presenciaUid !== uid || !conexionPresenciaRef) return;
+    const refConexion = conexionPresenciaRef;
     try {
-      await onDisconnect(conexionPresenciaRef).remove();
+      await onDisconnect(refConexion).remove();
       // Si la pestaña muere sin pasar por desactivarPresencia (crash,
       // cierre del navegador), ultimaVez igual queda registrada.
       await onDisconnect(ref(dbRt)).update({
         [`estado/${uid}/ultimaVez`]: rtServerTimestamp()
       });
-      await set(conexionPresenciaRef, { ts: rtServerTimestamp() });
+      await set(refConexion, { ts: rtServerTimestamp() });
+      if (timerLatidoPresencia) clearInterval(timerLatidoPresencia);
+      timerLatidoPresencia = setInterval(() => {
+        if (presenciaConectada && presenciaUid === uid && conexionPresenciaRef === refConexion) {
+          set(refConexion, { ts: rtServerTimestamp() }).catch(() => {});
+        }
+      }, PRESENCIA_LATIDO_MS);
     } catch {}
   });
 
@@ -82,6 +105,11 @@ function desactivarPresencia() {
     desuscribirConexion();
     desuscribirConexion = null;
   }
+  if (timerLatidoPresencia) {
+    clearInterval(timerLatidoPresencia);
+    timerLatidoPresencia = null;
+  }
+  presenciaConectada = false;
   const uid = presenciaUid;
   const refConexion = conexionPresenciaRef;
   conexionPresenciaRef = null;
@@ -97,8 +125,7 @@ function desactivarPresencia() {
     try {
       if (refConexion) await remove(refConexion);
       const snap = await rtGet(ref(dbRt, `estado/${uid}/conexiones`));
-      const valor = snap.val();
-      quedanOtras = Boolean(valor && Object.keys(valor).length > 0);
+      quedanOtras = conexionesVivas(snap.val()).length > 0;
     } catch {}
     update(ref(dbRt, `estado/${uid}`), {
       ultimaVez: rtServerTimestamp(),
@@ -676,12 +703,13 @@ export function suscribirEstado(uid, cb) {
       return;
     }
     // Esquema por conexión: online = queda al menos una pestaña activa.
-    // Fallback al esquema anterior (online/ultimaVez en la raíz).
+    // Las conexiones sin latido reciente (onDisconnect perdido) no
+    // cuentan. Fallback al esquema anterior (online/ultimaVez en la raíz).
     const { conexiones, ...resto } = data;
     let online = Boolean(resto.online);
     let ultimaVez = resto.ultimaVez || null;
     if (conexiones && typeof conexiones === 'object') {
-      const activas = Object.values(conexiones).filter(Boolean);
+      const activas = conexionesVivas(conexiones);
       online = activas.length > 0;
       if (online) {
         const ts = activas.reduce((max, c) => Math.max(max, Number(c?.ts) || 0), 0);

@@ -1314,3 +1314,187 @@ body.no-user .amigos-buscador input {
   opacity: 0.6;
   cursor: wait;
 }
+
+/* ----- Modal de invitación por enlace (?invita=) ----- */
+.invita-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.invita-fondo {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.invita-caja {
+  position: relative;
+  width: min(380px, 100%);
+  background: var(--p);
+  border-radius: 18px;
+  padding: 1.4rem 1.3rem 1.1rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  animation: modal-confirmar-entrar 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.invita-cerrar {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.7rem;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--t1) 8%, transparent);
+  color: var(--t1);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.invita-cerrar:hover {
+  background: color-mix(in srgb, var(--t1) 15%, transparent);
+}
+
+.invita-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 0.9rem;
+}
+
+.invita-cabeza > img {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.invita-cabeza-info strong {
+  display: block;
+  font-size: 0.98rem;
+  color: var(--t1);
+}
+
+.invita-cabeza-info span {
+  font-size: 0.78rem;
+  color: var(--t1);
+  opacity: 0.65;
+}
+
+.invita-anime {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem;
+  margin-bottom: 0.9rem;
+  background: color-mix(in srgb, var(--t1) 6%, transparent);
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.15s;
+}
+
+.invita-anime:hover {
+  background: color-mix(in srgb, var(--t1) 10%, transparent);
+}
+
+.invita-anime img {
+  width: 44px;
+  height: 62px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.invita-anime-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.invita-anime-info strong {
+  font-size: 0.85rem;
+  color: var(--t1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: box;
+}
+
+.invita-anime-info small {
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: var(--t1);
+  opacity: 0.6;
+}
+
+.invita-caja > p {
+  margin: 0 0 1.1rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--t1);
+  opacity: 0.75;
+}
+
+.invita-botones {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: flex-end;
+}
+
+.invita-botones button {
+  padding: 0.5rem 1.1rem;
+  border-radius: 10px;
+  border: none;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s, background 0.15s;
+}
+
+.invita-botones button.invita-ignorar {
+  background: color-mix(in srgb, var(--t1) 10%, transparent);
+  color: var(--t1);
+}
+
+.invita-botones button.invita-ignorar:hover {
+  filter: brightness(1.15);
+}
+
+.invita-botones button.invita-agregar {
+  background: linear-gradient(135deg, var(--btn), var(--btn2));
+  color: #fff;
+}
+
+.invita-botones button.invita-agregar:hover {
+  filter: brightness(1.12);
+}
+
+.invita-botones button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (max-width: 480px) {
+  .invita-botones {
+    flex-direction: column-reverse;
+  }
+
+  .invita-botones button {
+    width: 100%;
+  }
+}

@@ -9,7 +9,9 @@ import {
   suscribirEstado,
   suscribirLeidoPorOtro,
   idConversacion,
-  activarNotificacionesPush
+  activarNotificacionesPush,
+  obtenerPerfilPublico,
+  enviarSolicitudAMigo
 } from './amigos-api.js';
 import { mostrarPildora } from './utils.js';
 import { loginConGoogle } from './firebase-login.js';
@@ -375,6 +377,15 @@ function textoCompartir() {
   return `Mira ${animeContexto?.titulo || document.title} en AniZen${ep ? ` - Episodio ${ep}` : ''}:\n${location.href}`;
 }
 
+// Enlace compartible: si hay sesión, lleva ?invita=<uid> para que quien lo
+// abra (con sesión) vea el modal de "te invitó" y pueda agregar al remitente.
+function urlConInvitacion() {
+  const url = new URL(location.href);
+  const uid = usuarioActual()?.uid;
+  if (uid) url.searchParams.set('invita', uid);
+  return url.toString();
+}
+
 // ---------- Notificación flotante bajo #btn-amigos ----------
 
 let notifEl = null;
@@ -676,7 +687,7 @@ function construirPopover() {
 
   popover.querySelector('#amigos-popover-copiar').addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(location.href);
+      await navigator.clipboard.writeText(urlConInvitacion());
       mostrarPildora('Enlace copiado', 'success');
     } catch {
       mostrarPildora('No se pudo copiar', 'error');
@@ -685,8 +696,9 @@ function construirPopover() {
 
   popover.querySelector('#amigos-popover-whatsapp').addEventListener('click', async () => {
     animeContexto = await obtenerAnimeContextual();
+    const enlace = urlConInvitacion();
     const texto = animeContexto
-      ? `¡Mira ${animeContexto.titulo} en AniZen!\n${location.href}`
+      ? `¡Mira ${animeContexto.titulo} en AniZen!\n${enlace}`
       : textoCompartir();
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
   });
@@ -1054,6 +1066,7 @@ observarSesion(user => {
     if ('Notification' in window && Notification.permission === 'granted') {
       activarNotificacionesPush().catch(() => {});
     }
+    procesarInvitacion();
   } else {
     desuscribirBandeja?.();
     desuscribirBandeja = null;
@@ -1065,6 +1078,7 @@ observarSesion(user => {
     solicitudesPend = 0;
     cerrarNotificacion();
     pintarBadgeHeader();
+    procesarInvitacion();
   }
 });
 
@@ -1166,6 +1180,184 @@ export function alternarPopoverAmigos() {
   } else {
     abrirPopoverAmigos();
   }
+}
+
+// ---------- Invitación por enlace (?invita=<uid>) ----------
+//
+// Quien comparte un enlace (WhatsApp / copiar) lleva su uid en ?invita=.
+// Al abrirlo con sesión iniciada se muestra un modal para agregar al
+// remitente como amigo. Sin sesión, el uid queda en sessionStorage hasta
+// que el login recargue la página.
+
+const CLAVE_INVITACION_SS = 'azInvitaPendiente';
+const CLAVE_INVITACIONES = 'azInvitaciones';
+const invitacionesVistas = new Set();
+let invitacionEnCurso = null;
+let modalInvitacion = null;
+
+function uidInvitacion() {
+  const deUrl = new URLSearchParams(location.search).get('invita');
+  if (deUrl) return deUrl;
+  try { return sessionStorage.getItem(CLAVE_INVITACION_SS) || null; } catch { return null; }
+}
+
+function limpiarParametroInvita() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('invita')) return;
+  params.delete('invita');
+  const qs = params.toString();
+  history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
+}
+
+function olvidarInvitacion() {
+  try { sessionStorage.removeItem(CLAVE_INVITACION_SS); } catch {}
+}
+
+function invitacionYaResuelta(uid) {
+  try {
+    const mapa = JSON.parse(localStorage.getItem(CLAVE_INVITACIONES) || '{}');
+    return Boolean(mapa[uid]);
+  } catch {
+    return false;
+  }
+}
+
+function marcarInvitacion(uid, estado) {
+  try {
+    const mapa = JSON.parse(localStorage.getItem(CLAVE_INVITACIONES) || '{}');
+    mapa[uid] = estado;
+    localStorage.setItem(CLAVE_INVITACIONES, JSON.stringify(mapa));
+  } catch {}
+}
+
+function cerrarModalInvitacion(estado = 'ignorada') {
+  if (!modalInvitacion) return;
+  const uid = modalInvitacion.dataset.uid;
+  modalInvitacion.remove();
+  modalInvitacion = null;
+  if (estado && uid) marcarInvitacion(uid, estado);
+  olvidarInvitacion();
+  document.removeEventListener('keydown', alPulsarEscapeInvitacion);
+}
+
+function alPulsarEscapeInvitacion(e) {
+  if (e.key === 'Escape') cerrarModalInvitacion();
+}
+
+function hrefAnimeInvitacion(anime) {
+  return anime.esVer
+    ? `/?ver=${encodeURIComponent(anime.id)}${anime.capitulo != null ? `&episode=${anime.capitulo}` : ''}`
+    : `/?anime=${encodeURIComponent(anime.id)}`;
+}
+
+function mostrarModalInvitacion(uidRemitente, perfil, anime) {
+  cerrarModalInvitacion(null);
+
+  const nombre = perfil?.nombre || 'Un usuario de AniZen';
+  const modal = document.createElement('div');
+  modal.className = 'invita-modal';
+  modal.dataset.uid = uidRemitente;
+  modal.innerHTML = `
+    <div class="invita-fondo"></div>
+    <div class="invita-caja" role="dialog" aria-modal="true">
+      <button type="button" class="invita-cerrar" aria-label="Cerrar">×</button>
+      <div class="invita-cabeza">
+        ${avatarHtml(perfil?.foto)}
+        <div class="invita-cabeza-info">
+          <strong>${escaparHtml(nombre)}</strong>
+          <span>te ha invitado a AniZen</span>
+        </div>
+      </div>
+      ${anime ? `
+      <a class="invita-anime" href="${hrefAnimeInvitacion(anime)}">
+        ${anime.portada ? `<img src="${escaparHtml(anime.portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+        <div class="invita-anime-info">
+          <strong>${escaparHtml(anime.titulo)}</strong>
+          ${anime.capitulo != null ? `<small>CAPÍTULO ${escaparHtml(anime.capitulo)}</small>` : ''}
+        </div>
+      </a>` : ''}
+      <p>${anime
+        ? `${escaparHtml(nombre)} te ha sugerido este anime. Añádel@ como amigo para compartir capítulos, recomendaciones y chatear.`
+        : `${escaparHtml(nombre)} quiere agregarte como amigo para que compartan animes, capítulos y recomendaciones.`}</p>
+      <div class="invita-botones">
+        <button type="button" class="invita-ignorar">Ignorar</button>
+        <button type="button" class="invita-agregar">Agregar</button>
+      </div>
+    </div>`;
+
+  const cerrar = () => cerrarModalInvitacion();
+  modal.querySelector('.invita-fondo').addEventListener('click', cerrar);
+  modal.querySelector('.invita-cerrar').addEventListener('click', cerrar);
+  modal.querySelector('.invita-ignorar').addEventListener('click', cerrar);
+  modal.querySelector('.invita-anime')?.addEventListener('click', () => cerrarModalInvitacion('pospuesta'));
+
+  const btnAgregar = modal.querySelector('.invita-agregar');
+  btnAgregar.addEventListener('click', async () => {
+    btnAgregar.disabled = true;
+    modal.querySelector('.invita-ignorar').disabled = true;
+    try {
+      const resultado = await enviarSolicitudAMigo(uidRemitente);
+      marcarInvitacion(uidRemitente, resultado?.estado === 'ya_amigos' ? 'ya_amigos' : 'aceptada');
+      olvidarInvitacion();
+      modalInvitacion = null;
+      modal.remove();
+      document.removeEventListener('keydown', alPulsarEscapeInvitacion);
+      mostrarPildora(resultado?.mensaje || 'Solicitud enviada', 'success');
+      refrescarBadgeAmigos();
+    } catch (e) {
+      console.error('[Invita] No se pudo enviar la solicitud:', e);
+      mostrarPildora('No se pudo agregar', 'error');
+      btnAgregar.disabled = false;
+      modal.querySelector('.invita-ignorar').disabled = false;
+    }
+  });
+
+  document.body.appendChild(modal);
+  modalInvitacion = modal;
+  document.addEventListener('keydown', alPulsarEscapeInvitacion);
+}
+
+async function procesarInvitacion() {
+  const user = usuarioActual();
+  const uidRemitente = uidInvitacion();
+
+  if (!user) {
+    // Sin sesión: guardar el uid para retomarlo tras el login (que recarga).
+    if (uidRemitente) {
+      try { sessionStorage.setItem(CLAVE_INVITACION_SS, uidRemitente); } catch {}
+    }
+    return;
+  }
+
+  if (!uidRemitente || uidRemitente === user.uid) {
+    limpiarParametroInvita();
+    return;
+  }
+  if (invitacionesVistas.has(uidRemitente) || invitacionYaResuelta(uidRemitente)) {
+    limpiarParametroInvita();
+    olvidarInvitacion();
+    return;
+  }
+
+  invitacionesVistas.add(uidRemitente);
+  limpiarParametroInvita();
+
+  if (invitacionEnCurso) return invitacionEnCurso;
+  invitacionEnCurso = (async () => {
+    try {
+      const [perfil, anime] = await Promise.all([
+        obtenerPerfilPublico(uidRemitente).catch(() => null),
+        detectarAnimeEnUrl() ? obtenerAnimeContextual().catch(() => null) : Promise.resolve(null)
+      ]);
+      mostrarModalInvitacion(uidRemitente, perfil, anime);
+    } catch (e) {
+      console.warn('[Invita] No se pudo procesar la invitación:', e);
+      invitacionesVistas.delete(uidRemitente);
+    } finally {
+      invitacionEnCurso = null;
+    }
+  })();
+  return invitacionEnCurso;
 }
 
 // El service worker avisa por postMessage cuando se toca una notificación
