@@ -635,6 +635,12 @@ body.no-user .amigos-buscador input {
   padding-bottom: calc(54.8px + 1rem);
 }
 
+.mensajes {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+
 .mensaje {
   position: relative;
   max-width: 80%;
