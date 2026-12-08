@@ -2642,6 +2642,10 @@ textarea {
   background: #22c55e;
 }
 
+.activo .estado-punto {
+  border: 2px solid color-mix(in srgb, var(--btn) 20%, var(--p));
+}
+
 .amigo-info {
   align-self: flex-start;
   flex: 1;
