@@ -83,9 +83,12 @@ body.pagina-amigos footer {
   min-width: 18px;
   text-align: center;
 }
-.active .badge-solicitudes {
-  background: var(--t1);
-  color: var(--btn);
+
+@media (max-width: 730px) {
+  .active .badge-solicitudes {
+    background: var(--t1);
+    color: var(--btn);
+  }
 }
 .amigos-tab-panel {
   display: flex;
@@ -1197,7 +1200,7 @@ body.no-user .amigos-buscador input {
 }
 
 /* ----- Responsive ----- */
-@media (max-width: 600px) {
+@media (max-width: 730px) {
   .amigos-layout {
     grid-template-columns: 1fr;
     height: calc(100dvh - 80px);
