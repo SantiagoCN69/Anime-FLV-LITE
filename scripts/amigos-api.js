@@ -53,11 +53,13 @@ let timerLimpiezaPresencia = null;
 let presenciaConectada = false;
 
 // Latido de presencia: cada pestaña refresca el ts de su conexión cada
-// 120s. Los lectores descartan conexiones sin latido en 5 min, así un
+// 180s. Los lectores descartan conexiones sin latido en 5 min, así un
 // onDisconnect perdido (token expirado, red caída) no deja al usuario
 // "en línea" para siempre. Una pestaña activa además borra periódicamente
 // los nodos de conexión ya muertos.
-const PRESENCIA_LATIDO_MS = 120000;
+// La presencia vive en presencia/<uid> (fuera de estado/<uid>) para que
+// cada latido no despierte a los listeners de actividad/ultimaVez.
+const PRESENCIA_LATIDO_MS = 180000;
 const PRESENCIA_STALE_MS = 300000;
 const PRESENCIA_LIMPIEZA_MS = PRESENCIA_STALE_MS;
 
@@ -75,7 +77,7 @@ function activarPresencia(uid) {
   // Una entrada por pestaña/conexión: cerrar una no tumba la presencia
   // de las demás. Cada cliente lee el nodo completo y deduce "en línea"
   // mientras quede al menos una conexión registrada.
-  conexionPresenciaRef = push(ref(dbRt, `estado/${uid}/conexiones`));
+  conexionPresenciaRef = push(ref(dbRt, `presencia/${uid}`));
   const conectadoRef = ref(dbRt, '.info/connected');
 
   desuscribirConexion = onValue(conectadoRef, async (snap) => {
@@ -99,12 +101,12 @@ function activarPresencia(uid) {
       if (timerLimpiezaPresencia) clearInterval(timerLimpiezaPresencia);
       timerLimpiezaPresencia = setInterval(() => {
         if (!presenciaConectada || presenciaUid !== uid) return;
-        rtGet(ref(dbRt, `estado/${uid}/conexiones`)).then(snap => {
+        rtGet(ref(dbRt, `presencia/${uid}`)).then(snap => {
           const limite = Date.now() - PRESENCIA_STALE_MS;
           const updates = {};
           Object.entries(snap.val() || {}).forEach(([id, c]) => {
             if (c && (Number(c.ts) || 0) <= limite) {
-              updates[`estado/${uid}/conexiones/${id}`] = null;
+              updates[`presencia/${uid}/${id}`] = null;
             }
           });
           if (Object.keys(updates).length) update(ref(dbRt), updates).catch(() => {});
@@ -114,8 +116,10 @@ function activarPresencia(uid) {
   });
 
   // Limpia el campo heredado del esquema anterior (online/ultimaVez en
-  // la raíz); el nuevo esquema deriva ambos de las conexiones.
+  // la raíz y conexiones dentro de estado/); el nuevo esquema deriva
+  // "en línea" de presencia/<uid> y guarda actividad/ultimaVez en estado/.
   update(ref(dbRt, `estado/${uid}`), { online: null }).catch(() => {});
+  remove(ref(dbRt, `estado/${uid}/conexiones`)).catch(() => {});
 }
 
 function desactivarPresencia() {
@@ -146,7 +150,7 @@ function desactivarPresencia() {
     let quedanOtras = true;
     try {
       if (refConexion) await remove(refConexion);
-      const snap = await rtGet(ref(dbRt, `estado/${uid}/conexiones`));
+      const snap = await rtGet(ref(dbRt, `presencia/${uid}`));
       quedanOtras = conexionesVivas(snap.val()).length > 0;
     } catch {}
     update(ref(dbRt, `estado/${uid}`), {
@@ -818,17 +822,26 @@ export function suscribirLeidoPorOtro(otroUid, cb) {
 
 export function suscribirEstado(uid, cb) {
   if (!uid) return () => {};
-  return onValue(ref(dbRt, `estado/${uid}`), snap => {
-    const data = snap.val();
-    if (!data) {
+  // Dos listeners: estado/<uid> (actividad, ultimaVez) y presencia/<uid>
+  // (conexiones por pestaña). Están separados para que cada latido de
+  // presencia no despierte a quien solo quiere la actividad.
+  let snapEstado = null;
+  let snapPresencia = null;
+  const emitir = () => {
+    if (!snapEstado || !snapPresencia) return;
+    const data = snapEstado.val() || {};
+    const pres = snapPresencia.val() || {};
+    if (!snapEstado.exists() && !snapPresencia.exists()) {
       cb(null);
       return;
     }
     // Esquema por conexión: online = queda al menos una pestaña activa.
     // Las conexiones sin latido reciente (onDisconnect perdido) no
-    // cuentan. Fallback al esquema anterior (online/ultimaVez en la raíz).
-    const { conexiones, ...resto } = data;
-    let online = Boolean(resto.online);
+    // cuentan. Fallback: conexiones legacy dentro de estado/ y el campo
+    // online/ultimaVez de la raíz del esquema anterior.
+    const conexiones = Object.keys(pres).length ? pres : (data.conexiones || null);
+    const { conexiones: _c1, online: onlineLegacy, ...resto } = data;
+    let online = Boolean(onlineLegacy);
     let ultimaVez = resto.ultimaVez || null;
     if (conexiones && typeof conexiones === 'object') {
       const activas = conexionesVivas(conexiones);
@@ -839,7 +852,19 @@ export function suscribirEstado(uid, cb) {
       }
     }
     cb({ ...resto, online, ultimaVez });
+  };
+  const unsubEstado = onValue(ref(dbRt, `estado/${uid}`), snap => {
+    snapEstado = snap;
+    emitir();
   });
+  const unsubPresencia = onValue(ref(dbRt, `presencia/${uid}`), snap => {
+    snapPresencia = snap;
+    emitir();
+  });
+  return () => {
+    unsubEstado();
+    unsubPresencia();
+  };
 }
 
 export async function publicarActividadVer({ animeId, titulo, capitulo }) {

@@ -8,6 +8,12 @@
         ".write": "auth != null && auth.uid === $uid"
       }
     },
+    "presencia": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
     "mensajes": {
       "$uidA": {
         "$uidB": {
