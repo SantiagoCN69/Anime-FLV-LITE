@@ -970,12 +970,6 @@ function ajustarAlturaTeclado() {
 vvTeclado?.addEventListener('resize', ajustarAlturaTeclado);
 vvTeclado?.addEventListener('scroll', ajustarAlturaTeclado);
 
-// Reforzar anti-autofill: algunos navegadores ignoran autocomplete="off"
-// estático, así que lo reafirmamos cada vez que el input recibe foco.
-els.inputMensaje?.addEventListener('focus', () => {
-  els.inputMensaje.setAttribute('autocomplete', 'off');
-});
-
 // ---------- Picker de anime en el chat ----------
 
 els.btnPickerAnime?.addEventListener('click', () => {
