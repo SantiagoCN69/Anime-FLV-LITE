@@ -33,7 +33,6 @@ import {
   limitToLast,
   get as rtGet
 } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-database.js";
-import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-messaging.js";
 import { firebaseConfig, fcmVapidKey } from "./firebaseconfig.js";
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
@@ -158,6 +157,12 @@ const CLAVE_TOKEN_PUSH_TS = 'azFcmTokenTs';
 export async function activarNotificacionesPush() {
   const user = auth.currentUser;
   if (!user || !('Notification' in window)) return false;
+
+  // firebase-messaging pesa ~50KB: se importa solo cuando realmente se
+  // van a activar notificaciones, no en cada carga de la web.
+  const { getMessaging, getToken, isSupported } = await import(
+    "https://www.gstatic.com/firebasejs/11.8.0/firebase-messaging.js"
+  );
   if (!(await isSupported())) return false;
 
   const permiso = Notification.permission === 'granted'
