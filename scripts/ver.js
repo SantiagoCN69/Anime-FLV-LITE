@@ -706,8 +706,11 @@ function offsetsEsquina(esquina) {
 function aplicarPosicionMini() {
   if (!posMini?.esquina || !miniReproductor) return;
   const { x, y } = offsetsEsquina(posMini.esquina);
+  const lim = limitesPosicionMini();
   const estilo = document.documentElement.style;
-  estilo.setProperty("--mini-x", `${x}px`);
+  // En móvil el ancho ocupa casi toda la pantalla: el horizontal se
+  // fuerza al centro para que la tarjeta nunca quede descuadrada.
+  estilo.setProperty("--mini-x", `${mqMovil.matches ? (lim.xMin + lim.xMax) / 2 : x}px`);
   estilo.setProperty("--mini-y", `${y}px`);
   // --mini-shift-y solo existe para despejar la paginación inferior en
   // móvil; en una esquina superior subiría la tarjeta bajo el header.
@@ -886,9 +889,7 @@ function vincularGestosMini(contenedor) {
 
     const soloVertical = mqMovil.matches;
     if (soloVertical && Math.abs(dx) > Math.abs(dy)) {
-      // En móvil el swipe horizontal sigue siendo "cerrar".
-      arrastre.dx = dx;
-      document.documentElement.style.setProperty("--drag-x", `${dx}px`);
+      // En móvil no hay desplazamiento horizontal: solo arriba/abajo.
       return;
     }
 
