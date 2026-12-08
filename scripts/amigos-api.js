@@ -175,6 +175,25 @@ export function usuarioActual() {
 
 const VAPID_KEY = fcmVapidKey;
 const ENDPOINT_PUSH = 'https://backend-animeflv-lite.onrender.com/api/notificar';
+
+// Envía una notificación push real vía el backend (él lee tokens/<uid>
+// y manda FCM). El payload replica el de enviarMensaje; los campos de
+// anime/convId son opcionales según el tipo de aviso.
+function pedirNotificacionPush(payload) {
+  const user = auth.currentUser;
+  if (!user) return;
+  user.getIdToken().then((idToken) => {
+    fetch(ENDPOINT_PUSH, {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`
+      },
+      body: JSON.stringify(payload)
+    }).catch(() => {});
+  }).catch(() => {});
+}
 // El token FCM es estable entre sesiones: reescribirlo en cada arranque
 // gastaba una escritura RTDB redundante. Se refresca como máximo 1 vez
 // al día por dispositivo para que el ts no quede viejo.
@@ -352,6 +371,16 @@ export async function obtenerPerfilPublico(uid) {
   return snap.exists() ? { uid, ...snap.data() } : null;
 }
 
+// Resuelve un código de amigo (AZ-XXXXXX) a su uid. Lo usan los enlaces
+// de invitación ?invita=AZ-XXXXXX, que son más cortos y legibles que el
+// uid de Firebase. Devuelve null si el código no existe.
+export async function resolverUidPorCodigoAmigo(codigo) {
+  const limpio = (codigo || '').trim().toUpperCase();
+  if (!/^AZ-[A-Z0-9]{6}$/.test(limpio)) return null;
+  const snap = await getDoc(doc(db, 'codigosAmigo', limpio));
+  return snap.exists() ? snap.data().uid : null;
+}
+
 export async function buscarUsuarios(texto) {
   const user = auth.currentUser;
   if (!user) return [];
@@ -427,9 +456,30 @@ export async function enviarSolicitudAMigo(paraUid) {
       creado: serverTimestamp(),
       actualizado: serverTimestamp()
     });
-    return { estado: 'enviada', mensaje: 'Solicitud enviada.' };
+    return { estado: 'enviada', mensaje: 'Solicitud enviada.', nueva: true };
   });
-  if (resultado?.estado === 'aceptada') invalidarCacheAmigos();
+  if (resultado?.estado === 'aceptada') {
+    invalidarCacheAmigos();
+    // El otro había enviado la solicitud y acaba de aceptarse: avisarle.
+    pedirNotificacionPush({
+      paraUid,
+      remitenteNombre: perfil?.nombre || user.displayName || 'Usuario de AniZen',
+      remitenteFoto: perfil?.foto || user.photoURL || '/icons/icon3.png',
+      cuerpo: 'Aceptó tu solicitud de amistad',
+      url: '/?amigos'
+    });
+  }
+  // Push real solo cuando la solicitud es nueva: los reenvíos (ya
+  // pendiente o rechazada→pendiente) no deben spamear notificaciones.
+  if (resultado?.nueva) {
+    pedirNotificacionPush({
+      paraUid,
+      remitenteNombre: perfil?.nombre || user.displayName || 'Usuario de AniZen',
+      remitenteFoto: perfil?.foto || user.photoURL || '/icons/icon3.png',
+      cuerpo: 'Te envió una solicitud de amistad',
+      url: '/?amigos&tab=solicitudes'
+    });
+  }
   return resultado;
 }
 

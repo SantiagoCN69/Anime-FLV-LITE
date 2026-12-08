@@ -11,6 +11,8 @@ import {
   idConversacion,
   activarNotificacionesPush,
   obtenerPerfilPublico,
+  asegurarPerfilPublico,
+  resolverUidPorCodigoAmigo,
   enviarSolicitudAMigo
 } from './amigos-api.js';
 import { mostrarPildora } from './utils.js';
@@ -386,21 +388,45 @@ async function obtenerAnimeContextual() {
   }
 }
 
-function textoCompartir() {
+async function textoCompartir() {
   const params = new URLSearchParams(location.search);
   const ep = params.get('episode');
-  return `Mira ${animeContexto?.titulo || document.title} en AniZen${ep ? ` - Episodio ${ep}` : ''}:\n${location.href}`;
+  return `Mira ${animeContexto?.titulo || document.title} en AniZen${ep ? ` - Episodio ${ep}` : ''}:\n${await urlConInvitacion()}`;
 }
 
-// Enlace compartible: si hay sesión, lleva ?invita=<uid> para que quien lo
-// abra (con sesión) vea el modal de "te invitó" y pueda agregar al remitente.
-function urlConInvitacion() {
+// Enlace compartible: lleva ?invita=<codigo AZ-XXXXXX> (o el uid si aún
+// no hay código) para que quien lo abra (con sesión) vea el modal de
+// "te invitó" y pueda agregar al remitente. Se limpia la URL: ?amigo=
+// <uid> es el chat privado (no sirve para quien no es amigo) y los
+// params de invitación consumidos tampoco. Los params sin valor se
+// emiten sin '=' para que quede ?amigos&invita=…
+const CLAVE_CODIGO_AMIGO = 'azFriendCode';
+
+async function urlConInvitacion() {
   const url = new URL(location.href);
   const user = usuarioActual();
-  if (user) {
-    url.searchParams.set('invita', user.uid);
+  const params = new URLSearchParams();
+  for (const [k, v] of url.searchParams) {
+    if (k === 'amigo' || k === 'invita' || k === 'invitaNombre' || k === 'invitaFoto') continue;
+    params.append(k, v);
   }
-  return url.toString();
+  if (user) {
+    // El código de amigo se cachea en localStorage al abrir la sección
+    // de amigos; si no está, se asegura el perfil (una vez) y se usa.
+    let codigo = '';
+    try { codigo = localStorage.getItem(CLAVE_CODIGO_AMIGO) || ''; } catch {}
+    if (!codigo) {
+      try {
+        codigo = (await asegurarPerfilPublico())?.codigo || '';
+        if (codigo) localStorage.setItem(CLAVE_CODIGO_AMIGO, codigo);
+      } catch {}
+    }
+    params.set('invita', codigo || user.uid);
+  }
+  const qs = [...params]
+    .map(([k, v]) => (v === '' ? k : `${k}=${encodeURIComponent(v)}`))
+    .join('&');
+  return `${url.origin}${url.pathname}${qs ? `?${qs}` : ''}${url.hash}`;
 }
 
 // ---------- Notificación flotante bajo #btn-amigos ----------
@@ -704,7 +730,7 @@ function construirPopover() {
 
   popover.querySelector('#amigos-popover-copiar').addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(urlConInvitacion());
+      await navigator.clipboard.writeText(await urlConInvitacion());
       mostrarPildora('Enlace copiado', 'success');
     } catch {
       mostrarPildora('No se pudo copiar', 'error');
@@ -713,10 +739,10 @@ function construirPopover() {
 
   popover.querySelector('#amigos-popover-whatsapp').addEventListener('click', async () => {
     animeContexto = await obtenerAnimeContextual();
-    const enlace = urlConInvitacion();
+    const enlace = await urlConInvitacion();
     const texto = animeContexto
       ? `¡Mira ${animeContexto.titulo} en AniZen!\n${enlace}`
-      : textoCompartir();
+      : await textoCompartir();
     window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
   });
 }
@@ -1365,9 +1391,21 @@ function mostrarModalInvitacion(uidRemitente, perfil, anime, logueado) {
 
 async function procesarInvitacion() {
   const user = usuarioActual();
-  const uidRemitente = uidInvitacion();
+  let uidRemitente = uidInvitacion();
 
   if (!uidRemitente) return;
+
+  // El enlace puede llevar el código de amigo (AZ-XXXXXX) en vez del
+  // uid: se resuelve aquí, una sola vez, y todo lo demás trabaja con uid.
+  if (/^az-/i.test(uidRemitente)) {
+    uidRemitente = await resolverUidPorCodigoAmigo(uidRemitente).catch(() => null);
+    if (!uidRemitente) {
+      limpiarParametroInvita();
+      olvidarInvitacion();
+      mostrarPildora('El enlace de invitación no es válido', 'error');
+      return;
+    }
+  }
 
   if (user && uidRemitente === user.uid) {
     limpiarParametroInvita();
