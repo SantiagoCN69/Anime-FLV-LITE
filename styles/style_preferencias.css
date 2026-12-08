@@ -218,33 +218,39 @@
 }
 
 @media screen and (max-width: 600px) {
-  .setting-row {
+  .setting-row,
+  .setting-link {
     flex-wrap: wrap;
     align-items: flex-start;
     padding: 16px;
     gap: 12px;
   }
 
-  .setting-icon {
+  .setting-row .setting-icon,
+  .setting-link .setting-icon {
     width: 40px;
     height: 40px;
     margin-right: 0;
   }
 
-  .setting-info {
+  .setting-row .setting-info,
+  .setting-link .setting-info {
     flex: 1;
     min-width: 0;
   }
 
-  .setting-info h3 {
+  .setting-row .setting-info h3,
+  .setting-link .setting-info h3 {
     font-size: 15px;
   }
 
-  .setting-info p {
+  .setting-row .setting-info p,
+  .setting-link .setting-info p {
     font-size: 13px;
   }
 
-  .setting-action {
+  .setting-row .setting-action,
+  .setting-link .setting-action {
     margin-left: 0;
     width: 100%;
     display: flex;
@@ -252,13 +258,122 @@
     flex-wrap: wrap;
   }
 
-  .setting-action .btn-outline,
-  .setting-action .custom-select {
+  .setting-row .setting-action .btn-outline,
+  .setting-link .setting-action .btn-outline,
+  .setting-row .setting-action .custom-select,
+  .setting-link .setting-action .custom-select {
     width: 100%;
     justify-content: center;
   }
 
-  .setting-action .toggle-switch {
+  .setting-row .setting-action .toggle-switch,
+  .setting-link .setting-action .toggle-switch,
+  .setting-link-arrow {
     margin-left: auto;
   }
+
+  .setting-link-arrow {
+    margin-top: 2px;
+  }
+}
+
+/* Modal cambiar nombre público */
+.nombre-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.nombre-modal-fondo {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.nombre-modal-caja {
+  position: relative;
+  width: min(360px, 100%);
+  background: var(--p);
+  border-radius: 18px;
+  padding: 1.4rem 1.3rem 1.1rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.nombre-modal-caja h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--t1);
+}
+
+.nombre-modal-caja p {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--t1);
+  opacity: 0.75;
+}
+
+.nombre-modal-caja input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.9rem;
+  margin-bottom: 1.1rem;
+  border-radius: 12px;
+  border: 1px solid var(--br);
+  background: var(--b);
+  color: var(--t1);
+  font: inherit;
+  font-size: 0.95rem;
+  outline: none;
+}
+
+.nombre-modal-caja input:focus {
+  border-color: var(--btn);
+}
+
+.nombre-modal-botones {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: flex-end;
+}
+
+.nombre-modal-botones button {
+  padding: 0.5rem 1rem;
+  border-radius: 10px;
+  border: none;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s, background 0.15s;
+}
+
+.nombre-modal-botones button:not(#btn-nombre-confirmar) {
+  background: color-mix(in srgb, var(--t1) 10%, transparent);
+  color: var(--t1);
+}
+
+.nombre-modal-botones button:not(#btn-nombre-confirmar):hover {
+  filter: brightness(1.15);
+}
+
+.nombre-modal-botones #btn-nombre-confirmar {
+  background: var(--btn);
+  color: #fff;
+}
+
+.nombre-modal-botones #btn-nombre-confirmar:hover {
+  filter: brightness(1.12);
+}
+
+.nombre-modal-botones button:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
