@@ -15,7 +15,10 @@ const provider = new GoogleAuthProvider();
 // navegador lo dispara y se usa desde el botón "Instalar app" del modal.
 let deferredInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
+  // Sin preventDefault: Chrome muestra su banner de instalación por
+  // defecto, que convierte mejor que esperar a que el usuario abra el
+  // modal y pulse "Instalar app". El evento igualmente queda guardado
+  // para el botón propio del modal.
   deferredInstallPrompt = e;
 });
 window.addEventListener('appinstalled', () => {
