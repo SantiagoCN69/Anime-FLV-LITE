@@ -679,7 +679,7 @@ border-top-right-radius: 14px;
 
   &:active { cursor: grabbing; }
 
-  transform: translate3d(var(--drag-x, 0px), var(--mini-shift-y), 0);
+  transform: translate3d(var(--drag-x, 0px), calc(var(--mini-shift-y, 0px) * var(--mini-shift-factor, 1)), 0);
   transition:
     left .4s cubic-bezier(.22, .8, .25, 1),
     right .4s cubic-bezier(.22, .8, .25, 1),
@@ -735,7 +735,7 @@ border-top-right-radius: 14px;
     border-radius: 13px 0 0 13px;
     background: #000;
     contain: strict;
-    transform: translate3d(var(--drag-x, 0px), var(--mini-shift-y), 0);
+    transform: translate3d(var(--drag-x, 0px), calc(var(--mini-shift-y, 0px) * var(--mini-shift-factor, 1)), 0);
     transition:
       left .4s cubic-bezier(.22, .8, .25, 1),
       right .4s cubic-bezier(.22, .8, .25, 1),

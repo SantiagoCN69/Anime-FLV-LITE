@@ -933,6 +933,17 @@ els.btnEnviarMensaje?.addEventListener('pointerdown', (e) => {
   e.preventDefault();
 });
 
+// Anti-autofill de Chrome/Android: con readonly presente en el instante
+// del foco, el navegador descarta la barra de credenciales/autocompletado.
+// Se quita al primer foco para no molestar al usuario.
+if (els.inputMensaje) {
+  els.inputMensaje.setAttribute('readonly', '');
+  els.inputMensaje.addEventListener('focus', function alEnfocar() {
+    this.removeAttribute('readonly');
+    this.removeEventListener('focus', alEnfocar);
+  });
+}
+
 els.formMensaje?.addEventListener('submit', async (e) => {
   e.preventDefault();
   if ('Notification' in window && Notification.permission === 'default') {

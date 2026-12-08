@@ -36,9 +36,13 @@ service cloud.firestore {
     }
 
     // Perfil público de usuario (nombre, foto, código de amigo).
-    // Cualquier usuario autenticado puede leer; cada quien solo escribe el suyo.
+    // Cualquiera puede leer un perfil concreto por uid (los enlaces de
+    // invitación ?invita= se abren sin sesión); listar/consultar sigue
+    // requiriendo auth para que no se puedan enumerar perfiles.
+    // Cada quien solo escribe el suyo.
     match /usuariosPublicos/{uid} {
-      allow read: if request.auth != null;
+      allow get: if true;
+      allow list: if request.auth != null;
       allow write: if request.auth != null && request.auth.uid == uid;
     }
 

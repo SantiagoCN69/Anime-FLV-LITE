@@ -381,8 +381,10 @@ function textoCompartir() {
 // abra (con sesión) vea el modal de "te invitó" y pueda agregar al remitente.
 function urlConInvitacion() {
   const url = new URL(location.href);
-  const uid = usuarioActual()?.uid;
-  if (uid) url.searchParams.set('invita', uid);
+  const user = usuarioActual();
+  if (user) {
+    url.searchParams.set('invita', user.uid);
+  }
   return url.toString();
 }
 
@@ -1185,58 +1187,83 @@ export function alternarPopoverAmigos() {
 // ---------- Invitación por enlace (?invita=<uid>) ----------
 //
 // Quien comparte un enlace (WhatsApp / copiar) lleva su uid en ?invita=.
-// Al abrirlo con sesión iniciada se muestra un modal para agregar al
-// remitente como amigo. Sin sesión, el uid queda en sessionStorage hasta
-// que el login recargue la página.
+// Si la URL trae el parámetro el modal aparece siempre, las veces que
+// haga falta. sessionStorage solo sirve de puente para el flujo
+// "iniciar sesión y añadir" (el login recarga la página).
 
 const CLAVE_INVITACION_SS = 'azInvitaPendiente';
-const CLAVE_INVITACIONES = 'azInvitaciones';
+const CLAVE_INVITACION_NOMBRE_SS = 'azInvitaNombre';
+const CLAVE_INVITACION_FOTO_SS = 'azInvitaFoto';
+const CLAVE_INVITACION_AUTO_SS = 'azInvitaAutoAgregar';
 const invitacionesVistas = new Set();
 let invitacionEnCurso = null;
 let modalInvitacion = null;
+let invitacionPagina = null;
+
+// Captura al evaluar el módulo: el router SPA puede reescribir la URL
+// (p. ej. ?invita=uid solo → ?Ultimos-Episodios) antes de que Auth
+// resuelva. Vive solo en memoria: una recarga limpia vuelve a empezar
+// sin invitación, como debe ser.
+try {
+  // index.js (carga antes) puede reescribir la URL con replaceState antes de
+  // que este módulo se evalúe; la entrada de navegación conserva la URL
+  // original que el usuario abrió.
+  const urlOriginal = performance.getEntriesByType('navigation')[0]?.name || location.href;
+  const paramsIniciales = new URLSearchParams(new URL(urlOriginal).search);
+  const invitaInicial = paramsIniciales.get('invita');
+  if (invitaInicial) {
+    invitacionPagina = {
+      uid: invitaInicial,
+      nombre: (paramsIniciales.get('invitaNombre') || '').slice(0, 40),
+      foto: (paramsIniciales.get('invitaFoto') || '').slice(0, 900)
+    };
+  }
+} catch {}
 
 function uidInvitacion() {
   const deUrl = new URLSearchParams(location.search).get('invita');
   if (deUrl) return deUrl;
-  try { return sessionStorage.getItem(CLAVE_INVITACION_SS) || null; } catch { return null; }
+  if (invitacionPagina?.uid) return invitacionPagina.uid;
+  // El stash de sessionStorage solo cuenta con sesión: es el puente del
+  // login, no una forma de repetir el modal en cada visita.
+  if (usuarioActual()) {
+    try { return sessionStorage.getItem(CLAVE_INVITACION_SS) || null; } catch {}
+  }
+  return null;
+}
+
+function nombreInvitacion() {
+  if (invitacionPagina?.nombre) return invitacionPagina.nombre;
+  try { return sessionStorage.getItem(CLAVE_INVITACION_NOMBRE_SS) || ''; } catch { return ''; }
+}
+
+function fotoInvitacion() {
+  if (invitacionPagina?.foto) return invitacionPagina.foto;
+  try { return sessionStorage.getItem(CLAVE_INVITACION_FOTO_SS) || ''; } catch { return ''; }
 }
 
 function limpiarParametroInvita() {
   const params = new URLSearchParams(location.search);
-  if (!params.has('invita')) return;
+  if (!params.has('invita') && !params.has('invitaNombre') && !params.has('invitaFoto')) return;
   params.delete('invita');
+  params.delete('invitaNombre');
+  params.delete('invitaFoto');
   const qs = params.toString();
   history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
 }
 
 function olvidarInvitacion() {
-  try { sessionStorage.removeItem(CLAVE_INVITACION_SS); } catch {}
-}
-
-function invitacionYaResuelta(uid) {
   try {
-    const mapa = JSON.parse(localStorage.getItem(CLAVE_INVITACIONES) || '{}');
-    return Boolean(mapa[uid]);
-  } catch {
-    return false;
-  }
-}
-
-function marcarInvitacion(uid, estado) {
-  try {
-    const mapa = JSON.parse(localStorage.getItem(CLAVE_INVITACIONES) || '{}');
-    mapa[uid] = estado;
-    localStorage.setItem(CLAVE_INVITACIONES, JSON.stringify(mapa));
+    sessionStorage.removeItem(CLAVE_INVITACION_SS);
+    sessionStorage.removeItem(CLAVE_INVITACION_NOMBRE_SS);
+    sessionStorage.removeItem(CLAVE_INVITACION_FOTO_SS);
+    sessionStorage.removeItem(CLAVE_INVITACION_AUTO_SS);
   } catch {}
 }
 
-function cerrarModalInvitacion(estado = 'ignorada') {
-  if (!modalInvitacion) return;
-  const uid = modalInvitacion.dataset.uid;
-  modalInvitacion.remove();
+function cerrarModalInvitacion() {
+  modalInvitacion?.remove();
   modalInvitacion = null;
-  if (estado && uid) marcarInvitacion(uid, estado);
-  olvidarInvitacion();
   document.removeEventListener('keydown', alPulsarEscapeInvitacion);
 }
 
@@ -1250,10 +1277,11 @@ function hrefAnimeInvitacion(anime) {
     : `/?anime=${encodeURIComponent(anime.id)}`;
 }
 
-function mostrarModalInvitacion(uidRemitente, perfil, anime) {
-  cerrarModalInvitacion(null);
+function mostrarModalInvitacion(uidRemitente, perfil, anime, logueado) {
+  cerrarModalInvitacion();
 
-  const nombre = perfil?.nombre || 'Un usuario de AniZen';
+  const nombre = perfil?.nombre || nombreInvitacion() || 'Un usuario de AniZen';
+  const foto = perfil?.foto || fotoInvitacion() || '';
   const modal = document.createElement('div');
   modal.className = 'invita-modal';
   modal.dataset.uid = uidRemitente;
@@ -1262,7 +1290,7 @@ function mostrarModalInvitacion(uidRemitente, perfil, anime) {
     <div class="invita-caja" role="dialog" aria-modal="true">
       <button type="button" class="invita-cerrar" aria-label="Cerrar">×</button>
       <div class="invita-cabeza">
-        ${avatarHtml(perfil?.foto)}
+        ${avatarHtml(foto)}
         <div class="invita-cabeza-info">
           <strong>${escaparHtml(nombre)}</strong>
           <span>te ha invitado a AniZen</span>
@@ -1277,11 +1305,11 @@ function mostrarModalInvitacion(uidRemitente, perfil, anime) {
         </div>
       </a>` : ''}
       <p>${anime
-        ? `${escaparHtml(nombre)} te ha sugerido este anime. Añádel@ como amigo para compartir capítulos, recomendaciones y chatear.`
+        ? `${escaparHtml(nombre)} te ha sugerido este anime. ${logueado ? 'Añádel@ como amigo para compartir capítulos, recomendaciones y chatear.' : 'Inicia sesión y añádel@ para compartir capítulos, recomendaciones y chatear.'}`
         : `${escaparHtml(nombre)} quiere agregarte como amigo para que compartan animes, capítulos y recomendaciones.`}</p>
       <div class="invita-botones">
         <button type="button" class="invita-ignorar">Ignorar</button>
-        <button type="button" class="invita-agregar">Agregar</button>
+        <button type="button" class="invita-agregar">${logueado ? 'Agregar' : 'Iniciar sesión y añadir'}</button>
       </div>
     </div>`;
 
@@ -1289,19 +1317,27 @@ function mostrarModalInvitacion(uidRemitente, perfil, anime) {
   modal.querySelector('.invita-fondo').addEventListener('click', cerrar);
   modal.querySelector('.invita-cerrar').addEventListener('click', cerrar);
   modal.querySelector('.invita-ignorar').addEventListener('click', cerrar);
-  modal.querySelector('.invita-anime')?.addEventListener('click', () => cerrarModalInvitacion('pospuesta'));
+  modal.querySelector('.invita-anime')?.addEventListener('click', cerrar);
 
   const btnAgregar = modal.querySelector('.invita-agregar');
   btnAgregar.addEventListener('click', async () => {
+    if (!logueado) {
+      // El uid queda en sessionStorage: tras el login (reload) el modal
+      // reaparece con el botón "Agregar". La marca auto-agregar hace que
+      // la solicitud se envíe sola sin volver a mostrar el modal.
+      try { sessionStorage.setItem(CLAVE_INVITACION_AUTO_SS, '1'); } catch {}
+      modalInvitacion = null;
+      modal.remove();
+      document.removeEventListener('keydown', alPulsarEscapeInvitacion);
+      loginConGoogle();
+      return;
+    }
     btnAgregar.disabled = true;
     modal.querySelector('.invita-ignorar').disabled = true;
     try {
       const resultado = await enviarSolicitudAMigo(uidRemitente);
-      marcarInvitacion(uidRemitente, resultado?.estado === 'ya_amigos' ? 'ya_amigos' : 'aceptada');
       olvidarInvitacion();
-      modalInvitacion = null;
-      modal.remove();
-      document.removeEventListener('keydown', alPulsarEscapeInvitacion);
+      cerrar();
       mostrarPildora(resultado?.mensaje || 'Solicitud enviada', 'success');
       refrescarBadgeAmigos();
     } catch (e) {
@@ -1321,26 +1357,62 @@ async function procesarInvitacion() {
   const user = usuarioActual();
   const uidRemitente = uidInvitacion();
 
-  if (!user) {
-    // Sin sesión: guardar el uid para retomarlo tras el login (que recarga).
-    if (uidRemitente) {
-      try { sessionStorage.setItem(CLAVE_INVITACION_SS, uidRemitente); } catch {}
-    }
-    return;
-  }
+  if (!uidRemitente) return;
 
-  if (!uidRemitente || uidRemitente === user.uid) {
-    limpiarParametroInvita();
-    return;
-  }
-  if (invitacionesVistas.has(uidRemitente) || invitacionYaResuelta(uidRemitente)) {
+  if (user && uidRemitente === user.uid) {
     limpiarParametroInvita();
     olvidarInvitacion();
+    mostrarPildora('Este enlace de invitación es tuyo');
     return;
   }
+  // Si el usuario pulsó "Iniciar sesión y añadir", la solicitud se envía
+  // sola tras el login, sin volver a mostrar el modal. Va antes del chequeo
+  // de vistas: onAuthStateChanged puede disparar antes del reload del
+  // login y debe consumirse la marca aquí.
+  if (user) {
+    let autoAgregar = false;
+    try {
+      autoAgregar = sessionStorage.getItem(CLAVE_INVITACION_AUTO_SS) === '1';
+      if (autoAgregar) sessionStorage.removeItem(CLAVE_INVITACION_AUTO_SS);
+    } catch {}
+    if (autoAgregar) {
+      try {
+        const resultado = await enviarSolicitudAMigo(uidRemitente);
+        olvidarInvitacion();
+        mostrarPildora(resultado?.mensaje || 'Solicitud enviada', 'success');
+        refrescarBadgeAmigos();
+      } catch (e) {
+        console.error('[Invita] No se pudo enviar la solicitud:', e);
+        mostrarPildora('No se pudo agregar', 'error');
+      }
+      return;
+    }
+  }
 
+  if (invitacionesVistas.has(uidRemitente)) {
+    limpiarParametroInvita();
+    return;
+  }
   invitacionesVistas.add(uidRemitente);
+  const paramsPrevios = new URLSearchParams(location.search);
+  const nombreUrl = paramsPrevios.get('invitaNombre');
+  const fotoUrl = paramsPrevios.get('invitaFoto');
   limpiarParametroInvita();
+  // Sin sesión el uid/nombre/foto quedan en sessionStorage para retomarlos
+  // tras el login (que recarga la página). Es el único uso del stash:
+  // con sesión no se guarda nada y recargar sin el enlace no repite el modal.
+  if (!user) {
+    try {
+      sessionStorage.setItem(CLAVE_INVITACION_SS, uidRemitente);
+      const nom = invitacionPagina?.nombre || nombreUrl;
+      const fot = invitacionPagina?.foto || fotoUrl;
+      if (nom) sessionStorage.setItem(CLAVE_INVITACION_NOMBRE_SS, nom);
+      if (fot) sessionStorage.setItem(CLAVE_INVITACION_FOTO_SS, fot);
+      // Si se llega aquí sin sesión es que el login anterior no se
+      // completó: cualquier marca auto-agregar vieja ya no aplica.
+      try { sessionStorage.removeItem(CLAVE_INVITACION_AUTO_SS); } catch {}
+    } catch {}
+  }
 
   if (invitacionEnCurso) return invitacionEnCurso;
   invitacionEnCurso = (async () => {
@@ -1349,7 +1421,10 @@ async function procesarInvitacion() {
         obtenerPerfilPublico(uidRemitente).catch(() => null),
         detectarAnimeEnUrl() ? obtenerAnimeContextual().catch(() => null) : Promise.resolve(null)
       ]);
-      mostrarModalInvitacion(uidRemitente, perfil, anime);
+      mostrarModalInvitacion(uidRemitente, perfil, anime, Boolean(user));
+      // Con sesión el stash del login ya cumplió su función: se consume
+      // para que una recarga limpia no vuelva a mostrar el modal.
+      if (user) olvidarInvitacion();
     } catch (e) {
       console.warn('[Invita] No se pudo procesar la invitación:', e);
       invitacionesVistas.delete(uidRemitente);
