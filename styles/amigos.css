@@ -860,7 +860,12 @@ body.no-user .amigos-buscador input {
   gap: 0.45rem;
   padding-right: 4px;
 }
-
+@media (hover: none) and (pointer: coarse) {
+  /* Dispositivos táctiles */
+  #resultados-anime-chat {
+    padding-right: unset;
+  }
+}
 .acp-card {
   display: flex;
   flex-wrap: wrap;
