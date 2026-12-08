@@ -1,7 +1,7 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
-import { firebaseConfig } from "./firebaseconfig.js";
+import { firebaseConfig, googleOneTapClientId } from "./firebaseconfig.js";
 import { mountThemeDots } from "./theme-dots.js";
 import { asegurarPerfilPublico } from "./amigos-api.js";
 
@@ -119,39 +119,46 @@ function updateUIForUser(user) {
   }
 }
 
+// Pasos comunes tras obtener un usuario de Google (popup o One Tap):
+// crear doc en Firestore, reservar perfil público, caches locales y
+// migrar el progreso anónimo.
+async function prepararSesionGoogle(user) {
+  const refUsuario = doc(db, 'usuarios', user.uid);
+  const docSnap = await getDoc(refUsuario);
+
+  if (!docSnap.exists()) {
+    await setDoc(refUsuario, {
+      nombre: user.displayName,
+      email: user.email,
+      creado: serverTimestamp()
+    });
+  }
+
+  // Reserva transaccional de perfil/código; evita dos generadores de AZ.
+  try {
+    const perfilPublico = await asegurarPerfilPublico();
+    if (perfilPublico?.codigo) localStorage.setItem('azFriendCode', perfilPublico.codigo);
+  } catch (e) {
+    console.warn('No se pudo guardar el perfil público:', e);
+  }
+  try {
+    localStorage.setItem('cachedUserDisplayName', user.displayName || '');
+    localStorage.setItem('cachedUserPhotoURL', user.photoURL || '');
+    localStorage.setItem('userID', user.uid);
+  } catch (e) {
+    console.warn('No se pudo guardar en localStorage:', e);
+  }
+
+  // Migrar el progreso anónimo a Firestore antes del reload.
+  await fusionarVistosAnonimos(user.uid);
+}
+
 async function loginConGoogle() {
   try {
     const result = await signInWithPopup(auth, provider);
     const user = result.user;
 
-    const refUsuario = doc(db, 'usuarios', user.uid);
-    const docSnap = await getDoc(refUsuario);
-
-    if (!docSnap.exists()) {
-      await setDoc(refUsuario, {
-        nombre: user.displayName,
-        email: user.email,
-        creado: serverTimestamp()
-      });
-    }
-
-    // Reserva transaccional de perfil/código; evita dos generadores de AZ.
-    try {
-      const perfilPublico = await asegurarPerfilPublico();
-      if (perfilPublico?.codigo) localStorage.setItem('azFriendCode', perfilPublico.codigo);
-    } catch (e) {
-      console.warn('No se pudo guardar el perfil público:', e);
-    }
-    try {
-      localStorage.setItem('cachedUserDisplayName', user.displayName || '');
-      localStorage.setItem('cachedUserPhotoURL', user.photoURL || '');
-      localStorage.setItem('userID', user.uid);
-    } catch (e) {
-      console.warn('No se pudo guardar en localStorage:', e);
-    }
-
-    // Migrar el progreso anónimo a Firestore antes del reload.
-    await fusionarVistosAnonimos(user.uid);
+    await prepararSesionGoogle(user);
 
     updateUIForUser(user);
     window.location.reload();
@@ -333,6 +340,7 @@ onAuthStateChanged(auth, (user) => {
   
   if (!user) {
     updateUIForUser(null);
+    iniciarOneTap();
     try {
       localStorage.removeItem('cachedUserDisplayName');
       localStorage.removeItem('cachedUserPhotoURL');
@@ -401,6 +409,58 @@ if (btnLogin) {
       document.removeEventListener('click', handleClickOutside);
     }
   });
+}
+
+// ─────────────────────────────────────────────
+// GOOGLE ONE TAP
+// ─────────────────────────────────────────────
+//
+// Muestra la ventanita "Iniciar sesión con Google" al abrir la app
+// cuando no hay sesión de Firebase. Con auto_select, si el navegador
+// ya tiene una sola sesión de Google activa puede entrar directo sin
+// mostrar nada. Google limita la frecuencia: si el usuario cierra el
+// aviso, no vuelve a aparecer durante un tiempo (de ahí el "a veces").
+
+let oneTapIntentado = false;
+
+async function onOneTapCredential(response) {
+  try {
+    const credential = GoogleAuthProvider.credential(response.credential);
+    const result = await signInWithCredential(auth, credential);
+    await prepararSesionGoogle(result.user);
+    window.location.reload();
+  } catch (error) {
+    console.warn('[OneTap] No se pudo iniciar sesión:', error);
+  }
+}
+
+function iniciarOneTap() {
+  if (oneTapIntentado) return;
+  oneTapIntentado = true;
+
+  if (!googleOneTapClientId || !document.getElementById('btn-login')) return;
+
+  const script = document.createElement('script');
+  script.src = 'https://accounts.google.com/gsi/client';
+  script.async = true;
+  script.defer = true;
+  script.onload = () => {
+    try {
+      google.accounts.id.initialize({
+        client_id: googleOneTapClientId,
+        callback: onOneTapCredential,
+        auto_select: true,
+        cancel_on_tap_outside: true,
+        context: 'signin',
+        itp_support: true
+      });
+      google.accounts.id.prompt();
+    } catch (error) {
+      console.warn('[OneTap] Error al inicializar:', error);
+    }
+  };
+  script.onerror = () => console.warn('[OneTap] No se pudo cargar el script de Google.');
+  document.head.appendChild(script);
 }
 
 export { app, auth, db, fusionarVistosAnonimos, loginConGoogle };
