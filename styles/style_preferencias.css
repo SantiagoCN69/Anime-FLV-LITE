@@ -1,4 +1,7 @@
 /* Secciones y Tarjetas */
+
+.aviso-bateria { display: none; color: var(--btn2, #7aa2f7); font-size: 0.85rem; margin-top: 4px; }
+
 .pref-section {
   margin-bottom: 32px;
   margin-top: 1rem;

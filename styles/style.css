@@ -1814,6 +1814,7 @@ h4 {
   align-items: center;
   gap: 10px;
   width: 126px;
+  height: 24px;
 }
 
 .theme-dot {
@@ -1842,6 +1843,7 @@ h4 {
   padding: 13px 0 7px;
   margin-top: 4px;
   border-top: 1px solid var(--br);
+  height: auto;
 }
 
 .logout-modal .theme-dot {
