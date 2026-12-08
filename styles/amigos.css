@@ -627,6 +627,7 @@ body.no-user .amigos-buscador input {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 1rem;
+  padding-right: 6px;
   /* padding-bottom: 2rem; */
   display: flex;
   flex-direction: column;
@@ -635,11 +636,33 @@ body.no-user .amigos-buscador input {
   padding-bottom: calc(54.8px + 1rem);
 }
 
-.mensajes {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+.mensajes::-webkit-scrollbar {
+  width: 10px;
 }
 
+.mensajes::-webkit-scrollbar-track {
+  background: transparent;
+  margin-bottom: calc(53px + 1rem);
+}
+
+.mensajes::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+.mensajes::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.45);
+}
+
+@media (hover: none) {
+  .mensajes {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.28) transparent; 
+    padding-right: 1rem;
+  }
+}
 
 .mensaje {
   position: relative;
@@ -677,7 +700,7 @@ body.no-user .amigos-buscador input {
   border-bottom-right-radius: 4px;
 }
 .mensaje.mio p {
-  margin-inline-end: 54px;
+  margin-inline-end: 56px;
 }
 .mensaje.suyo {
   align-self: flex-start;
