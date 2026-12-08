@@ -449,7 +449,7 @@ body:has(header.search-active) .logout-modal {
 
 /* Botón de cerrar búsqueda */
 #btn-close-search {
-  width: 45px;
+  /* width: 45px; */
   height: 45px;
   display: flex;
   align-items: center;
