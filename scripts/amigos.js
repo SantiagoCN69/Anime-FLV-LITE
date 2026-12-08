@@ -462,7 +462,14 @@ function pintarBadgeSolicitudes(n) {
 }
 
 function cargarSolicitudes(forzar = false) {
-  if (solicitudEnCurso) return solicitudEnCurso;
+  if (solicitudEnCurso) {
+    // Si hay una carga en vuelo y se pide forzar (p. ej. tras enviar una
+    // solicitud), esperarla y recargar detrás: devolver la promesa en
+    // curso podría traer datos anteriores a la escritura y quedar
+    // cacheados como frescos durante 30s.
+    if (forzar) return solicitudEnCurso.then(() => cargarSolicitudes(true));
+    return solicitudEnCurso;
+  }
   if (!forzar && solicitudesCache && Date.now() - solicitudesTs < SOLICITUDES_TTL) {
     pintarBadgeSolicitudes(solicitudesCache.recibidas.length);
     return Promise.resolve();
