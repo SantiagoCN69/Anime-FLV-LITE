@@ -642,6 +642,7 @@ async function abrirChat(amigo) {
   }
   amigoActivo = amigo;
   els.layoutAmigos?.classList.add('chat-abierto');
+  ajustarAlturaTeclado();
   renderAmigos();
 
   els.chatVacio.classList.add('hidden');
@@ -651,11 +652,14 @@ async function abrirChat(amigo) {
   els.chatAmigoNombre.textContent = amigo.nombre;
   actualizarEstadoChatHeader();
 
-  // Foco inmediato en el input para escribir sin tocarlo (puede abrir el
-  // teclado en móvil; es el comportamiento pedido).
-  requestAnimationFrame(() => {
-    els.inputMensaje?.focus({ preventScroll: true });
-  });
+  // Foco inmediato en el input para escribir sin tocarlo, solo en
+  // dispositivos con puntero preciso (teclado físico). En táctiles
+  // enfocar abriría el teclado en pantalla sin que el usuario lo pida.
+  if (window.matchMedia('(pointer: fine)').matches) {
+    requestAnimationFrame(() => {
+      els.inputMensaje?.focus({ preventScroll: true });
+    });
+  }
 
   chatInicializado = false;
   chatLeidoPorOtro = false;
@@ -687,6 +691,7 @@ async function abrirChat(amigo) {
 function cerrarChat() {
   cerrarMenuChat();
   els.layoutAmigos?.classList.remove('chat-abierto');
+  ajustarAlturaTeclado();
   // La suscripción queda viva en chatsVivos (LRU): volver al chat es
   // instantáneo y los mensajes nuevos actualizan el caché igual.
   if (chatEntradaActiva) {
@@ -944,6 +949,31 @@ els.formMensaje?.addEventListener('submit', async (e) => {
     console.error('Error enviando mensaje:', err);
     mostrarPildora('No se pudo enviar el mensaje', 'error');
   }
+});
+
+// ---------- Teclado virtual en móvil ----------
+// iOS Safari no redimensiona dvh al abrir el teclado; visualViewport sí
+// refleja el área visible. Solo fijamos altura cuando el teclado tapa
+// contenido de verdad (diferencia grande), si no mandaría el CSS/dvh.
+const vvTeclado = window.visualViewport;
+
+function ajustarAlturaTeclado() {
+  const layout = els.layoutAmigos;
+  if (!layout || !vvTeclado) return;
+  const tecladoVisible = window.innerHeight - vvTeclado.height > 100;
+  const aplicar = tecladoVisible
+    && window.matchMedia('(max-width: 600px)').matches
+    && layout.classList.contains('chat-abierto');
+  layout.style.height = aplicar ? `${vvTeclado.height}px` : '';
+}
+
+vvTeclado?.addEventListener('resize', ajustarAlturaTeclado);
+vvTeclado?.addEventListener('scroll', ajustarAlturaTeclado);
+
+// Reforzar anti-autofill: algunos navegadores ignoran autocomplete="off"
+// estático, así que lo reafirmamos cada vez que el input recibe foco.
+els.inputMensaje?.addEventListener('focus', () => {
+  els.inputMensaje.setAttribute('autocomplete', 'off');
 });
 
 // ---------- Picker de anime en el chat ----------
