@@ -346,17 +346,22 @@ const campoBuscar = (() => {
   wrap.appendChild(btn);
 
   btn.addEventListener('click', () => {
-    clearTimeout(timerBusqueda);
-    els.inputBuscar.value = '';
-    actualizarBotonLimpiar();
-    els.resultadosBuscar.innerHTML = '';
-    els.resultadosBuscar.classList.add('hidden');
-    els.listaAmigos.classList.remove('hidden');
+    limpiarBusqueda();
     els.inputBuscar.focus();
   });
 
   return { wrap, btn };
 })();
+
+function limpiarBusqueda() {
+  if (!els.inputBuscar) return;
+  clearTimeout(timerBusqueda);
+  els.inputBuscar.value = '';
+  actualizarBotonLimpiar();
+  els.resultadosBuscar.innerHTML = '';
+  els.resultadosBuscar.classList.add('hidden');
+  els.listaAmigos.classList.remove('hidden');
+}
 
 function actualizarBotonLimpiar() {
   if (!campoBuscar || !els.inputBuscar) return;
@@ -420,6 +425,7 @@ function renderResultadosBusqueda(resultados) {
         mostrarPildora(res.mensaje, res.estado === 'error' ? 'error' : 'success');
         if (res.estado === 'aceptada' || res.estado === 'ya_amigos') cargarAmigos();
         actualizarBadgeSolicitudes();
+        if (res.estado !== 'error') limpiarBusqueda();
         btn.textContent = res.estado === 'error' ? 'Agregar' : 'Enviada';
         btn.disabled = res.estado !== 'error';
       } catch (e) {
