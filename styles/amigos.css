@@ -858,7 +858,7 @@ body.no-user .amigos-buscador input {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  padding-right: 2px;
+  padding-right: 4px;
 }
 
 .acp-card {
