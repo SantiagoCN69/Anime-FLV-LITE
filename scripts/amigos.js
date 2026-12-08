@@ -1030,7 +1030,7 @@ els.inputBuscarAnime?.addEventListener('blur', ajustarAlturaTeclado);
 
 // ---------- Picker de anime en el chat ----------
 
-els.btnPickerAnime?.addEventListener('click', () => {
+function alternarPickerAnime() {
   const abriendo = els.pickerAnime.classList.contains('hidden');
   if (abriendo) {
     els.pickerAnime.classList.remove('hidden');
@@ -1043,6 +1043,26 @@ els.btnPickerAnime?.addEventListener('click', () => {
   } else {
     cerrarPickerAnime();
   }
+}
+
+// Con el teclado abierto, el primer toque solo lo cierra: el layout se
+// redimensiona y el click del botón llega cancelado. pointerdown dispara
+// antes de ese redimensionado, así que el picker abre al primer toque.
+let pickerToqueReciente = 0;
+els.btnPickerAnime?.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse') return;
+  pickerToqueReciente = Date.now();
+  alternarPickerAnime();
+});
+els.btnPickerAnime?.addEventListener('click', () => {
+  // El pointerdown táctil ya alternó el picker; el click que le sigue no
+  // debe repetirlo (y Enter/Espacio no generan pointerdown, así que el
+  // teclado sigue funcionando).
+  if (Date.now() - pickerToqueReciente < 500) {
+    pickerToqueReciente = 0;
+    return;
+  }
+  alternarPickerAnime();
 });
 
 els.btnCerrarPicker?.addEventListener('click', cerrarPickerAnime);
