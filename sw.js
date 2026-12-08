@@ -65,7 +65,7 @@ firebase.messaging().onBackgroundMessage(async (payload) => {
   await self.registration.showNotification(data.titulo || 'AniZen', opciones);
 });
 
-const CACHE_VERSION = 'v8.7.77';
+const CACHE_VERSION = 'v8.7.78';
 
 const STATIC_CACHE = `anizenlite-static-${CACHE_VERSION}`;
 const PAGE_CACHE = `anizenlite-pages-${CACHE_VERSION}`;
@@ -88,6 +88,8 @@ const STATIC_ASSETS = [
   '/lista.html',
   '/preferencias.html',
   '/contacto.html',
+  '/privacidad.html',
+  '/condiciones.html',
 
   '/manifest.json',
 
@@ -99,6 +101,7 @@ const STATIC_ASSETS = [
   '/styles/amigos.css',
   '/styles/style_preferencias.css',
   '/styles/style_contacto.css',
+  '/styles/legal.css',
   '/styles/style_populares.css',
   '/styles/style_lista.css',
   '/styles/style_recomendaciones.css',
