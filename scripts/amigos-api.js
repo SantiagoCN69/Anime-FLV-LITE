@@ -149,6 +149,11 @@ export function usuarioActual() {
 
 const VAPID_KEY = fcmVapidKey;
 const ENDPOINT_PUSH = 'https://backend-animeflv-lite.onrender.com/api/notificar';
+// El token FCM es estable entre sesiones: reescribirlo en cada arranque
+// gastaba una escritura RTDB redundante. Se refresca como máximo 1 vez
+// al día por dispositivo para que el ts no quede viejo.
+const TOKEN_PUSH_REFRESH_MS = 24 * 60 * 60 * 1000;
+const CLAVE_TOKEN_PUSH_TS = 'azFcmTokenTs';
 
 export async function activarNotificacionesPush() {
   const user = auth.currentUser;
@@ -172,10 +177,15 @@ export async function activarNotificacionesPush() {
   });
 
   if (token) {
-    await set(ref(dbRt, `tokens/${user.uid}/${token}`), {
-      ts: rtServerTimestamp()
-    });
-    localStorage.setItem('azFcmToken', token);
+    const tokenPrevio = localStorage.getItem('azFcmToken');
+    const tsPrevio = Number(localStorage.getItem(CLAVE_TOKEN_PUSH_TS) || 0);
+    if (tokenPrevio !== token || Date.now() - tsPrevio > TOKEN_PUSH_REFRESH_MS) {
+      await set(ref(dbRt, `tokens/${user.uid}/${token}`), {
+        ts: rtServerTimestamp()
+      });
+      localStorage.setItem('azFcmToken', token);
+      localStorage.setItem(CLAVE_TOKEN_PUSH_TS, String(Date.now()));
+    }
     return true;
   }
   return false;
@@ -188,6 +198,7 @@ export async function eliminarTokenPushActual() {
     await remove(ref(dbRt, `tokens/${user.uid}/${token}`)).catch(() => {});
   }
   localStorage.removeItem('azFcmToken');
+  localStorage.removeItem(CLAVE_TOKEN_PUSH_TS);
 }
 
 function generarCodigoAmigo() {
