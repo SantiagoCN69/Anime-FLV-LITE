@@ -47,14 +47,17 @@ let presenciaUid = null;
 let desuscribirConexion = null;
 let conexionPresenciaRef = null;
 let timerLatidoPresencia = null;
+let timerLimpiezaPresencia = null;
 let presenciaConectada = false;
 
 // Latido de presencia: cada pestaña refresca el ts de su conexión cada
-// 60s. Los lectores descartan conexiones sin latido reciente, así un
+// 120s. Los lectores descartan conexiones sin latido en 5 min, así un
 // onDisconnect perdido (token expirado, red caída) no deja al usuario
-// "en línea" para siempre.
-const PRESENCIA_LATIDO_MS = 60000;
-const PRESENCIA_STALE_MS = PRESENCIA_LATIDO_MS * 2.5;
+// "en línea" para siempre. Una pestaña activa además borra periódicamente
+// los nodos de conexión ya muertos.
+const PRESENCIA_LATIDO_MS = 120000;
+const PRESENCIA_STALE_MS = 300000;
+const PRESENCIA_LIMPIEZA_MS = PRESENCIA_STALE_MS;
 
 function conexionesVivas(conexiones) {
   if (!conexiones || typeof conexiones !== 'object') return [];
@@ -91,6 +94,20 @@ function activarPresencia(uid) {
           set(refConexion, { ts: rtServerTimestamp() }).catch(() => {});
         }
       }, PRESENCIA_LATIDO_MS);
+      if (timerLimpiezaPresencia) clearInterval(timerLimpiezaPresencia);
+      timerLimpiezaPresencia = setInterval(() => {
+        if (!presenciaConectada || presenciaUid !== uid) return;
+        rtGet(ref(dbRt, `estado/${uid}/conexiones`)).then(snap => {
+          const limite = Date.now() - PRESENCIA_STALE_MS;
+          const updates = {};
+          Object.entries(snap.val() || {}).forEach(([id, c]) => {
+            if (c && (Number(c.ts) || 0) <= limite) {
+              updates[`estado/${uid}/conexiones/${id}`] = null;
+            }
+          });
+          if (Object.keys(updates).length) update(ref(dbRt), updates).catch(() => {});
+        }).catch(() => {});
+      }, PRESENCIA_LIMPIEZA_MS);
     } catch {}
   });
 
@@ -107,6 +124,10 @@ function desactivarPresencia() {
   if (timerLatidoPresencia) {
     clearInterval(timerLatidoPresencia);
     timerLatidoPresencia = null;
+  }
+  if (timerLimpiezaPresencia) {
+    clearInterval(timerLimpiezaPresencia);
+    timerLimpiezaPresencia = null;
   }
   presenciaConectada = false;
   const uid = presenciaUid;
