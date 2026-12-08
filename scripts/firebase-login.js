@@ -235,7 +235,6 @@ function crearmodal(user = false) {
   modal.innerHTML = `
     <button id="preferencias-btn">Preferencias</button>
     <button id="contacto-link">Contacto</button>
-    <a id="investigacion-link" href="https://investigacion-ani.zenlite.workers.dev/" target="_blank">Investigación</a>
   `;
   
   if (user) {
