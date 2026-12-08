@@ -2687,6 +2687,16 @@ textarea {
   text-align: right;
 }
 
+/* El "Viendo ..." clicable se pinta verde como el punto de en línea. */
+.amigo-info-pie a.amigo-actividad {
+  color: #22c55e;
+  text-decoration: none;
+}
+
+.amigo-info-pie a.amigo-actividad:hover {
+  text-decoration: underline;
+}
+
 .amigo-ultimo-msg {
   width: 100%;
   font-size: 0.78rem;

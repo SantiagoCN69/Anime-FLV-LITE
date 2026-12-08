@@ -543,6 +543,15 @@ body.no-user .amigos-buscador input {
   font-weight: 600;
 }
 
+.chat-header-info small a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.chat-header-info small a:hover {
+  text-decoration: underline;
+}
+
 /* ----- Menú ⋮ del chat ----- */
 .chat-header-acciones {
   position: relative;

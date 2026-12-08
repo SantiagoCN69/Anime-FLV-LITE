@@ -28,7 +28,7 @@ import {
   activarFeedAmigos,
   soltarEstadosAmigos,
   formatearUltimoMensaje,
-  textoEstadoAmigo,
+  htmlActividadAmigo,
   sincronizarChecksUltimo
 } from './amigos-popover.js';
 
@@ -217,8 +217,8 @@ function actualizarEstadoChatHeader() {
   }
   const estado = estadosMapa.get(amigoActivo.uid) || null;
   const online = Boolean(estado?.online);
-  const actividad = textoEstadoAmigo(estado);
-  els.chatAmigoEstado.textContent = online
+  const actividad = htmlActividadAmigo(estado);
+  els.chatAmigoEstado.innerHTML = online
     ? (actividad || 'En línea')
     : (actividad || 'Desconectado');
   els.chatAmigoEstado.classList.toggle('online', online);
@@ -228,24 +228,19 @@ function actualizarEstadosAmigos() {
   els.listaAmigos.querySelectorAll('.amigo-item[data-amigo-uid]').forEach(item => {
     const estado = estadosMapa.get(item.dataset.amigoUid) || null;
     item.querySelector('.estado-punto')?.classList.toggle('online', Boolean(estado?.online));
-    const actividad = textoEstadoAmigo(estado, true);
+    const actividad = htmlActividadAmigo(estado, true);
     const info = item.querySelector('.amigo-info');
     let pie = info?.querySelector('.amigo-info-pie');
-    let el = item.querySelector('.amigo-actividad');
     if (actividad && info) {
       if (!pie) {
         pie = document.createElement('div');
         pie.className = 'amigo-info-pie';
         info.appendChild(pie);
       }
-      if (!el) {
-        el = document.createElement('span');
-        el.className = 'amigo-actividad';
-      }
-      pie.appendChild(el);
-      el.textContent = actividad;
+      pie.querySelector('.amigo-actividad')?.remove();
+      pie.insertAdjacentHTML('beforeend', actividad);
     } else {
-      el?.remove();
+      pie?.querySelector('.amigo-actividad')?.remove();
     }
   });
   actualizarEstadoChatHeader();
@@ -316,16 +311,19 @@ function renderAmigos() {
     const ultimo = formatearUltimoMensaje(entradaBandeja, uid);
     const estado = estadosMapa.get(amigo.uid) || null;
     const online = Boolean(estado?.online);
-    const actividad = textoEstadoAmigo(estado, true);
+    const actividad = htmlActividadAmigo(estado, true);
 
     item.innerHTML = `
       ${avatarConEstadoHtml(amigo.foto, online)}
       <div class="amigo-info">
         <span class="amigo-nombre">${escaparHtml(amigo.nombre)}</span>
-        ${ultimo || actividad ? `<div class="amigo-info-pie">${ultimo ? `<span class="amigo-ultimo-msg${n ? ' sin-leer' : ''}">${escaparHtml(ultimo)}</span>` : ''}${actividad ? `<span class="amigo-actividad">${escaparHtml(actividad)}</span>` : ''}</div>` : ''}
+        ${ultimo || actividad ? `<div class="amigo-info-pie">${ultimo ? `<span class="amigo-ultimo-msg${n ? ' sin-leer' : ''}">${escaparHtml(ultimo)}</span>` : ''}${actividad}</div>` : ''}
       </div>
       ${n ? `<span class="badge-no-leidos">${n > 99 ? '99+' : n}</span>` : ''}`;
-    item.addEventListener('click', () => abrirChat(amigo));
+    item.addEventListener('click', (e) => {
+      if (e.target.closest('a')) return;
+      abrirChat(amigo);
+    });
     els.listaAmigos.appendChild(item);
     sincronizarChecksUltimo(item, amigo.uid, uid);
   });

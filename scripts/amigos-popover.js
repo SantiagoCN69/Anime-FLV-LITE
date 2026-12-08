@@ -259,6 +259,21 @@ export function textoEstadoAmigo(estado, corto = false) {
   return '';
 }
 
+// Igual que textoEstadoAmigo pero devuelve HTML: si el amigo está
+// "viendo" algo, el texto es un enlace a /ver?id=...&episode=... (la SPA
+// de index intercepta esos enlaces y navega sin recargar).
+export function htmlActividadAmigo(estado, corto = false) {
+  const texto = textoEstadoAmigo(estado, corto);
+  if (!texto) return '';
+  const act = estado?.actividad;
+  const href = estado?.online && act?.tipo === 'viendo' && act.animeId
+    ? `/ver?id=${encodeURIComponent(act.animeId)}${act.capitulo != null ? `&episode=${encodeURIComponent(act.capitulo)}` : ''}`
+    : '';
+  return href
+    ? `<a class="amigo-actividad" href="${href}">${escaparHtml(texto)}</a>`
+    : `<span class="amigo-actividad">${escaparHtml(texto)}</span>`;
+}
+
 function ordenarAmigosPorReciente(lista) {
   return [...lista].sort((a, b) => {
     const tsA = bandejaMapa.get(a.uid)?.actualizado || 0;
@@ -854,13 +869,13 @@ function pintarContenido(pendientes) {
     const ultimo = formatearUltimoMensaje(bandejaMapa.get(amigo.uid), uid);
     const estado = estadosMapa.get(amigo.uid) || null;
     const online = Boolean(estado?.online);
-    const actividad = textoEstadoAmigo(estado, true);
+    const actividad = htmlActividadAmigo(estado, true);
 
     item.innerHTML = `
       ${avatarConEstadoHtml(amigo.foto, online)}
       <div class="amigo-info">
         <span class="amigo-nombre">${escaparHtml(amigo.nombre)}</span>
-        ${ultimo || actividad ? `<div class="amigo-info-pie">${ultimo ? `<span class="amigo-ultimo-msg${n ? ' sin-leer' : ''}">${escaparHtml(ultimo)}</span>` : ''}${actividad ? `<span class="amigo-actividad">${escaparHtml(actividad)}</span>` : ''}</div>` : ''}
+        ${ultimo || actividad ? `<div class="amigo-info-pie">${ultimo ? `<span class="amigo-ultimo-msg${n ? ' sin-leer' : ''}">${escaparHtml(ultimo)}</span>` : ''}${actividad}</div>` : ''}
       </div>
       ${n ? `<span class="badge-no-leidos">${n > 99 ? '99+' : n}</span>` : ''}
       ${hayAnime ? `<button type="button" class="amigos-popover-enviar">${textoEnviar}</button>` : ''}`;
@@ -872,7 +887,7 @@ function pintarContenido(pendientes) {
     };
 
     item.addEventListener('click', (e) => {
-      if (e.target.closest('.amigos-popover-enviar')) return;
+      if (e.target.closest('.amigos-popover-enviar, a')) return;
       entrarAlChat();
     });
 
@@ -919,24 +934,19 @@ function pintarEstadosPopover() {
   document.querySelectorAll('.amigos-popover-amigo[data-amigo-uid]').forEach(item => {
     const estado = estadosMapa.get(item.dataset.amigoUid) || null;
     item.querySelector('.estado-punto')?.classList.toggle('online', Boolean(estado?.online));
-    const actividad = textoEstadoAmigo(estado, true);
+    const actividad = htmlActividadAmigo(estado, true);
     const info = item.querySelector('.amigo-info');
     let pie = info?.querySelector('.amigo-info-pie');
-    let el = item.querySelector('.amigo-actividad');
     if (actividad && info) {
       if (!pie) {
         pie = document.createElement('div');
         pie.className = 'amigo-info-pie';
         info.appendChild(pie);
       }
-      if (!el) {
-        el = document.createElement('span');
-        el.className = 'amigo-actividad';
-      }
-      pie.appendChild(el);
-      el.textContent = actividad;
+      pie.querySelector('.amigo-actividad')?.remove();
+      pie.insertAdjacentHTML('beforeend', actividad);
     } else {
-      el?.remove();
+      pie?.querySelector('.amigo-actividad')?.remove();
     }
   });
 }
