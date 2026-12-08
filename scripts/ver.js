@@ -709,6 +709,9 @@ function aplicarPosicionMini() {
   const estilo = document.documentElement.style;
   estilo.setProperty("--mini-x", `${x}px`);
   estilo.setProperty("--mini-y", `${y}px`);
+  // --mini-shift-y solo existe para despejar la paginación inferior en
+  // móvil; en una esquina superior subiría la tarjeta bajo el header.
+  estilo.setProperty("--mini-shift-factor", posMini.esquina[0] === "b" ? "1" : "0");
 }
 
 function detectarEsquina() {
@@ -898,6 +901,10 @@ function vincularGestosMini(contenedor) {
     const estilo = document.documentElement.style;
     estilo.setProperty("--mini-x", `${arrastre.pos.x}px`);
     estilo.setProperty("--mini-y", `${arrastre.pos.y}px`);
+    // Mismo criterio que detectarEsquina: en la mitad superior el shift
+    // de paginación se anula para no meter la tarjeta bajo el header.
+    estilo.setProperty("--mini-shift-factor",
+      e.clientY < window.innerHeight / 2 ? "0" : "1");
 
     // Muestras recientes para detectar el "empuje": si el dedo se
     // suelta con velocidad, el mini vuela a la esquina de ese lado
