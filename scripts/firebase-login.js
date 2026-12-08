@@ -228,7 +228,7 @@ function crearmodal(user = false) {
 
   const posicionarModal = () => {
     const rect = loginButton.getBoundingClientRect();
-    modal.style.top = `${rect.bottom + 30}px`;
+    modal.style.top = '72.5px';
     modal.style.left = 'auto';
     modal.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
   };
@@ -395,7 +395,7 @@ if (btnLogin) {
     if (isShowing) {
       requestAnimationFrame(() => {
         const rect = btnLogin.getBoundingClientRect();
-        modal.style.top = `${rect.bottom + 30}px`;
+        modal.style.top = '72.5px';
         modal.style.left = 'auto';
         modal.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
       });
