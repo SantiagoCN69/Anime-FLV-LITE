@@ -1,6 +1,7 @@
 import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 import { GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-auth.js";
 import { auth, db, fusionarVistosAnonimos } from "./firebase-login.js";
+import { eliminarTokenPushActual } from "./amigos-api.js";
 import { mountThemeDots } from "./theme-dots.js";
 
 const THEME_CONFIG = {
@@ -56,6 +57,7 @@ const loginConGoogle = async () => {
 const logoutConGoogle = async () => {
   try {
     limpiarCacheUsuario();
+    try { await eliminarTokenPushActual(); } catch {}
     await signOut(auth);
     window.location.reload();
   } catch (error) {

@@ -3,7 +3,7 @@ import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signI
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 import { firebaseConfig, googleOneTapClientId } from "./firebaseconfig.js";
 import { mountThemeDots } from "./theme-dots.js";
-import { asegurarPerfilPublico } from "./amigos-api.js";
+import { asegurarPerfilPublico, eliminarTokenPushActual } from "./amigos-api.js";
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -178,6 +178,10 @@ async function logoutConGoogle() {
     } catch (e) {
       console.warn('No se pudo limpiar localStorage:', e);
     }
+    // Quitar el token FCM antes de signOut: las reglas de tokens/{uid}
+    // exigen sesión, y sin esto el dispositivo seguiría recibiendo
+    // avisos de la cuenta anterior.
+    try { await eliminarTokenPushActual(); } catch {}
     await signOut(auth);
     window.location.reload();
   } catch (error) {
