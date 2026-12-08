@@ -83,7 +83,10 @@ body.pagina-amigos footer {
   min-width: 18px;
   text-align: center;
 }
-
+.active .badge-solicitudes {
+  background: var(--t1);
+  color: var(--btn);
+}
 .amigos-tab-panel {
   display: flex;
   flex-direction: column;
