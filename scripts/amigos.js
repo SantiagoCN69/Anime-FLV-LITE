@@ -654,6 +654,22 @@ function cerrarTodosChatsVivos() {
   chatsVivos.clear();
 }
 
+// Clave en history.state que marca la entrada de historial que abrió un
+// chat, con la URL previa (`desde`) para saber si "atrás" vuelve a la
+// lista de amigos o a otra sección.
+const CLAVE_ESTADO_CHAT = 'azChatAmigo';
+
+function urlSeccionAmigos(uidAmigo) {
+  const params = new URLSearchParams(location.search);
+  if (uidAmigo) params.set('amigo', uidAmigo); else params.delete('amigo');
+  const extras = [];
+  for (const [k, v] of params) {
+    if (k === 'amigos' && v === '') continue;
+    extras.push(v === '' ? k : `${k}=${encodeURIComponent(v)}`);
+  }
+  return `?amigos${extras.length ? '&' + extras.join('&') : ''}`;
+}
+
 async function abrirChat(amigo) {
   cerrarMenuChat();
   if (chatEntradaActiva) {
@@ -661,6 +677,23 @@ async function abrirChat(amigo) {
     chatEntradaActiva = null;
   }
   amigoActivo = amigo;
+
+  // La URL refleja el chat abierto: en móvil, "atrás" vuelve a la lista.
+  // Viene de la lista => pushState (entrada nueva); cambio de chat o
+  // deep link ?amigo= => replaceState (misma entrada).
+  const paramsUrl = new URLSearchParams(location.search);
+  const destinoChat = urlSeccionAmigos(amigo.uid);
+  const stateChat = { ...(history.state || {}), [CLAVE_ESTADO_CHAT]: amigo.uid };
+  if (paramsUrl.get('amigo') === amigo.uid) {
+    if (history.state?.[CLAVE_ESTADO_CHAT] !== amigo.uid) {
+      history.replaceState(stateChat, '', destinoChat);
+    }
+  } else if (paramsUrl.has('amigo')) {
+    history.replaceState(stateChat, '', destinoChat);
+  } else {
+    stateChat.desde = location.search || '?amigos';
+    history.pushState(stateChat, '', destinoChat);
+  }
   els.layoutAmigos?.classList.add('chat-abierto');
   ajustarAlturaTeclado();
   renderAmigos();
@@ -718,9 +751,28 @@ function cerrarChat() {
     chatEntradaActiva.vistos = idsMensajesVistos;
     chatEntradaActiva = null;
   }
+  const uidCerrado = amigoActivo?.uid;
   amigoActivo = null;
   els.chatVacio.classList.remove('hidden');
   els.chatActivo.classList.add('hidden');
+
+  // Si la URL todavía apunta a este chat (cierre por botón, no por
+  // popstate), volver a ?amigos. Si la entrada la creamos nosotros y
+  // veníamos de la lista, un history.back() deja el historial limpio;
+  // si no (deep link, popover), se reemplaza la entrada actual.
+  if (uidCerrado) {
+    const paramsUrl = new URLSearchParams(location.search);
+    if (paramsUrl.get('amigo') === uidCerrado) {
+      const state = history.state || {};
+      const desdeSinAmigo = state.desde && !new URLSearchParams(state.desde).get('amigo');
+      if (state[CLAVE_ESTADO_CHAT] === uidCerrado && desdeSinAmigo) {
+        history.back();
+      } else {
+        history.replaceState(null, '', urlSeccionAmigos(null));
+      }
+    }
+  }
+
   actualizarEstadoChatHeader();
   renderAmigos();
 }
@@ -1366,6 +1418,10 @@ function renderTarjetasAnime(lista) {
 
 document.addEventListener('click', (e) => {
   if (!els.pickerAnime || els.pickerAnime.classList.contains('hidden')) return;
+  // El click del mismo gesto que abrió el picker (touchend/pointerup)
+  // llega después del salto de layout del teclado y puede caer fuera:
+  // no debe contar como "click fuera" ni cerrar/limpiar el picker.
+  if (Date.now() - pickerToqueReciente < 400) return;
   if (!els.pickerAnime.contains(e.target) && !els.btnPickerAnime.contains(e.target)) {
     cerrarPickerAnime();
   }
@@ -1429,9 +1485,17 @@ async function iniciarAmigos() {
     const uidAmigo = params.get('amigo');
     if (uidAmigo) {
       const amigo = amigosCache.find(a => a.uid === uidAmigo);
-      if (amigo) abrirChat(amigo);
-      else mostrarPildora('Ese amigo ya no está en tu lista', 'error');
-      quitarParamUrl('amigo');
+      if (amigo) {
+        // El param se mantiene en la URL mientras el chat está abierto;
+        // solo se reabre si el chat activo es otro (popstate/adelante).
+        if (amigoActivo?.uid !== uidAmigo) abrirChat(amigo);
+      } else {
+        mostrarPildora('Ese amigo ya no está en tu lista', 'error');
+        quitarParamUrl('amigo');
+      }
+    } else if (amigoActivo) {
+      // Se volvió a ?amigos sin amigo (atrás/adelante del navegador).
+      cerrarChat();
     }
   })().finally(() => { amigosNavEnCurso = null; });
   return amigosNavEnCurso;
