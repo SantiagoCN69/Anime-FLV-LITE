@@ -1131,6 +1131,8 @@ function cerrarMiniReproductor() {
   saltoOutroVidriftEnCurso = false;
   if (videoContenedorGlobal) videoContenedorGlobal.innerHTML = "";
   episodioCargadoIndex = null;
+  actividadVerClave = null;
+  limpiarActividadVer();
   restaurarMiniReproductor();
 }
 
@@ -4402,11 +4404,17 @@ window.__verNav = iniciarVer;
 // botón de cerrar (o un cambio a otro anime) destruye el embed.
 function salirDeVerSPA() {
   if (pantallaCompletaSimulada) quitarPantallaCompletaSimulada();
-  minimizarReproductor();
+  // Si el video sigue reproduciéndose en el mini-reproductor el usuario
+  // continúa "viendo" el anime: la actividad no debe limpiarse aquí,
+  // solo cuando el embed se destruye (cerrarMiniReproductor) o al salir
+  // de la página. Si no hay nada reproduciendo, sí se limpia.
+  const sigueEnMini = minimizarReproductor();
   document.body.classList.remove("cine");
   document.documentElement.classList.remove("video-pantalla-completa", "video-fs-simulado");
-  actividadVerClave = null;
-  limpiarActividadVer();
+  if (!sigueEnMini) {
+    actividadVerClave = null;
+    limpiarActividadVer();
+  }
 }
 window.__verLeave = salirDeVerSPA;
 
