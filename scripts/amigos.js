@@ -650,6 +650,12 @@ async function abrirChat(amigo) {
   els.chatAmigoNombre.textContent = amigo.nombre;
   actualizarEstadoChatHeader();
 
+  // Foco inmediato en el input para escribir sin tocarlo (puede abrir el
+  // teclado en móvil; es el comportamiento pedido).
+  requestAnimationFrame(() => {
+    els.inputMensaje?.focus({ preventScroll: true });
+  });
+
   chatInicializado = false;
   chatLeidoPorOtro = false;
   cerrarPickerAnime();
