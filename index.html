@@ -762,14 +762,6 @@ if (indexpagination) {
             </div>
             <div id="mensajes" class="mensajes"></div>
             <div class="chat-input-zone">
-              <div id="picker-anime" class="picker-anime hidden">
-                <div class="picker-cabeza">
-                  <strong>¿Qué quieres enviar?</strong>
-                  <button type="button" id="btn-cerrar-picker" aria-label="Cerrar">×</button>
-                </div>
-                <input type="text" id="input-buscar-anime-chat" placeholder="Buscar anime..." autocomplete="off">
-                <div id="resultados-anime-chat"></div>
-              </div>
               <form id="form-mensaje" class="chat-form">
               <button type="button" id="btn-picker-anime" title="Enviar un anime" aria-label="Enviar un anime">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -783,6 +775,14 @@ if (indexpagination) {
                 </svg>
               </button>
             </form>
+            </div>
+            <div id="picker-anime" class="picker-anime hidden">
+              <div class="picker-cabeza">
+                <strong>¿Qué quieres enviar?</strong>
+                <button type="button" id="btn-cerrar-picker" aria-label="Cerrar">×</button>
+              </div>
+              <input type="text" id="input-buscar-anime-chat" placeholder="Buscar anime..." autocomplete="off">
+              <div id="resultados-anime-chat"></div>
             </div>
           </div>
         </section>
