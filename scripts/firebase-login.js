@@ -4,11 +4,33 @@ import { getFirestore, doc, getDoc, setDoc, serverTimestamp, arrayUnion } from "
 import { firebaseConfig, googleOneTapClientId } from "./firebaseconfig.js";
 import { mountThemeDots } from "./theme-dots.js";
 import { asegurarPerfilPublico, eliminarTokenPushActual } from "./amigos-api.js";
+import { mostrarPildora } from "./utils.js";
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const provider = new GoogleAuthProvider();
+
+// Prompt de instalación PWA (Chrome/Edge/Android). Se guarda cuando el
+// navegador lo dispara y se usa desde el botón "Instalar app" del modal.
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+});
+
+function esDispositivoIOS() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function appYaInstalada() {
+  return window.matchMedia('(display-mode: standalone)').matches
+    || navigator.standalone === true;
+}
 
 const cargarTemaDesdeFirestore = async () => {
   if (!auth.currentUser) return;
@@ -212,6 +234,19 @@ function crearmodal(user = false) {
     modal.innerHTML = `<button id='confirm-login' class="modal-btn-b">Iniciar sesión</button>` + modal.innerHTML;
   }
 
+  // Botón "Instalar app" debajo del botón principal. Solo aparece si el
+  // navegador puede instalarla (prompt disponible) o en iOS, donde la
+  // instalación es manual desde Compartir → "Añadir a pantalla de inicio".
+  if (!appYaInstalada() && (deferredInstallPrompt || esDispositivoIOS())) {
+    const botonInstall = `<button id="install-app" type="button">Instalar app</button>`;
+    const botonLogout = modal.querySelector('#confirm-logout');
+    if (botonLogout) {
+      botonLogout.insertAdjacentHTML('beforebegin', botonInstall);
+    } else {
+      modal.querySelector('#confirm-login')?.insertAdjacentHTML('afterend', botonInstall);
+    }
+  }
+
   modal.insertAdjacentHTML('beforeend', '<div class="theme-dots" id="theme-dots"></div>');
 
   document.body.appendChild(modal);
@@ -263,6 +298,23 @@ function crearmodal(user = false) {
       e.preventDefault();
       e.stopPropagation();
       await logoutConGoogle();
+    });
+  }
+
+  // --- Botón Instalar app (PWA) ---
+  const installBtn = modal.querySelector('#install-app');
+  if (installBtn) {
+    installBtn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice.catch(() => ({}));
+        deferredInstallPrompt = null;
+        if (outcome === 'accepted') installBtn.remove();
+      } else {
+        mostrarPildora('En Safari: botón Compartir → "Añadir a pantalla de inicio"');
+      }
     });
   }
 

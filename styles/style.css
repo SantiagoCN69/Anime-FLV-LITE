@@ -1784,6 +1784,17 @@ h4 {
     -webkit-mask-image: url("../icons/settings.svg");
   mask-image: url("../icons/settings.svg");
 }
+#install-app {
+  color: var(--btn);
+}
+#install-app::before {
+    -webkit-mask-image: url("../icons/install.svg");
+  mask-image: url("../icons/install.svg");
+  background-color: var(--btn);
+}
+#install-app:hover {
+  background: color-mix(in srgb, var(--btn) 10%, transparent);
+}
 .logout-modal button, .logout-modal a {
   border-radius: 18px;
 }
