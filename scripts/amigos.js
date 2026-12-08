@@ -1004,7 +1004,16 @@ const vvTeclado = window.visualViewport;
 function ajustarAlturaTeclado() {
   const layout = els.layoutAmigos;
   if (!layout || !vvTeclado) return;
-  const tecladoVisible = window.innerHeight - vvTeclado.height > 100;
+  // Exigir un campo de texto enfocado: sin él la diferencia de altura
+  // puede venir de la barra del navegador y no del teclado, y fijar
+  // vv.height dejaría el layout tapado por la barra de gestos.
+  const activo = document.activeElement;
+  const hayInputEnfocado = activo === els.inputMensaje
+    || activo === els.inputBuscarAnime
+    || activo?.tagName === 'INPUT'
+    || activo?.tagName === 'TEXTAREA';
+  const tecladoVisible = hayInputEnfocado
+    && window.innerHeight - vvTeclado.height > 120;
   const aplicar = tecladoVisible
     && window.matchMedia('(max-width: 600px)').matches
     && layout.classList.contains('chat-abierto');
@@ -1013,6 +1022,11 @@ function ajustarAlturaTeclado() {
 
 vvTeclado?.addEventListener('resize', ajustarAlturaTeclado);
 vvTeclado?.addEventListener('scroll', ajustarAlturaTeclado);
+// El foco puede cambiar antes de que visualViewport emita resize.
+els.inputMensaje?.addEventListener('focus', ajustarAlturaTeclado);
+els.inputMensaje?.addEventListener('blur', ajustarAlturaTeclado);
+els.inputBuscarAnime?.addEventListener('focus', ajustarAlturaTeclado);
+els.inputBuscarAnime?.addEventListener('blur', ajustarAlturaTeclado);
 
 // ---------- Picker de anime en el chat ----------
 
