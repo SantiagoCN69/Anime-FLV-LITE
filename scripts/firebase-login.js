@@ -73,14 +73,23 @@ async function fusionarVistosAnonimos(uid) {
     return;
   }
 
+  // Las claves cuya escritura falla quedan en localStorage para que el
+  // próximo intento (el segundo disparo tras el reload o el siguiente
+  // login) las reintente; solo se borran las migradas con éxito.
+  const fallidas = new Set();
   await Promise.all(pendientes.map(async (clave) => {
+    let datos = null;
     try {
-      const datos = JSON.parse(localStorage.getItem(clave) || 'null');
-      const vistos = Array.isArray(datos?.v)
-        ? [...new Set(datos.v.map(String))]
-        : [];
-      if (!vistos.length) return;
+      datos = JSON.parse(localStorage.getItem(clave) || 'null');
+    } catch {
+      return; // JSON corrupto: no hay nada útil que migrar, se borra abajo
+    }
+    const vistos = Array.isArray(datos?.v)
+      ? [...new Set(datos.v.map(String))]
+      : [];
+    if (!vistos.length) return;
 
+    try {
       const animeId = clave.slice(PREFIJO_VISTOS_ANON.length);
       const ref = doc(db, 'usuarios', uid, 'caps-vistos', animeId);
       // esFinalizadoPorVistos solo se escribe si falta: sin el campo la
@@ -96,18 +105,19 @@ async function fusionarVistosAnonimos(uid) {
         ...(!tieneFlag ? { esFinalizadoPorVistos: false } : {})
       }, { merge: true });
     } catch (e) {
+      fallidas.add(clave);
       console.warn('[login] No se pudo migrar progreso anónimo de', clave, e);
     }
   }));
 
-  // Con sesión las marcas anónimas ya no hacen falta: se barre todo el
-  // almacenamiento local anónimo (incluye claves que fallaron al migrar
-  // y las cachés "continuar viendo" del usuario sin sesión).
+  // Con sesión las marcas anónimas ya no hacen falta: se barren las
+  // migradas y las cachés "continuar viendo" del usuario sin sesión.
+  // Las que fallaron (fallidas) se conservan para reintento.
   try {
     const clavesBorrar = [];
     for (let i = 0; i < localStorage.length; i++) {
       const clave = localStorage.key(i);
-      if (!clave) continue;
+      if (!clave || fallidas.has(clave)) continue;
       if (clave.startsWith(PREFIJO_VISTOS_ANON)
           || clave === 'ultimosCapsVistosCache_null'
           || clave === 'estadoHistorialCache_null') {
