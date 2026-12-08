@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-auth.js";
 import {
   getFirestore,
   collection,
@@ -289,6 +289,60 @@ export async function asegurarPerfilPublico() {
   throw new Error('No se pudo reservar un código de amigo único.');
 }
 
+export async function cambiarNombrePublico(nombre) {
+  const user = auth.currentUser;
+  const limpio = (nombre || '').trim().replace(/\s+/g, ' ');
+  if (!user) throw new Error('No hay sesión activa.');
+  if (!limpio) throw new Error('El nombre no puede estar vacío.');
+  if (limpio.length > 40) throw new Error('El nombre es demasiado largo.');
+
+  await updateProfile(user, { displayName: limpio });
+  await asegurarPerfilPublico();
+
+  await setDoc(doc(db, 'usuariosPublicos', user.uid), {
+    nombre: limpio,
+    nombreKey: normalizarNombre(limpio),
+    actualizado: serverTimestamp()
+  }, { merge: true });
+
+  try {
+    await setDoc(doc(db, 'usuarios', user.uid), {
+      nombre: limpio,
+      lastUpdated: serverTimestamp()
+    }, { merge: true });
+  } catch {}
+
+  try { localStorage.setItem('cachedUserDisplayName', limpio); } catch {}
+
+  // Las solicitudes guardan el nombre como snapshot inmutable (las reglas
+  // de Firestore impiden cambiarlo), así que el nombre nuevo se propaga
+  // por bandeja/*/deNombre (RTDB) y listarAmigos() lo refresca desde
+  // usuariosPublicos en cada carga.
+  try {
+    const col = collection(db, 'solicitudes');
+    const [comoDe, comoPara] = await Promise.all([
+      getDocs(query(col, where('de', '==', user.uid), where('estado', '==', 'aceptada'))),
+      getDocs(query(col, where('para', '==', user.uid), where('estado', '==', 'aceptada')))
+    ]);
+    const amigosUids = new Set();
+    comoDe.docs.forEach(d => amigosUids.add(d.data().para));
+    comoPara.docs.forEach(d => amigosUids.add(d.data().de));
+
+    if (amigosUids.size) {
+      const cambiosBandeja = {};
+      amigosUids.forEach(amigoUid => {
+        cambiosBandeja[`bandeja/${amigoUid}/${user.uid}/deNombre`] = limpio;
+      });
+      await update(ref(dbRt), cambiosBandeja);
+    }
+    invalidarCacheAmigos();
+  } catch (e) {
+    console.warn('No se pudo propagar el nuevo nombre a amigos:', e);
+  }
+
+  return limpio;
+}
+
 export async function obtenerPerfilPublico(uid) {
   const snap = await getDoc(doc(db, 'usuariosPublicos', uid));
   return snap.exists() ? { uid, ...snap.data() } : null;
@@ -478,6 +532,17 @@ export async function listarAmigos() {
         foto: (s.de === user.uid ? s.paraFoto : s.deFoto) || ''
       });
     });
+
+    // Las solicitudes guardan nombre/foto como snapshot del momento del
+    // envío; si el otro usuario cambió su nombre después, el perfil
+    // público tiene el valor actual y lo pisamos aquí.
+    await Promise.all([...amigos.values()].map(async (a) => {
+      try {
+        const perfil = await obtenerPerfilPublico(a.uid);
+        if (perfil?.nombre) a.nombre = perfil.nombre;
+        if (perfil?.foto) a.foto = perfil.foto;
+      } catch {}
+    }));
 
     amigosCacheData = [...amigos.values()];
     amigosCacheTs = Date.now();

@@ -392,6 +392,12 @@ try {
   }
 } catch {}
 
+// Otras pantallas (p. ej. Preferencias) pueden cambiar el nombre público;
+// updateProfile no dispara onAuthStateChanged, así que se repinta a mano.
+window.addEventListener('nombre-usuario-cambiado', () => {
+  if (userCached) updateUIForUser(userCached);
+});
+
 onAuthStateChanged(auth, (user) => {
   if (userCached?.uid === user?.uid && user !== null && !isFirstLoad) {
     return;

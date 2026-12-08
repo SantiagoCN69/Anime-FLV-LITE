@@ -1,5 +1,7 @@
 import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 import { auth, db, loginConGoogle, logoutConGoogle } from "./firebase-login.js";
+import { cambiarNombrePublico } from "./amigos-api.js";
+import { mostrarPildora } from "./utils.js";
 import { mountThemeDots } from "./theme-dots.js";
 
 const THEME_CONFIG = {
@@ -51,6 +53,8 @@ const updateUIForUser = (user) => {
       if (p) p.textContent = user.email || 'Sesión activa';
     }
     btnAuth.textContent = 'Cerrar sesión';
+    const pNombre = document.getElementById('nombre-publico-actual');
+    if (pNombre) pNombre.textContent = user.displayName || '—';
   } else {
     if (userInfo) {
       const h3 = userInfo.querySelector('h3');
@@ -59,6 +63,8 @@ const updateUIForUser = (user) => {
       if (p) p.textContent = 'Invitado';
     }
     btnAuth.textContent = 'Iniciar sesión';
+    const pNombre = document.getElementById('nombre-publico-actual');
+    if (pNombre) pNombre.textContent = 'Inicia sesión para cambiarlo';
   }
 };
 
@@ -381,6 +387,58 @@ function initPreferencias() {
         logoutConGoogle();
       } else {
         loginConGoogle();
+      }
+    });
+  }
+
+  const modalNombre = document.getElementById('modal-cambiar-nombre');
+  const btnCambiarNombre = document.getElementById('btn-cambiar-nombre');
+  if (modalNombre && btnCambiarNombre) {
+    const inputNombre = modalNombre.querySelector('#input-nombre-publico');
+    const btnNombreCancelar = modalNombre.querySelector('#btn-nombre-cancelar');
+    const btnNombreConfirmar = modalNombre.querySelector('#btn-nombre-confirmar');
+    const cerrarModalNombre = () => modalNombre.classList.add('hidden');
+
+    btnCambiarNombre.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (!(auth.currentUser || userCached)) {
+        document.getElementById('btn-auth')?.click();
+        return;
+      }
+      inputNombre.value = auth.currentUser?.displayName
+        || localStorage.getItem('cachedUserDisplayName')
+        || '';
+      modalNombre.classList.remove('hidden');
+      requestAnimationFrame(() => inputNombre.focus());
+    });
+
+    btnNombreCancelar.addEventListener('click', cerrarModalNombre);
+    modalNombre.querySelector('.nombre-modal-fondo').addEventListener('click', cerrarModalNombre);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modalNombre.classList.contains('hidden')) cerrarModalNombre();
+    });
+    inputNombre.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') btnNombreConfirmar.click();
+    });
+
+    btnNombreConfirmar.addEventListener('click', async () => {
+      const nombre = inputNombre.value.trim();
+      if (!nombre) {
+        mostrarPildora('Escribe un nombre', 'error');
+        return;
+      }
+      btnNombreConfirmar.disabled = true;
+      try {
+        await cambiarNombrePublico(nombre);
+        cerrarModalNombre();
+        updateUIForUser(auth.currentUser);
+        window.dispatchEvent(new CustomEvent('nombre-usuario-cambiado'));
+        mostrarPildora('Nombre actualizado', 'success');
+      } catch (error) {
+        console.error('[Preferencias] Error cambiando nombre:', error);
+        mostrarPildora(error?.message || 'No se pudo cambiar el nombre', 'error');
+      } finally {
+        btnNombreConfirmar.disabled = false;
       }
     });
   }

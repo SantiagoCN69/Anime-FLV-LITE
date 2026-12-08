@@ -309,6 +309,24 @@
           </div>
         </div>
 
+        <div class="setting-row">
+          <div class="setting-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+            </svg>
+          </div>
+          <div class="setting-info">
+            <h3>Nombre público</h3>
+            <p id="nombre-publico-actual">El nombre que ven tus amigos en AniZen</p>
+          </div>
+          <div class="setting-action">
+            <button type="button" id="btn-cambiar-nombre" class="btn-outline">
+              Cambiar
+            </button>
+          </div>
+        </div>
+
       </div>
     </section>
 
@@ -372,6 +390,19 @@
         </a>
       </div>
     </section>
+
+    <div id="modal-cambiar-nombre" class="nombre-modal hidden" role="dialog" aria-modal="true" aria-labelledby="nombre-modal-titulo">
+      <div class="nombre-modal-fondo"></div>
+      <div class="nombre-modal-caja">
+        <h3 id="nombre-modal-titulo">Cambiar nombre público</h3>
+        <p>Es el nombre que ven tus amigos en AniZen.</p>
+        <input type="text" id="input-nombre-publico" maxlength="40" placeholder="Tu nombre público" autocomplete="off">
+        <div class="nombre-modal-botones">
+          <button type="button" id="btn-nombre-cancelar">Cancelar</button>
+          <button type="button" id="btn-nombre-confirmar">Confirmar</button>
+        </div>
+      </div>
+    </div>
 
   </main>
 </body>
