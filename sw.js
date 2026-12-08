@@ -1,5 +1,71 @@
 
-const CACHE_VERSION = 'v8.7.75';
+importScripts('https://www.gstatic.com/firebasejs/11.8.0/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/11.8.0/firebase-messaging-compat.js');
+// La config de Firebase vive en firebase-sw-config.js (gitignored),
+// igual que scripts/firebaseconfig.js para el frontend.
+importScripts('/firebase-sw-config.js');
+
+// Recorta el avatar del remitente en círculo: showNotification no acepta
+// CSS y en Windows el icono se muestra cuadrado. FileReader no existe en
+// Service Workers, así que el PNG se pasa a data URL con btoa.
+async function crearAvatarCircular(url) {
+  if (!url) return '/icons/icon3.png';
+  try {
+    const res = await fetch(url, { mode: 'cors' });
+    const blob = await res.blob();
+    const bitmap = await createImageBitmap(blob);
+
+    const size = 192;
+    const canvas = new OffscreenCanvas(size, size);
+    const ctx = canvas.getContext('2d');
+
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.clip();
+
+    const min = Math.min(bitmap.width, bitmap.height);
+    const sx = (bitmap.width - min) / 2;
+    const sy = (bitmap.height - min) / 2;
+    ctx.drawImage(bitmap, sx, sy, min, min, 0, 0, size, size);
+
+    const outBlob = await canvas.convertToBlob({ type: 'image/png' });
+    const bytes = new Uint8Array(await outBlob.arrayBuffer());
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return 'data:image/png;base64,' + btoa(binary);
+  } catch {
+    return url;
+  }
+}
+
+firebase.messaging().onBackgroundMessage(async (payload) => {
+  const data = payload.data || {};
+  const iconoCircular = await crearAvatarCircular(data.icono);
+  const hayAnime = !!data.animeId;
+
+  const opciones = {
+    body: data.cuerpo || '',
+    icon: iconoCircular,
+    badge: '/icons/icon3.png',
+    tag: data.convId || 'anizen-chat',
+    renotify: true,
+    data: {
+      url: data.url || '/?amigos',
+      animeId: data.animeId || '',
+      animeCapitulo: data.animeCapitulo || ''
+    }
+  };
+
+  // Portada grande (solo la muestran algunos SO: Android/Chrome).
+  if (data.animePortada) opciones.image = data.animePortada;
+  // Botón "Ver anime" cuando el mensaje compartió uno.
+  if (hayAnime) opciones.actions = [{ action: 'ver-anime', title: 'Ver anime' }];
+
+  await self.registration.showNotification(data.titulo || 'AniZen', opciones);
+});
+
+const CACHE_VERSION = 'v8.7.77';
 
 const STATIC_CACHE = `anizenlite-static-${CACHE_VERSION}`;
 const PAGE_CACHE = `anizenlite-pages-${CACHE_VERSION}`;
@@ -459,6 +525,11 @@ self.addEventListener('sync', (event) => {
 // ─────────────────────────────────────────────
 // PUSH NOTIFICATIONS
 // ─────────────────────────────────────────────
+//
+// Los push de FCM los maneja firebase.messaging().onBackgroundMessage
+// (arriba). Este listener queda como respaldo para pushes que no vengan
+// de FCM; si el payload trae `data` (formato FCM) se ignora para no
+// duplicar la notificación.
 
 self.addEventListener('push', (event) => {
   let data = {
@@ -470,6 +541,10 @@ self.addEventListener('push', (event) => {
   try {
     if (event.data) {
       const payload = event.data.json();
+
+      if (payload && typeof payload.data === 'object' && payload.data !== null) {
+        return;
+      }
 
       data = {
         ...data,
@@ -516,8 +591,17 @@ self.addEventListener(
 
     event.notification.close();
 
-    const targetUrl =
-      event.notification.data?.url || '/';
+    const notifData = event.notification.data || {};
+    let targetUrl = notifData.url || '/';
+
+    // Botón "Ver anime": abre el capítulo o la ficha del anime
+    // en vez del chat.
+    if (event.action === 'ver-anime' && notifData.animeId) {
+      const cap = parseInt(notifData.animeCapitulo, 10);
+      targetUrl = Number.isFinite(cap) && cap > 0
+        ? `/?ver=${encodeURIComponent(notifData.animeId)}&episode=${cap}`
+        : `/?anime=${encodeURIComponent(notifData.animeId)}`;
+    }
 
     event.waitUntil(
       clients.matchAll({
@@ -526,8 +610,8 @@ self.addEventListener(
       })
       .then((clientList) => {
 
-        // Si la aplicación ya está abierta,
-        // reutilizar la ventana.
+        // Si la aplicación ya está abierta, se enfoca y se le avisa por
+        // postMessage para abrir el chat sin recargar la página.
         for (const client of clientList) {
           if (
             'focus' in client &&
@@ -535,8 +619,11 @@ self.addEventListener(
               self.location.origin
             )
           ) {
-            return client.navigate(targetUrl)
-              .then(() => client.focus());
+            client.postMessage({
+              tipo: 'ABRIR_CHAT',
+              url: targetUrl
+            });
+            return client.focus();
           }
         }
 

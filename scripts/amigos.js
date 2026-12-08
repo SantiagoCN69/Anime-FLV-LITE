@@ -15,7 +15,8 @@ import {
   suscribirLeidoPorOtro,
   marcarMensajesLeidos,
   vaciarConversacion,
-  idConversacion
+  idConversacion,
+  activarNotificacionesPush
 } from './amigos-api.js';
 import { mostrarPildora } from './utils.js';
 import {
@@ -929,6 +930,9 @@ els.btnEnviarMensaje?.addEventListener('pointerdown', (e) => {
 
 els.formMensaje?.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if ('Notification' in window && Notification.permission === 'default') {
+    activarNotificacionesPush().catch(() => {});
+  }
   const texto = els.inputMensaje.value.trim();
   if (!texto || !amigoActivo?.convId) return;
   els.inputMensaje.value = '';

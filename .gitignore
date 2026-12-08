@@ -4,6 +4,7 @@ node_modules/
 .env
 /google2d6cb3683403b733.html
 /scripts/firebaseconfig.js
+/firebase-sw-config.js
 /cloudflare/worker.js
 /netlify/functions/mal-proxy-v3.js
 

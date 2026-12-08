@@ -8,7 +8,8 @@ import {
   suscribirBandeja,
   suscribirEstado,
   suscribirLeidoPorOtro,
-  idConversacion
+  idConversacion,
+  activarNotificacionesPush
 } from './amigos-api.js';
 import { mostrarPildora } from './utils.js';
 import { loginConGoogle } from './firebase-login.js';
@@ -1050,6 +1051,9 @@ observarSesion(user => {
     asegurarSuscripcionNoLeidos();
     // Contador de solicitudes: una agregación barata, TTL 30s.
     refrescarBadgeAmigos();
+    if ('Notification' in window && Notification.permission === 'granted') {
+      activarNotificacionesPush().catch(() => {});
+    }
   } else {
     desuscribirBandeja?.();
     desuscribirBandeja = null;
@@ -1149,6 +1153,9 @@ export function abrirPopoverAmigos() {
   popover.classList.remove('hidden', 'cerrando');
   posicionarPopover();
   renderContenido();
+  if (usuarioActual() && 'Notification' in window && Notification.permission === 'default') {
+    activarNotificacionesPush().catch(() => {});
+  }
 }
 
 export function alternarPopoverAmigos() {
@@ -1159,6 +1166,18 @@ export function alternarPopoverAmigos() {
   } else {
     abrirPopoverAmigos();
   }
+}
+
+// El service worker avisa por postMessage cuando se toca una notificación
+// con la app ya abierta, para abrir el chat sin recargar la página.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (event) => {
+    const data = event.data || {};
+    if (data.tipo === 'ABRIR_CHAT' && typeof data.url === 'string') {
+      if (window.__spaNav) window.__spaNav(data.url);
+      else location.href = data.url;
+    }
+  });
 }
 
 function init() {

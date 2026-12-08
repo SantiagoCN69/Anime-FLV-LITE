@@ -33,7 +33,8 @@ import {
   limitToLast,
   get as rtGet
 } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-database.js";
-import { firebaseConfig } from "./firebaseconfig.js";
+import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-messaging.js";
+import { firebaseConfig, fcmVapidKey } from "./firebaseconfig.js";
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
@@ -117,6 +118,49 @@ export function observarSesion(callback) {
 
 export function usuarioActual() {
   return auth.currentUser;
+}
+
+const VAPID_KEY = fcmVapidKey;
+const ENDPOINT_PUSH = 'https://backend-animeflv-lite.onrender.com/api/notificar';
+
+export async function activarNotificacionesPush() {
+  const user = auth.currentUser;
+  if (!user || !('Notification' in window)) return false;
+  if (!(await isSupported())) return false;
+
+  const permiso = Notification.permission === 'granted'
+    ? 'granted'
+    : await Notification.requestPermission();
+  if (permiso !== 'granted') return false;
+
+  // FCM vive dentro de /sw.js (único service worker del sitio, scope /).
+  // Registrar otro SW en la misma raíz desplazaría a sw.js y dispararía
+  // el controllerchange → location.reload() de index.js.
+  await navigator.serviceWorker.register('/sw.js');
+  const reg = await navigator.serviceWorker.ready;
+  const messaging = getMessaging(app);
+  const token = await getToken(messaging, {
+    vapidKey: VAPID_KEY,
+    serviceWorkerRegistration: reg
+  });
+
+  if (token) {
+    await set(ref(dbRt, `tokens/${user.uid}/${token}`), {
+      ts: rtServerTimestamp()
+    });
+    localStorage.setItem('azFcmToken', token);
+    return true;
+  }
+  return false;
+}
+
+export async function eliminarTokenPushActual() {
+  const user = auth.currentUser;
+  const token = localStorage.getItem('azFcmToken');
+  if (user && token) {
+    await remove(ref(dbRt, `tokens/${user.uid}/${token}`)).catch(() => {});
+  }
+  localStorage.removeItem('azFcmToken');
 }
 
 function generarCodigoAmigo() {
@@ -476,6 +520,35 @@ export async function enviarMensaje(convId, { texto = '', anime = null } = {}) {
       [`bandeja/${user.uid}/${otroUid}/preview`]: preview,
       [`bandeja/${user.uid}/${otroUid}/actualizado`]: rtServerTimestamp()
     });
+
+    user.getIdToken().then((idToken) => {
+      fetch(ENDPOINT_PUSH, {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
+        },
+        body: JSON.stringify({
+          paraUid: otroUid,
+          remitenteNombre: user.displayName || 'Usuario de AniZen',
+          remitenteFoto: user.photoURL || '/icons/icon3.png',
+          cuerpo: textoPreview
+            ? textoPreview
+            : mensaje.anime?.capitulo != null
+              ? `Te compartió el episodio ${mensaje.anime.capitulo} de ${mensaje.anime.titulo || 'un anime'}`
+              : mensaje.anime?.titulo
+                ? `Te recomendó ${mensaje.anime.titulo}`
+                : 'Te envió un mensaje',
+          convId,
+          url: `/?amigos&amigo=${encodeURIComponent(user.uid)}`,
+          animeId: mensaje.anime?.id || '',
+          animeTitulo: mensaje.anime?.titulo || '',
+          animeCapitulo: mensaje.anime?.capitulo ?? '',
+          animePortada: mensaje.anime?.portada || ''
+        })
+      }).catch(() => {});
+    }).catch(() => {});
   }
 
   const resultado = { id: nuevoMsgRef.key, ...mensaje };

@@ -27,6 +27,12 @@
           ".write": "auth != null && (auth.uid === $uid || auth.uid === $otroUid)"
         }
       }
+    },
+    "tokens": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
     }
   }
 }
