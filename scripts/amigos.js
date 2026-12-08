@@ -1,0 +1,1388 @@
+import {
+  observarSesion,
+  usuarioActual,
+  asegurarPerfilPublico,
+  buscarUsuarios,
+  enviarSolicitudAMigo,
+  listarSolicitudes,
+  responderSolicitud,
+  cancelarSolicitud,
+  listarAmigos,
+  eliminarAmigo,
+  abrirConversacion,
+  enviarMensaje,
+  suscribirMensajes,
+  suscribirLeidoPorOtro,
+  marcarMensajesLeidos,
+  vaciarConversacion,
+  idConversacion
+} from './amigos-api.js';
+import { mostrarPildora } from './utils.js';
+import {
+  refrescarBadgeAmigos,
+  suscribirNoLeidos,
+  suscribirBandejaCompartida,
+  suscribirEstadosCompartidos,
+  sincronizarEstadosAmigos,
+  activarFeedAmigos,
+  soltarEstadosAmigos,
+  formatearUltimoMensaje,
+  textoEstadoAmigo,
+  sincronizarChecksUltimo
+} from './amigos-popover.js';
+
+const $ = (sel) => document.querySelector(sel);
+
+const els = {
+  listaAmigos: $('#lista-amigos'),
+  inputBuscar: $('#input-buscar-amigo'),
+  resultadosBuscar: $('#resultados-buscar-amigo'),
+  miCodigo: $('#mi-codigo'),
+  badgeSolicitudes: $('#badge-solicitudes'),
+  tabAmigos: $('#tab-amigos'),
+  tabSolicitudes: $('#tab-solicitudes'),
+  solicitudesRecibidas: $('#solicitudes-recibidas'),
+  solicitudesEnviadas: $('#solicitudes-enviadas'),
+  chatVacio: $('#chat-vacio'),
+  chatActivo: $('#chat-activo'),
+  chatAmigoFoto: $('#chat-amigo-foto'),
+  chatAmigoNombre: $('#chat-amigo-nombre'),
+  chatAmigoEstado: $('#chat-amigo-estado'),
+  btnChatMenu: $('#btn-chat-menu'),
+  chatMenu: $('#chat-menu'),
+  btnVaciarChat: $('#btn-vaciar-chat'),
+  btnEliminarAmigo: $('#btn-eliminar-amigo'),
+  btnVolverAmigos: $('#btn-volver-amigos'),
+  layoutAmigos: document.querySelector('.amigos-layout'),
+  mensajes: $('#mensajes'),
+  formMensaje: $('#form-mensaje'),
+  inputMensaje: $('#input-mensaje'),
+  btnEnviarMensaje: $('#btn-enviar-mensaje'),
+  btnPickerAnime: $('#btn-picker-anime'),
+  pickerAnime: $('#picker-anime'),
+  inputBuscarAnime: $('#input-buscar-anime-chat'),
+  btnCerrarPicker: $('#btn-cerrar-picker'),
+  resultadosAnime: $('#resultados-anime-chat'),
+  modalConfirmar: $('#modal-confirmar'),
+  modalConfirmarTitulo: $('#modal-confirmar-titulo'),
+  modalConfirmarTexto: $('#modal-confirmar-texto'),
+  btnModalCancelar: $('#btn-modal-cancelar'),
+  btnModalConfirmar: $('#btn-modal-confirmar')
+};
+let amigosCache = [];
+let noLeidosMapa = new Map();
+let bandejaMapa = new Map();
+let estadosMapa = new Map();
+let descartarNoLeidos = null;
+let descartarBandeja = null;
+let descartarEstados = null;
+let amigoActivo = null;
+let chatInicializado = false;
+let chatLeidoPorOtro = false;
+let idsMensajesVistos = new Set();
+let timerBusqueda = null;
+let versionBusqueda = 0;
+let timerBusquedaAnime = null;
+
+function escaparHtml(texto) {
+  return String(texto ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function avatarHtml(foto) {
+  const src = foto || 'icons/user.svg';
+  return `<img src="${escaparHtml(src)}" alt="" loading="lazy" onerror="this.src='icons/user.svg'">`;
+}
+
+function avatarConEstadoHtml(foto, online) {
+  return `
+    <span class="amigo-avatar-wrap">
+      ${avatarHtml(foto)}
+      <span class="estado-punto${online ? ' online' : ''}" aria-hidden="true"></span>
+    </span>`;
+}
+
+// ---------- Tabs ----------
+
+function activarTab(tab) {
+  document.querySelectorAll('.amigos-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  els.tabAmigos.classList.toggle('hidden', tab !== 'amigos');
+  els.tabSolicitudes.classList.toggle('hidden', tab !== 'solicitudes');
+}
+
+document.querySelectorAll('.amigos-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    activarTab(btn.dataset.tab);
+    if (btn.dataset.tab === 'solicitudes') cargarSolicitudes();
+  });
+});
+
+const tabInicial = new URLSearchParams(location.search).get('tab');
+if (tabInicial === 'solicitudes') activarTab('solicitudes');
+
+// ---------- Perfil propio ----------
+
+const CLAVE_CODIGO_AMIGO = 'azFriendCode';
+
+function renderBotonCodigo(codigo) {
+  els.miCodigo.innerHTML = `Tu código: <button type="button" id="btn-copiar-codigo" title="Toca para copiar">${escaparHtml(codigo)}</button>`;
+  $('#btn-copiar-codigo')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(codigo);
+      mostrarPildora('Código copiado', 'success');
+    } catch {
+      mostrarPildora('No se pudo copiar', 'error');
+    }
+  });
+}
+
+async function iniciarPerfil() {
+  const codigoCache = localStorage.getItem(CLAVE_CODIGO_AMIGO);
+  if (codigoCache) {
+    renderBotonCodigo(codigoCache);
+    return;
+  }
+
+  const perfil = await asegurarPerfilPublico();
+  if (!perfil) return;
+
+  if (perfil.codigo !== codigoCache) {
+    localStorage.setItem(CLAVE_CODIGO_AMIGO, perfil.codigo);
+    renderBotonCodigo(perfil.codigo);
+  }
+}
+
+// ---------- Amigos ----------
+
+function leerCacheAmigos(uid) {
+  try {
+    const data = JSON.parse(localStorage.getItem(`azAmigosCache:${uid}`));
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+function guardarCacheAmigos(uid, lista) {
+  try {
+    const minimo = lista.map(a => ({ uid: a.uid, nombre: a.nombre, foto: a.foto, codigo: a.codigo }));
+    localStorage.setItem(`azAmigosCache:${uid}`, JSON.stringify(minimo));
+  } catch {}
+}
+
+function ordenarAmigosPorReciente(lista) {
+  return [...lista].sort((a, b) => {
+    const tsA = bandejaMapa.get(a.uid)?.actualizado || 0;
+    const tsB = bandejaMapa.get(b.uid)?.actualizado || 0;
+    return tsB - tsA;
+  });
+}
+
+function htmlSkeletonMensajes() {
+  return [
+    '<div class="sk-msg suyo" style="width:55%"></div>',
+    '<div class="sk-msg mio" style="width:40%"></div>',
+    '<div class="sk-msg suyo" style="width:65%"></div>',
+    '<div class="sk-msg mio" style="width:45%"></div>'
+  ].join('');
+}
+
+async function cargarAmigos() {
+  const uid = usuarioActual()?.uid;
+  const cache = uid ? leerCacheAmigos(uid) : [];
+  if (cache.length) {
+    amigosCache = cache;
+    sincronizarEstadosAmigos(cache.map(a => a.uid));
+    renderAmigos();
+  }
+  try {
+    const lista = await listarAmigos();
+    amigosCache = lista;
+    if (uid) guardarCacheAmigos(uid, lista);
+    sincronizarEstadosAmigos(lista.map(a => a.uid));
+  } catch (e) {
+    console.error('Error cargando amigos:', e);
+    if (!cache.length) amigosCache = [];
+  }
+  renderAmigos();
+}
+
+function actualizarEstadoChatHeader() {
+  if (!els.chatAmigoEstado) return;
+  if (!amigoActivo) {
+    els.chatAmigoEstado.textContent = '';
+    return;
+  }
+  const estado = estadosMapa.get(amigoActivo.uid) || null;
+  const online = Boolean(estado?.online);
+  const actividad = textoEstadoAmigo(estado);
+  els.chatAmigoEstado.textContent = online
+    ? (actividad || 'En línea')
+    : (actividad || 'Desconectado');
+  els.chatAmigoEstado.classList.toggle('online', online);
+}
+
+function actualizarEstadosAmigos() {
+  els.listaAmigos.querySelectorAll('.amigo-item[data-amigo-uid]').forEach(item => {
+    const estado = estadosMapa.get(item.dataset.amigoUid) || null;
+    item.querySelector('.estado-punto')?.classList.toggle('online', Boolean(estado?.online));
+    const actividad = textoEstadoAmigo(estado, true);
+    const info = item.querySelector('.amigo-info');
+    let pie = info?.querySelector('.amigo-info-pie');
+    let el = item.querySelector('.amigo-actividad');
+    if (actividad && info) {
+      if (!pie) {
+        pie = document.createElement('div');
+        pie.className = 'amigo-info-pie';
+        info.appendChild(pie);
+      }
+      if (!el) {
+        el = document.createElement('span');
+        el.className = 'amigo-actividad';
+      }
+      pie.appendChild(el);
+      el.textContent = actividad;
+    } else {
+      el?.remove();
+    }
+  });
+  actualizarEstadoChatHeader();
+}
+
+function actualizarBadgesNoLeidos() {
+  const uid = usuarioActual()?.uid;
+  if (!uid) return;
+  els.listaAmigos.querySelectorAll('.amigo-item[data-amigo-uid]').forEach(item => {
+    const amigoUid = item.dataset.amigoUid;
+    const convId = idConversacion(uid, amigoUid);
+    const badge = item.querySelector('.badge-no-leidos');
+    const n = noLeidosMapa.get(convId) || 0;
+    if (n) {
+      if (!badge) {
+        const span = document.createElement('span');
+        span.className = 'badge-no-leidos';
+        item.appendChild(span);
+      }
+      const el = item.querySelector('.badge-no-leidos');
+      el.textContent = n > 99 ? '99+' : String(n);
+    } else {
+      badge?.remove();
+    }
+
+    const info = item.querySelector('.amigo-info');
+    const ultimo = formatearUltimoMensaje(bandejaMapa.get(amigoUid), uid);
+    let pie = info?.querySelector('.amigo-info-pie');
+    let sub = pie?.querySelector('.amigo-ultimo-msg');
+    if (ultimo && info) {
+      if (!pie) {
+        pie = document.createElement('div');
+        pie.className = 'amigo-info-pie';
+        info.appendChild(pie);
+      }
+      if (!sub) {
+        sub = document.createElement('span');
+        sub.className = 'amigo-ultimo-msg';
+        pie.insertBefore(sub, pie.querySelector('.amigo-actividad'));
+      }
+      sub.textContent = ultimo;
+      sub.classList.toggle('sin-leer', n > 0);
+    } else {
+      sub?.remove();
+      if (pie && !pie.querySelector('.amigo-actividad')) pie.remove();
+    }
+    sincronizarChecksUltimo(item, amigoUid, uid);
+  });
+}
+
+function renderAmigos() {
+  if (amigosCache.length === 0) {
+    els.listaAmigos.innerHTML = '<p class="span-carga amigos-vacio">Aún no tienes amigos. Busca por nombre o código arriba para agregar.</p>';
+    return;
+  }
+  const uid = usuarioActual()?.uid;
+  const ordenados = ordenarAmigosPorReciente(amigosCache);
+  els.listaAmigos.innerHTML = '';
+
+  ordenados.forEach(amigo => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'amigo-item' + (amigoActivo?.uid === amigo.uid ? ' activo' : '');
+    item.dataset.amigoUid = amigo.uid;
+    const convId = uid ? idConversacion(uid, amigo.uid) : null;
+    const n = convId ? (noLeidosMapa.get(convId) || 0) : 0;
+    const entradaBandeja = bandejaMapa.get(amigo.uid);
+    const ultimo = formatearUltimoMensaje(entradaBandeja, uid);
+    const estado = estadosMapa.get(amigo.uid) || null;
+    const online = Boolean(estado?.online);
+    const actividad = textoEstadoAmigo(estado, true);
+
+    item.innerHTML = `
+      ${avatarConEstadoHtml(amigo.foto, online)}
+      <div class="amigo-info">
+        <span class="amigo-nombre">${escaparHtml(amigo.nombre)}</span>
+        ${ultimo || actividad ? `<div class="amigo-info-pie">${ultimo ? `<span class="amigo-ultimo-msg${n ? ' sin-leer' : ''}">${escaparHtml(ultimo)}</span>` : ''}${actividad ? `<span class="amigo-actividad">${escaparHtml(actividad)}</span>` : ''}</div>` : ''}
+      </div>
+      ${n ? `<span class="badge-no-leidos">${n > 99 ? '99+' : n}</span>` : ''}`;
+    item.addEventListener('click', () => abrirChat(amigo));
+    els.listaAmigos.appendChild(item);
+    sincronizarChecksUltimo(item, amigo.uid, uid);
+  });
+}
+
+// ---------- Búsqueda de usuarios ----------
+
+const campoBuscar = (() => {
+  if (!els.inputBuscar) return null;
+  const wrap = document.createElement('div');
+  wrap.className = 'amigos-buscador-campo';
+  els.inputBuscar.parentNode.insertBefore(wrap, els.inputBuscar);
+  wrap.appendChild(els.inputBuscar);
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn-limpiar-busqueda hidden';
+  btn.setAttribute('aria-label', 'Limpiar búsqueda');
+  btn.textContent = '×';
+  wrap.appendChild(btn);
+
+  btn.addEventListener('click', () => {
+    clearTimeout(timerBusqueda);
+    els.inputBuscar.value = '';
+    actualizarBotonLimpiar();
+    els.resultadosBuscar.innerHTML = '';
+    els.resultadosBuscar.classList.add('hidden');
+    els.listaAmigos.classList.remove('hidden');
+    els.inputBuscar.focus();
+  });
+
+  return { wrap, btn };
+})();
+
+function actualizarBotonLimpiar() {
+  if (!campoBuscar || !els.inputBuscar) return;
+  const hayTexto = els.inputBuscar.value.length > 0;
+  campoBuscar.btn.classList.toggle('hidden', !hayTexto);
+  campoBuscar.wrap.classList.toggle('con-limpiar', hayTexto);
+}
+
+els.inputBuscar?.addEventListener('input', () => {
+  clearTimeout(timerBusqueda);
+  const version = ++versionBusqueda;
+  actualizarBotonLimpiar();
+  const texto = els.inputBuscar.value.trim();
+  els.listaAmigos.classList.toggle('hidden', texto.length >= 3);
+  if (texto.length < 3) {
+    els.resultadosBuscar.innerHTML = '';
+    els.resultadosBuscar.classList.add('hidden');
+    return;
+  }
+  timerBusqueda = setTimeout(() => buscarYRenderizar(texto, version), 500);
+});
+
+async function buscarYRenderizar(texto, version) {
+  try {
+    const resultados = await buscarUsuarios(texto);
+    if (version !== versionBusqueda || els.inputBuscar.value.trim() !== texto) return;
+    renderResultadosBusqueda(resultados);
+  } catch (e) {
+    console.error('Error buscando usuarios:', e);
+    els.resultadosBuscar.innerHTML = '<p class="span-carga amigos-vacio">Error al buscar.</p>';
+    els.resultadosBuscar.classList.remove('hidden');
+  }
+}
+
+function renderResultadosBusqueda(resultados) {
+  els.resultadosBuscar.classList.remove('hidden');
+  if (resultados.length === 0) {
+    els.resultadosBuscar.innerHTML = '<p class="span-carga amigos-vacio">Sin usuarios encontrados.</p>';
+    return;
+  }
+  els.resultadosBuscar.innerHTML = '';
+  resultados.forEach(usuario => {
+    const yaAmigo = amigosCache.some(a => a.uid === usuario.uid);
+    const item = document.createElement('div');
+    item.className = 'resultado-usuario';
+    item.innerHTML = `
+      ${avatarHtml(usuario.foto)}
+      <div class="resultado-usuario-info">
+        <strong>${escaparHtml(usuario.nombre)}</strong>
+        <small>${escaparHtml(usuario.codigo || '')}</small>
+      </div>`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-agregar-amigo';
+    btn.textContent = yaAmigo ? 'Amigos' : 'Agregar';
+    btn.disabled = yaAmigo;
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const res = await enviarSolicitudAMigo(usuario.uid);
+        mostrarPildora(res.mensaje, res.estado === 'error' ? 'error' : 'success');
+        if (res.estado === 'aceptada' || res.estado === 'ya_amigos') cargarAmigos();
+        actualizarBadgeSolicitudes();
+        btn.textContent = res.estado === 'error' ? 'Agregar' : 'Enviada';
+        btn.disabled = res.estado !== 'error';
+      } catch (e) {
+        console.error(e);
+        mostrarPildora('No se pudo enviar la solicitud', 'error');
+        btn.disabled = false;
+      }
+    });
+    item.appendChild(btn);
+    els.resultadosBuscar.appendChild(item);
+  });
+}
+
+// ---------- Solicitudes ----------
+
+let solicitudesCache = null;
+let solicitudesFirma = '';
+let solicitudesTs = 0;
+const SOLICITUDES_TTL = 30000;
+let solicitudEnCurso = null;
+
+function firmaSolicitudes(data) {
+  const firma = (l) => (l || []).map(s => `${s.id}:${s.estado}:${s.otroNombre || ''}`).join('|');
+  return `${firma(data?.recibidas)}#${firma(data?.enviadas)}`;
+}
+
+function pintarBadgeSolicitudes(n) {
+  els.badgeSolicitudes.textContent = n > 0 ? n : '';
+  els.badgeSolicitudes.classList.toggle('hidden', n === 0);
+  refrescarBadgeAmigos(n);
+}
+
+function cargarSolicitudes(forzar = false) {
+  if (solicitudEnCurso) return solicitudEnCurso;
+  if (!forzar && solicitudesCache && Date.now() - solicitudesTs < SOLICITUDES_TTL) {
+    pintarBadgeSolicitudes(solicitudesCache.recibidas.length);
+    return Promise.resolve();
+  }
+  solicitudEnCurso = (async () => {
+    try {
+      const data = await listarSolicitudes();
+      solicitudesCache = data;
+      solicitudesTs = Date.now();
+      const firma = firmaSolicitudes(data);
+      if (firma !== solicitudesFirma) {
+        solicitudesFirma = firma;
+        renderSolicitudes(els.solicitudesRecibidas, data.recibidas, true);
+        renderSolicitudes(els.solicitudesEnviadas, data.enviadas, false);
+      }
+      pintarBadgeSolicitudes((data.recibidas || []).length);
+    } catch (e) {
+      console.error('Error cargando solicitudes:', e);
+      if (!solicitudesFirma) {
+        els.solicitudesRecibidas.innerHTML = '<p class="amigos-vacio">Error al cargar.</p>';
+        els.solicitudesEnviadas.innerHTML = '<p class="amigos-vacio">Error al cargar.</p>';
+      }
+    }
+  })().finally(() => { solicitudEnCurso = null; });
+  return solicitudEnCurso;
+}
+
+async function actualizarBadgeSolicitudes() {
+  try {
+    await cargarSolicitudes();
+  } catch {}
+}
+
+function renderSolicitudes(contenedor, lista, sonRecibidas) {
+  if (lista.length === 0) {
+    contenedor.innerHTML = `<p class="amigos-vacio">${sonRecibidas ? 'No hay solicitudes.' : 'No enviaste solicitudes.'}</p>`;
+    return;
+  }
+  contenedor.innerHTML = '';
+  lista.forEach(s => {
+    const item = document.createElement('div');
+    item.className = 'solicitud-item';
+    item.innerHTML = `
+      ${avatarHtml(s.otroFoto)}
+      <div class="solicitud-info">
+        <strong>${escaparHtml(s.otroNombre)}</strong>
+        <small>${s.creado?.toDate ? s.creado.toDate().toLocaleDateString('es') : ''}</small>
+      </div>`;
+
+    if (sonRecibidas) {
+      const acciones = document.createElement('div');
+      acciones.className = 'solicitud-acciones';
+      const btnAceptar = document.createElement('button');
+      btnAceptar.type = 'button';
+      btnAceptar.className = 'btn-solicitud aceptar';
+      btnAceptar.textContent = 'Aceptar';
+      btnAceptar.addEventListener('click', async () => {
+        btnAceptar.disabled = btnRechazar.disabled = true;
+        try {
+          await responderSolicitud(s.id, true);
+          mostrarPildora('Solicitud aceptada', 'success');
+          cargarSolicitudes(true);
+          cargarAmigos();
+        } catch (e) {
+          console.error(e);
+          mostrarPildora('No se pudo aceptar', 'error');
+          btnAceptar.disabled = btnRechazar.disabled = false;
+        }
+      });
+      const btnRechazar = document.createElement('button');
+      btnRechazar.type = 'button';
+      btnRechazar.className = 'btn-solicitud rechazar';
+      btnRechazar.textContent = 'Rechazar';
+      btnRechazar.addEventListener('click', async () => {
+        btnAceptar.disabled = btnRechazar.disabled = true;
+        try {
+          await responderSolicitud(s.id, false);
+          cargarSolicitudes(true);
+        } catch (e) {
+          console.error(e);
+          mostrarPildora('No se pudo rechazar', 'error');
+          btnAceptar.disabled = btnRechazar.disabled = false;
+        }
+      });
+      acciones.append(btnAceptar, btnRechazar);
+      item.appendChild(acciones);
+    } else {
+      const btnCancelar = document.createElement('button');
+      btnCancelar.type = 'button';
+      btnCancelar.className = 'btn-solicitud rechazar';
+      btnCancelar.textContent = 'Cancelar';
+      btnCancelar.addEventListener('click', async () => {
+        btnCancelar.disabled = true;
+        try {
+          await cancelarSolicitud(s.id);
+          cargarSolicitudes(true);
+        } catch (e) {
+          console.error(e);
+          mostrarPildora('No se pudo cancelar', 'error');
+          btnCancelar.disabled = false;
+        }
+      });
+      item.appendChild(btnCancelar);
+    }
+    contenedor.appendChild(item);
+  });
+}
+
+// ---------- Chat ----------
+
+// Caché temporal de conversaciones: las últimas abiertas quedan
+// suscritas (LRU) para que volver a un chat sea instantáneo sin
+// re-descargar la ventana de mensajes ni repetir la consulta.
+const MAX_CHATS_VIVOS = 3;
+const chatsVivos = new Map();
+let chatEntradaActiva = null;
+
+// Persistencia ligera por conversación: la ventana de mensajes ya
+// descargada se guarda en localStorage para pintar al instante tras
+// recargar o cuando el chat sale del LRU, mientras la suscripción trae
+// los datos frescos.
+function leerCacheMensajes(convId) {
+  try {
+    const data = JSON.parse(localStorage.getItem(`azMsgs:${convId}`) || 'null');
+    return Array.isArray(data) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarCacheMensajes(convId, msgs) {
+  try {
+    localStorage.setItem(`azMsgs:${convId}`, JSON.stringify(msgs.slice(-50)));
+  } catch {}
+}
+
+function registrarChatVivo(convId, amigoUid) {
+  const existente = chatsVivos.get(convId);
+  if (existente) {
+    chatsVivos.delete(convId);
+    chatsVivos.set(convId, existente);
+    return existente;
+  }
+  const entrada = { amigoUid, mensajes: leerCacheMensajes(convId), leido: false, vistos: null };
+  let timerGuardar = null;
+  entrada.unsubMensajes = suscribirMensajes(convId, msgs => {
+    entrada.mensajes = msgs;
+    if (timerGuardar) clearTimeout(timerGuardar);
+    timerGuardar = setTimeout(() => guardarCacheMensajes(convId, msgs), 400);
+    if (amigoActivo?.convId === convId) renderMensajes(msgs);
+  });
+  entrada.unsubLeido = suscribirLeidoPorOtro(amigoUid, leido => {
+    entrada.leido = leido;
+    if (amigoActivo?.convId === convId) {
+      chatLeidoPorOtro = leido;
+      els.mensajes.querySelectorAll('.visto-checks').forEach(el => {
+        el.classList.toggle('visto-leido', leido);
+      });
+    }
+  });
+  chatsVivos.set(convId, entrada);
+  while (chatsVivos.size > MAX_CHATS_VIVOS) {
+    const [idViejo, viejo] = chatsVivos.entries().next().value;
+    viejo.unsubMensajes();
+    viejo.unsubLeido();
+    chatsVivos.delete(idViejo);
+  }
+  return entrada;
+}
+
+function cerrarTodosChatsVivos() {
+  for (const e of chatsVivos.values()) {
+    e.unsubMensajes();
+    e.unsubLeido();
+  }
+  chatsVivos.clear();
+}
+
+async function abrirChat(amigo) {
+  cerrarMenuChat();
+  if (chatEntradaActiva) {
+    chatEntradaActiva.vistos = idsMensajesVistos;
+    chatEntradaActiva = null;
+  }
+  amigoActivo = amigo;
+  els.layoutAmigos?.classList.add('chat-abierto');
+  renderAmigos();
+
+  els.chatVacio.classList.add('hidden');
+  els.chatActivo.classList.remove('hidden');
+  els.chatAmigoFoto.src = amigo.foto || 'icons/user.svg';
+  els.chatAmigoFoto.onerror = () => { els.chatAmigoFoto.src = 'icons/user.svg'; };
+  els.chatAmigoNombre.textContent = amigo.nombre;
+  actualizarEstadoChatHeader();
+
+  chatInicializado = false;
+  chatLeidoPorOtro = false;
+  cerrarPickerAnime();
+
+  try {
+    const convId = await abrirConversacion(amigo.uid);
+    amigoActivo.convId = convId;
+    const entrada = registrarChatVivo(convId, amigo.uid);
+    chatEntradaActiva = entrada;
+    idsMensajesVistos = entrada.vistos || new Set();
+    chatLeidoPorOtro = entrada.leido || false;
+
+    // Con caché se pinta al instante; la suscripción ya viva emite los
+    // mensajes frescos encima (y marca como nuevos los que llegaron
+    // mientras el chat estaba en segundo plano).
+    if (entrada.mensajes) {
+      renderMensajes(entrada.mensajes);
+    } else {
+      els.mensajes.innerHTML = htmlSkeletonMensajes();
+      els.mensajes.scrollTop = els.mensajes.scrollHeight;
+    }
+  } catch (e) {
+    console.error('Error abriendo conversación:', e);
+    els.mensajes.innerHTML = '<p class="span-carga amigos-vacio">No se pudo abrir el chat.</p>';
+  }
+}
+
+function cerrarChat() {
+  cerrarMenuChat();
+  els.layoutAmigos?.classList.remove('chat-abierto');
+  // La suscripción queda viva en chatsVivos (LRU): volver al chat es
+  // instantáneo y los mensajes nuevos actualizan el caché igual.
+  if (chatEntradaActiva) {
+    chatEntradaActiva.vistos = idsMensajesVistos;
+    chatEntradaActiva = null;
+  }
+  amigoActivo = null;
+  els.chatVacio.classList.remove('hidden');
+  els.chatActivo.classList.add('hidden');
+  actualizarEstadoChatHeader();
+  renderAmigos();
+}
+
+// ---------- Menú ⋮ del chat ----------
+
+function cerrarMenuChat() {
+  els.chatMenu?.classList.add('hidden');
+}
+
+els.btnChatMenu?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  els.chatMenu?.classList.toggle('hidden');
+});
+
+document.addEventListener('click', (e) => {
+  if (!els.chatMenu || els.chatMenu.classList.contains('hidden')) return;
+  if (!els.chatMenu.contains(e.target) && e.target !== els.btnChatMenu && !els.btnChatMenu?.contains(e.target)) {
+    cerrarMenuChat();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') cerrarMenuChat();
+});
+
+els.btnVolverAmigos?.addEventListener('click', cerrarChat);
+
+// ---------- Modal de confirmación genérico ----------
+
+let accionPendiente = null;
+
+function abrirModalConfirmacion({ titulo, texto, textoConfirmar = 'Confirmar', onConfirm }) {
+  els.modalConfirmarTitulo.textContent = titulo;
+  els.modalConfirmarTexto.textContent = texto;
+  els.btnModalConfirmar.textContent = textoConfirmar;
+  accionPendiente = onConfirm;
+  els.modalConfirmar.classList.remove('hidden');
+}
+
+function cerrarModalConfirmacion() {
+  els.modalConfirmar?.classList.add('hidden');
+  accionPendiente = null;
+}
+
+els.btnModalCancelar?.addEventListener('click', cerrarModalConfirmacion);
+els.modalConfirmar?.querySelector('.modal-confirmar-fondo')?.addEventListener('click', cerrarModalConfirmacion);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !els.modalConfirmar?.classList.contains('hidden')) cerrarModalConfirmacion();
+});
+
+els.btnModalConfirmar?.addEventListener('click', async () => {
+  const accion = accionPendiente;
+  if (!accion) return;
+  els.btnModalConfirmar.disabled = true;
+  try {
+    await accion();
+    cerrarModalConfirmacion();
+  } catch (e) {
+    console.error('Error confirmando acción:', e);
+    mostrarPildora('No se pudo completar la acción', 'error');
+  } finally {
+    els.btnModalConfirmar.disabled = false;
+  }
+});
+
+els.btnVaciarChat?.addEventListener('click', () => {
+  cerrarMenuChat();
+  const amigo = amigoActivo;
+  const convId = amigo?.convId;
+  if (!convId) return;
+  abrirModalConfirmacion({
+    titulo: '¿Vaciar chat?',
+    texto: `Se eliminarán todos los mensajes del chat con ${amigo.nombre}. Esta acción no se puede deshacer.`,
+    textoConfirmar: 'Vaciar',
+    onConfirm: async () => {
+      await vaciarConversacion(convId);
+      try { localStorage.removeItem(`azMsgs:${convId}`); } catch {}
+      const uid = usuarioActual()?.uid;
+      if (uid) {
+        try { localStorage.removeItem(`azChatCleared:${uid}:${convId}`); } catch {}
+      }
+      if (amigoActivo?.convId === convId) {
+        els.mensajes.innerHTML = '<p class="span-carga amigos-vacio">Chat vaciado.</p>';
+      }
+    }
+  });
+});
+
+els.btnEliminarAmigo?.addEventListener('click', () => {
+  cerrarMenuChat();
+  const amigo = amigoActivo;
+  if (!amigo) return;
+  abrirModalConfirmacion({
+    titulo: '¿Eliminar amigo?',
+    texto: `Se eliminará a ${amigo.nombre} de tus amigos. El chat se conserva, pero ya no podrán escribirse mensajes nuevos.`,
+    textoConfirmar: 'Eliminar',
+    onConfirm: async () => {
+      await eliminarAmigo(amigo.uid);
+      cerrarChat();
+      await cargarAmigos();
+      mostrarPildora(`${amigo.nombre} eliminado de tus amigos`);
+    }
+  });
+});
+
+function formatoHora(ts) {
+  const d = ts ? new Date(Number(ts)) : null;
+  if (!d || Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function etiquetaDia(ts) {
+  const d = ts ? new Date(Number(ts)) : null;
+  if (!d || Number.isNaN(d.getTime())) return null;
+  const hoy = new Date();
+  const ayer = new Date();
+  ayer.setDate(hoy.getDate() - 1);
+  const mismoDia = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (mismoDia(d, hoy)) return { clave: d.toDateString(), texto: 'Hoy' };
+  if (mismoDia(d, ayer)) return { clave: d.toDateString(), texto: 'Ayer' };
+  return {
+    clave: d.toDateString(),
+    texto: d.toLocaleDateString([], {
+      day: 'numeric',
+      month: 'short',
+      ...(d.getFullYear() !== hoy.getFullYear() ? { year: 'numeric' } : {})
+    })
+  };
+}
+
+function renderMensajes(mensajes) {
+  const mioUid = usuarioActual()?.uid;
+  els.mensajes.innerHTML = '';
+  if (mensajes.length === 0) {
+    chatInicializado = true;
+    return;
+  }
+  // Solo se marcan leídos cuando hay contador pendiente o mensajes
+  // entrantes que aún no se habían visto; evita escribir noLeidos:0
+  // en cada render (cada escritura re-dispara la bandeja completa).
+  const hayNuevosEntrantes = mioUid
+    ? mensajes.some(m => m.de !== mioUid && m.id && !idsMensajesVistos.has(m.id))
+    : false;
+  let diaPrevio = null;
+  mensajes.forEach(m => {
+    const dia = etiquetaDia(m.creado);
+    if (dia && dia.clave !== diaPrevio) {
+      diaPrevio = dia.clave;
+      const sep = document.createElement('div');
+      sep.className = 'chat-fecha-sep';
+      sep.innerHTML = `<span class="chat-fecha">${escaparHtml(dia.texto)}</span>`;
+      els.mensajes.appendChild(sep);
+    }
+    const burbuja = document.createElement('div');
+    const esMio = m.de === mioUid;
+    burbuja.className = `mensaje ${esMio ? 'mio' : 'suyo'}`;
+    if (chatInicializado && !idsMensajesVistos.has(m.id)) {
+      burbuja.classList.add('mensaje-nuevo');
+    }
+    if (m.id) idsMensajesVistos.add(m.id);
+
+    if (m.anime) {
+      const card = document.createElement('a');
+      card.className = 'mensaje-anime';
+      card.href = `/?anime=${encodeURIComponent(m.anime.id)}`;
+      const generos = m.anime.generos?.length ? m.anime.generos : generosDeAnime(m.anime.id);
+      const portada = m.anime.portada || portadaCdnAnime(m.anime.id);
+      const titulo = m.anime.titulo || tituloDeAnime(m.anime.id) || m.anime.id;
+      const metaLocal = metaAnimeLocal(m.anime.id);
+      const score = m.anime.score ?? metaLocal?.score;
+      const anio = m.anime.anio || metaLocal?.anio || '';
+      const metaHtml = (score || anio) ? `
+          <div class="mensaje-anime-meta">
+            ${score ? `<span class="mensaje-anime-score">★ ${escaparHtml(String(score))}</span>` : ''}
+            ${anio ? `<span class="mensaje-anime-anio">${escaparHtml(anio)}</span>` : ''}
+          </div>` : '';
+      card.innerHTML = `
+        ${portada ? `<img src="${escaparHtml(portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+        <div class="mensaje-anime-cuerpo">
+          <span class="mensaje-anime-titulo">${escaparHtml(titulo)}</span>
+          ${metaHtml}
+          ${generos.length ? `<span class="mensaje-generos">${generos.map(g => `<i>${escaparHtml(g)}</i>`).join('')}</span>` : ''}
+        </div>`;
+      burbuja.appendChild(card);
+      if (m.anime.capitulo != null) {
+        const verCap = document.createElement('a');
+        verCap.className = 'mensaje-ver-cap';
+        verCap.href = `/ver?id=${encodeURIComponent(m.anime.id)}&episode=${encodeURIComponent(m.anime.capitulo)}`;
+        verCap.textContent = `Ver cap ${m.anime.capitulo}`;
+        burbuja.appendChild(verCap);
+      }
+    }
+    if (m.texto) {
+      const p = document.createElement('p');
+      p.textContent = m.texto;
+      burbuja.appendChild(p);
+    }
+    const hora = formatoHora(m.creado);
+    if (hora) {
+      const elHora = document.createElement('span');
+      elHora.className = 'mensaje-hora';
+      elHora.textContent = hora;
+      burbuja.appendChild(elHora);
+    }
+    if (esMio) {
+      const visto = document.createElement('span');
+      visto.className = `visto-checks${chatLeidoPorOtro ? ' visto-leido' : ''}`;
+      visto.innerHTML = '<svg viewBox="0 0 18 12" width="18" height="12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 6.5L4.5 10L11 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 6.5L10.5 10L17 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      burbuja.appendChild(visto);
+    }
+    els.mensajes.appendChild(burbuja);
+  });
+  els.mensajes.scrollTop = els.mensajes.scrollHeight;
+  chatInicializado = true;
+
+  if (amigoActivo?.convId && mioUid && seccionAmigosVisible()) {
+    const noLeidos = noLeidosMapa.get(amigoActivo.convId) || 0;
+    if (noLeidos > 0 || hayNuevosEntrantes) {
+      marcarMensajesLeidos(amigoActivo.convId, mensajes, mioUid, noLeidos > 0)
+        .catch(e => console.error('Error marcando leídos:', e));
+    }
+  }
+}
+
+// En móvil, tocar el botón de enviar le quita el foco al input y se cierra
+// el teclado. Al prevenir el pointerdown el foco se mantiene y el click
+// (y por tanto el submit) sigue funcionando con Enter o con el dedo.
+els.btnEnviarMensaje?.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+});
+
+els.formMensaje?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const texto = els.inputMensaje.value.trim();
+  if (!texto || !amigoActivo?.convId) return;
+  els.inputMensaje.value = '';
+  els.inputMensaje.focus({ preventScroll: true });
+  chatLeidoPorOtro = false;
+  try {
+    await enviarMensaje(amigoActivo.convId, { texto });
+  } catch (err) {
+    console.error('Error enviando mensaje:', err);
+    mostrarPildora('No se pudo enviar el mensaje', 'error');
+  }
+});
+
+// ---------- Picker de anime en el chat ----------
+
+els.btnPickerAnime?.addEventListener('click', () => {
+  const abriendo = els.pickerAnime.classList.contains('hidden');
+  if (abriendo) {
+    els.pickerAnime.classList.remove('hidden');
+    requestAnimationFrame(() => requestAnimationFrame(() =>
+      els.pickerAnime.classList.add('picker-abierto')));
+    if (window.matchMedia('(min-width: 601px)').matches) {
+      els.inputBuscarAnime?.focus({ preventScroll: true });
+    }
+    renderPickerRecientes('');
+  } else {
+    cerrarPickerAnime();
+  }
+});
+
+els.btnCerrarPicker?.addEventListener('click', cerrarPickerAnime);
+
+let pickerCierreTimer = null;
+
+function cerrarPickerAnime() {
+  const picker = els.pickerAnime;
+  if (pickerCierreTimer) { clearTimeout(pickerCierreTimer); pickerCierreTimer = null; }
+  if (picker && !picker.classList.contains('hidden')) {
+    picker.classList.remove('picker-abierto');
+    pickerCierreTimer = setTimeout(() => {
+      pickerCierreTimer = null;
+      if (!picker.classList.contains('picker-abierto')) picker.classList.add('hidden');
+    }, 320);
+  } else {
+    picker?.classList.add('hidden');
+  }
+  if (els.inputBuscarAnime) els.inputBuscarAnime.value = '';
+  if (els.resultadosAnime) els.resultadosAnime.innerHTML = '';
+}
+
+function obtenerAnimesRecientes() {
+  const mapa = new Map();
+  try {
+    const cacheados = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith('anime_')) continue;
+      try {
+        const data = JSON.parse(localStorage.getItem(key));
+        if (data && (data.titulo || data.title)) {
+          cacheados.push({ id: key.slice(6), data, ts: data._cachedAt || 0 });
+        }
+      } catch {}
+    }
+    cacheados.sort((a, b) => b.ts - a.ts).slice(0, 8).forEach(({ id, data }) => {
+      mapa.set(id, normalizarAnimePicker(id, data));
+    });
+  } catch {}
+
+  try {
+    const recientes = JSON.parse(localStorage.getItem('busquedas_recientes') || '[]');
+    recientes.forEach(b => {
+      const id = b.id || idDeAnime(b);
+      if (id && !mapa.has(id)) {
+        mapa.set(id, { id, titulo: b.title || b.titulo || '', portada: b.cover || '', caps: [], type: b.type || '' });
+      }
+    });
+  } catch {}
+  return [...mapa.values()];
+}
+
+function normalizarAnimePicker(id, data) {
+  return {
+    id,
+    titulo: data.titulo || data.title || data.name || '',
+    portada: data.portada || data.cover || data.image || '',
+    caps: extraerCaps(data),
+    generos: Array.isArray(data.generos) ? data.generos.slice(0, 3) : [],
+    type: data.type || data.category || ''
+  };
+}
+
+function portadaCdnAnime(id) {
+  return id ? `https://cdn.jkdesa.com/assets/images/animes/image/${id}.jpg` : '';
+}
+
+function metaAnimeLocal(id) {
+  try {
+    const data = JSON.parse(localStorage.getItem(`anime_${id}`) || 'null');
+    if (!data) return null;
+    const anio = String(data.startDate || '').match(/(\d{4})/)?.[1] || '';
+    return { score: data.score || null, anio };
+  } catch {
+    return null;
+  }
+}
+
+function tituloDeAnime(id) {
+  try {
+    const data = JSON.parse(localStorage.getItem(`anime_${id}`) || 'null');
+    return data?.titulo || data?.title || data?.name || '';
+  } catch {
+    return '';
+  }
+}
+
+function generosDeAnime(id) {
+  try {
+    const data = JSON.parse(localStorage.getItem(`anime_${id}`) || 'null');
+    return Array.isArray(data?.generos) ? data.generos.slice(0, 3) : [];
+  } catch {
+    return [];
+  }
+}
+
+function extraerCaps(data) {
+  const eps = Array.isArray(data?.episodios) ? data.episodios : [];
+  return [...new Set(eps.map(e => Number(e?.number)).filter(n => Number.isFinite(n)))].sort((a, b) => a - b);
+}
+
+function capsDeAnime(id) {
+  try {
+    const data = JSON.parse(localStorage.getItem(`anime_${id}`) || 'null');
+    return data ? extraerCaps(data) : [];
+  } catch {
+    return [];
+  }
+}
+
+function renderPickerRecientes(filtro) {
+  const texto = filtro.trim().toLowerCase();
+  const lista = obtenerAnimesRecientes().filter(a => !texto || a.titulo.toLowerCase().includes(texto));
+  renderTarjetasAnime(lista.slice(0, 10));
+}
+
+els.inputBuscarAnime?.addEventListener('input', () => {
+  clearTimeout(timerBusquedaAnime);
+  const texto = els.inputBuscarAnime.value.trim();
+  if (texto.length < 2) {
+    renderPickerRecientes(texto);
+    return;
+  }
+  timerBusquedaAnime = setTimeout(() => buscarAnimeChat(texto), 350);
+});
+
+async function buscarAnimeChat(texto) {
+  try {
+    const res = await fetch(`https://backend-animeflv-lite.onrender.com/api/search?q=${encodeURIComponent(texto)}`);
+    if (!res.ok) throw new Error('Error de búsqueda');
+    const data = await res.json();
+    const resultados = data.data || data || [];
+    if (els.inputBuscarAnime.value.trim() !== texto) return;
+    renderTarjetasAnime(resultados.slice(0, 8).map(anime => {
+      const id = idDeAnime(anime);
+      return {
+        id,
+        titulo: anime.title || anime.name || '',
+        portada: anime.cover || anime.image || '',
+        caps: capsDeAnime(id),
+        generos: generosDeAnime(id),
+        type: anime.type || ''
+      };
+    }));
+  } catch (e) {
+    console.error('Error buscando anime:', e);
+    els.resultadosAnime.innerHTML = '<p class="span-carga amigos-vacio">Error al buscar.</p>';
+  }
+}
+
+function idDeAnime(anime) {
+  if (anime.id) return String(anime.id);
+  if (anime.url) {
+    const partes = anime.url.replace(/\/$/, '').split('/');
+    return partes[partes.length - 1];
+  }
+  return String(anime.title || anime.name || '').toLowerCase().replace(/\s+/g, '-');
+}
+
+async function enriquecerAnime(anime) {
+  const meta = metaAnimeLocal(anime.id) || {};
+  const out = {
+    ...anime,
+    generos: anime.generos?.length ? anime.generos : generosDeAnime(anime.id),
+    score: anime.score ?? meta.score ?? null,
+    anio: anime.anio || meta.anio || ''
+  };
+  const falta = !out.titulo || !out.portada || !out.generos?.length || out.score == null || !out.anio;
+  if (!falta) return out;
+  try {
+    const res = await fetch(`https://backend-animeflv-lite.onrender.com/api/anime?id=${encodeURIComponent(anime.id)}`);
+    if (res.ok) {
+      const data = await res.json();
+      out.titulo = out.titulo || data.title || data.titulo || data.name || '';
+      out.portada = out.portada || data.cover || data.portada || data.image || '';
+      const gens = Array.isArray(data.genres) ? data.genres : (Array.isArray(data.generos) ? data.generos : []);
+      if (!out.generos?.length && gens.length) out.generos = gens.slice(0, 3);
+      if (out.score == null && data.score != null) out.score = data.score;
+      if (!out.anio) out.anio = String(data.startDate || '').match(/(\d{4})/)?.[1] || '';
+    }
+  } catch {}
+  return out;
+}
+
+// Mientras un anime/capítulo se está enviando (enriquecer + escribir en
+// RTDB puede tardar), el resto del picker queda bloqueado para evitar
+// envíos duplicados por doble click o taps repetidos.
+let pickerEnviando = false;
+
+function marcarPickerEnviando(card) {
+  els.resultadosAnime?.classList.add('acp-bloqueado');
+  els.resultadosAnime?.querySelectorAll('.acp-card').forEach(c => {
+    c.classList.toggle('acp-deshabilitada', c !== card);
+  });
+  card?.classList.add('acp-enviando');
+  if (els.inputBuscarAnime) els.inputBuscarAnime.disabled = true;
+}
+
+function desmarcarPickerEnviando() {
+  pickerEnviando = false;
+  els.resultadosAnime?.classList.remove('acp-bloqueado');
+  els.resultadosAnime?.querySelectorAll('.acp-card').forEach(c => {
+    c.classList.remove('acp-deshabilitada', 'acp-enviando');
+  });
+  if (els.inputBuscarAnime) els.inputBuscarAnime.disabled = false;
+}
+
+async function enviarAnimeChat(anime, capitulo = null, origen = null) {
+  if (!amigoActivo?.convId || pickerEnviando) return;
+  pickerEnviando = true;
+  const card = origen?.closest?.('.acp-card') || null;
+  marcarPickerEnviando(card);
+  try {
+    const completo = await enriquecerAnime(anime);
+    const payload = { id: completo.id, titulo: completo.titulo, portada: completo.portada };
+    if (completo.generos?.length) payload.generos = completo.generos;
+    if (completo.score != null && completo.score !== '') payload.score = completo.score;
+    if (completo.anio) payload.anio = completo.anio;
+    if (capitulo != null && Number.isFinite(capitulo)) payload.capitulo = capitulo;
+    chatLeidoPorOtro = false;
+    await enviarMensaje(amigoActivo.convId, { anime: payload });
+    cerrarPickerAnime();
+  } finally {
+    desmarcarPickerEnviando();
+  }
+}
+
+function crearPanelCaps(anime) {
+  const panel = document.createElement('div');
+  panel.className = 'acp-caps hidden';
+
+  if (anime.caps.length) {
+    const grid = document.createElement('div');
+    grid.className = 'acp-caps-grid';
+    anime.caps.forEach(num => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'acp-cap-btn';
+      btn.textContent = num;
+      btn.addEventListener('click', async () => {
+        try { await enviarAnimeChat(anime, num, btn); }
+        catch (e) { console.error('Error enviando cap:', e); mostrarPildora('No se pudo enviar', 'error'); }
+      });
+      grid.appendChild(btn);
+    });
+    panel.appendChild(grid);
+  }
+
+  const fila = document.createElement('div');
+  fila.className = 'acp-cap-fila';
+  fila.innerHTML = `<input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Nº de capítulo" autocomplete="off">`;
+  const btnIr = document.createElement('button');
+  btnIr.type = 'button';
+  btnIr.className = 'acp-cap-ir';
+  btnIr.title = 'Enviar capítulo';
+  btnIr.setAttribute('aria-label', 'Enviar capítulo');
+  btnIr.innerHTML = '<svg viewBox="4.75 3.25 15.5 16.5" width="15" height="15" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19.5 11.5L6.5 4C5.8 3.6 5.2 4.2 5.5 5L7.8 11.5L5.5 18C5.2 18.8 5.8 19.4 6.5 19L19.5 11.5ZM7.8 11.5H19.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  btnIr.addEventListener('click', async () => {
+    const n = parseInt(fila.querySelector('input').value, 10);
+    if (!Number.isFinite(n) || n < 0) return;
+    try { await enviarAnimeChat(anime, n, btnIr); }
+    catch (e) { console.error('Error enviando cap:', e); mostrarPildora('No se pudo enviar', 'error'); }
+  });
+  fila.querySelector('input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); btnIr.click(); }
+  });
+  fila.appendChild(btnIr);
+  panel.appendChild(fila);
+  return panel;
+}
+
+function renderTarjetasAnime(lista) {
+  if (lista.length === 0) {
+    els.resultadosAnime.innerHTML = '<p class="span-carga amigos-vacio">Sin animes recientes.</p>';
+    return;
+  }
+  els.resultadosAnime.innerHTML = '';
+  lista.forEach(anime => {
+    const card = document.createElement('div');
+    card.className = 'acp-card';
+    card.innerHTML = `
+      ${anime.portada ? `<img class="acp-portada" src="${escaparHtml(anime.portada)}" alt="" loading="lazy" onerror="this.remove()">` : '<span class="acp-portada acp-sin-portada"></span>'}
+      <div class="acp-cuerpo">
+        <span class="acp-titulo">${escaparHtml(anime.titulo)}</span>
+        ${anime.type ? `<span class="acp-tipo">${escaparHtml(anime.type)}</span>` : ''}
+        <div class="acp-botones">
+          <button type="button" class="acp-btn acp-enviar">Enviar</button>
+          <button type="button" class="acp-btn acp-elegir">Elegir cap</button>
+        </div>
+      </div>`;
+
+    const btnEnviar = card.querySelector('.acp-enviar');
+    btnEnviar.addEventListener('click', async () => {
+      try { await enviarAnimeChat(anime, null, btnEnviar); }
+      catch (e) { console.error('Error enviando anime:', e); mostrarPildora('No se pudo enviar el anime', 'error'); }
+    });
+
+    const btnElegir = card.querySelector('.acp-elegir');
+    let panelCaps = null;
+    btnElegir.addEventListener('click', () => {
+      if (!panelCaps) {
+        panelCaps = crearPanelCaps(anime);
+        card.appendChild(panelCaps);
+      }
+      const abierto = !panelCaps.classList.contains('hidden');
+      panelCaps.classList.toggle('hidden', abierto);
+      btnElegir.classList.toggle('activo', !abierto);
+      card.classList.toggle('caps-abierto', !abierto);
+    });
+
+    els.resultadosAnime.appendChild(card);
+  });
+}
+
+document.addEventListener('click', (e) => {
+  if (!els.pickerAnime || els.pickerAnime.classList.contains('hidden')) return;
+  if (!els.pickerAnime.contains(e.target) && !els.btnPickerAnime.contains(e.target)) {
+    cerrarPickerAnime();
+  }
+});
+
+// ---------- Arranque ----------
+
+let amigosNavEnCurso = null;
+
+function quitarParamUrl(clave) {
+  const params = new URLSearchParams(location.search);
+  params.delete(clave);
+  const extras = [];
+  for (const [k, v] of params) {
+    if (k === 'amigos' && v === '') continue;
+    extras.push(`${k}=${encodeURIComponent(v)}`);
+  }
+  history.replaceState(null, '', `${location.pathname}?amigos${extras.length ? '&' + extras.join('&') : ''}`);
+}
+
+async function iniciarAmigos() {
+  if (amigosNavEnCurso) return amigosNavEnCurso;
+  amigosNavEnCurso = (async () => {
+    activarFeedAmigos();
+
+    // Listeners síncronos primero: se alimentan del caché de bandeja ya
+    // hidratado por activarFeedAmigos y no deben esperar a las queries.
+    if (!descartarNoLeidos) {
+      descartarNoLeidos = suscribirNoLeidos(mapa => {
+        noLeidosMapa = mapa;
+        actualizarBadgesNoLeidos();
+      });
+    }
+
+    if (!descartarBandeja) {
+      descartarBandeja = suscribirBandejaCompartida(mapa => {
+        bandejaMapa = mapa;
+        renderAmigos();
+      });
+    }
+
+    if (!descartarEstados) {
+      descartarEstados = suscribirEstadosCompartidos(mapa => {
+        estadosMapa = mapa;
+        actualizarEstadosAmigos();
+      });
+    }
+
+    await Promise.all([
+      iniciarPerfil(),
+      Promise.all([cargarAmigos(), actualizarBadgeSolicitudes()])
+    ]);
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('tab') === 'solicitudes') {
+      activarTab('solicitudes');
+      cargarSolicitudes();
+      quitarParamUrl('tab');
+    }
+
+    const uidAmigo = params.get('amigo');
+    if (uidAmigo) {
+      const amigo = amigosCache.find(a => a.uid === uidAmigo);
+      if (amigo) abrirChat(amigo);
+      else mostrarPildora('Ese amigo ya no está en tu lista', 'error');
+      quitarParamUrl('amigo');
+    }
+  })().finally(() => { amigosNavEnCurso = null; });
+  return amigosNavEnCurso;
+}
+
+window.__amigosNav = () => {
+  if (usuarioActual()) iniciarAmigos();
+};
+
+// La bandeja global sigue alimentando el badge del header, pero una página
+// oculta no conserva ni el chat abierto ni sus callbacks de renderizado.
+window.__amigosLeave = () => {
+  clearTimeout(timerBusqueda);
+  clearTimeout(timerBusquedaAnime);
+  cerrarChat();
+  descartarNoLeidos?.();
+  descartarNoLeidos = null;
+  descartarBandeja?.();
+  descartarBandeja = null;
+  descartarEstados?.();
+  descartarEstados = null;
+  soltarEstadosAmigos();
+};
+
+function seccionAmigosVisible() {
+  const seccion = document.getElementById('PaginaAmigos');
+  return !!seccion && !seccion.classList.contains('hidden');
+}
+
+observarSesion(async (user) => {
+  if (!user) {
+    descartarNoLeidos?.();
+    descartarNoLeidos = null;
+    descartarBandeja?.();
+    descartarBandeja = null;
+    descartarEstados?.();
+    descartarEstados = null;
+    cerrarTodosChatsVivos();
+    chatEntradaActiva = null;
+    idsMensajesVistos = new Set();
+    noLeidosMapa = new Map();
+    bandejaMapa = new Map();
+    estadosMapa = new Map();
+    if (!seccionAmigosVisible()) return;
+    els.miCodigo.innerHTML = 'Tu código: <span class="amigos-codigo-placeholder">AZ-XXXXXX</span>';
+    els.listaAmigos.innerHTML = '<p class="span-carga amigos-vacio">Inicia sesión para ver tus amigos.</p>';
+    els.solicitudesRecibidas.innerHTML = '<p class="amigos-vacio">Inicia sesión para ver solicitudes.</p>';
+    els.solicitudesEnviadas.innerHTML = '<p class="amigos-vacio">Inicia sesión para ver solicitudes.</p>';
+    return;
+  }
+  if (seccionAmigosVisible()) iniciarAmigos();
+});

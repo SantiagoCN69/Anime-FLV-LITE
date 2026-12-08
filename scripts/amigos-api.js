@@ -1,0 +1,642 @@
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-auth.js";
+import {
+  getFirestore,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  limit,
+  serverTimestamp,
+  runTransaction,
+  getCountFromServer
+} from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
+import {
+  getDatabase,
+  ref,
+  onValue,
+  onChildAdded,
+  onChildRemoved,
+  onDisconnect,
+  push,
+  set,
+  remove,
+  update,
+  increment as rtIncrement,
+  serverTimestamp as rtServerTimestamp,
+  query as rtQuery,
+  limitToLast,
+  get as rtGet
+} from "https://www.gstatic.com/firebasejs/11.8.0/firebase-database.js";
+import { firebaseConfig } from "./firebaseconfig.js";
+
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+export const db = getFirestore(app);
+export const dbRt = getDatabase(app);
+
+const ALFABETO_CODIGO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const solicitudIdPorAmigo = new Map();
+
+let presenciaUid = null;
+let desuscribirConexion = null;
+let conexionPresenciaRef = null;
+
+function activarPresencia(uid) {
+  if (presenciaUid === uid && conexionPresenciaRef) return;
+  desactivarPresencia();
+  presenciaUid = uid;
+
+  // Una entrada por pestaña/conexión: cerrar una no tumba la presencia
+  // de las demás. Cada cliente lee el nodo completo y deduce "en línea"
+  // mientras quede al menos una conexión registrada.
+  conexionPresenciaRef = push(ref(dbRt, `estado/${uid}/conexiones`));
+  const conectadoRef = ref(dbRt, '.info/connected');
+
+  desuscribirConexion = onValue(conectadoRef, async (snap) => {
+    if (!snap.val() || presenciaUid !== uid || !conexionPresenciaRef) return;
+    try {
+      await onDisconnect(conexionPresenciaRef).remove();
+      // Si la pestaña muere sin pasar por desactivarPresencia (crash,
+      // cierre del navegador), ultimaVez igual queda registrada.
+      await onDisconnect(ref(dbRt)).update({
+        [`estado/${uid}/ultimaVez`]: rtServerTimestamp()
+      });
+      await set(conexionPresenciaRef, { ts: rtServerTimestamp() });
+    } catch {}
+  });
+
+  // Limpia el campo heredado del esquema anterior (online/ultimaVez en
+  // la raíz); el nuevo esquema deriva ambos de las conexiones.
+  update(ref(dbRt, `estado/${uid}`), { online: null }).catch(() => {});
+}
+
+function desactivarPresencia() {
+  if (desuscribirConexion) {
+    desuscribirConexion();
+    desuscribirConexion = null;
+  }
+  const uid = presenciaUid;
+  const refConexion = conexionPresenciaRef;
+  conexionPresenciaRef = null;
+  presenciaUid = null;
+
+  if (!uid) return;
+
+  // La actividad "viendo" solo se borra cuando esta era la última
+  // conexión/pestaña del usuario: si quedan otras abiertas, su estado
+  // sigue siendo válido. Si la lectura falla se conserva por seguridad.
+  (async () => {
+    let quedanOtras = true;
+    try {
+      if (refConexion) await remove(refConexion);
+      const snap = await rtGet(ref(dbRt, `estado/${uid}/conexiones`));
+      const valor = snap.val();
+      quedanOtras = Boolean(valor && Object.keys(valor).length > 0);
+    } catch {}
+    update(ref(dbRt, `estado/${uid}`), {
+      ultimaVez: rtServerTimestamp(),
+      ...(quedanOtras ? {} : { actividad: null })
+    }).catch(() => {});
+  })();
+}
+
+onAuthStateChanged(auth, (user) => {
+  if (user) activarPresencia(user.uid);
+  else desactivarPresencia();
+});
+
+export function observarSesion(callback) {
+  return onAuthStateChanged(auth, callback);
+}
+
+export function usuarioActual() {
+  return auth.currentUser;
+}
+
+function generarCodigoAmigo() {
+  let codigo = '';
+  for (let i = 0; i < 6; i++) {
+    codigo += ALFABETO_CODIGO[Math.floor(Math.random() * ALFABETO_CODIGO.length)];
+  }
+  return `AZ-${codigo}`;
+}
+
+function normalizarNombre(nombre) {
+  return (nombre || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+export async function asegurarPerfilPublico() {
+  const user = auth.currentUser;
+  if (!user) return null;
+
+  const refDoc = doc(db, 'usuariosPublicos', user.uid);
+  // El código se reserva en un documento propio dentro de la misma
+  // transacción: no puede haber dos perfiles con el mismo AZ-XXXXXX.
+  for (let intento = 0; intento < 12; intento++) {
+    const resultado = await runTransaction(db, async (transaction) => {
+      const perfilSnap = await transaction.get(refDoc);
+      const datos = perfilSnap.exists() ? perfilSnap.data() : {};
+      const codigo = datos.codigo || generarCodigoAmigo();
+      const codigoRef = doc(db, 'codigosAmigo', codigo);
+      const codigoSnap = await transaction.get(codigoRef);
+
+      if (codigoSnap.exists() && codigoSnap.data().uid !== user.uid) return null;
+
+      const nombre = user.displayName || datos.nombre || 'Usuario';
+      const foto = user.photoURL || datos.foto || '';
+      const perfil = {
+        nombre,
+        foto,
+        codigo,
+        nombreKey: normalizarNombre(nombre),
+        actualizado: serverTimestamp()
+      };
+
+      if (!codigoSnap.exists()) {
+        transaction.set(codigoRef, { uid: user.uid, creado: serverTimestamp() });
+      }
+      if (!perfilSnap.exists()
+          || datos.nombre !== nombre
+          || datos.foto !== foto
+          || datos.codigo !== codigo
+          || datos.nombreKey !== perfil.nombreKey) {
+        transaction.set(refDoc, perfil, { merge: true });
+      }
+      return { uid: user.uid, nombre, foto, codigo, nombreKey: perfil.nombreKey };
+    });
+    if (resultado) return resultado;
+  }
+  throw new Error('No se pudo reservar un código de amigo único.');
+}
+
+export async function obtenerPerfilPublico(uid) {
+  const snap = await getDoc(doc(db, 'usuariosPublicos', uid));
+  return snap.exists() ? { uid, ...snap.data() } : null;
+}
+
+export async function buscarUsuarios(texto) {
+  const user = auth.currentUser;
+  if (!user) return [];
+
+  const limpio = (texto || '').trim();
+  if (limpio.length < 2) return [];
+
+  const resultados = new Map();
+  if (/^az-[a-z0-9]{6}$/i.test(limpio)) {
+    const codigoSnap = await getDoc(doc(db, 'codigosAmigo', limpio.toUpperCase()));
+    if (codigoSnap.exists()) {
+      const uid = codigoSnap.data().uid;
+      const perfil = await obtenerPerfilPublico(uid);
+      if (perfil) resultados.set(uid, perfil);
+    }
+  } else {
+    const prefijo = normalizarNombre(limpio);
+    const coleccionUsuarios = collection(db, 'usuariosPublicos');
+    const porNombre = await getDocs(
+      query(
+        coleccionUsuarios,
+        where('nombreKey', '>=', prefijo),
+        where('nombreKey', '<=', prefijo + '\uf8ff'),
+        limit(10)
+      )
+    );
+    porNombre.forEach(d => resultados.set(d.id, { uid: d.id, ...d.data() }));
+  }
+
+  resultados.delete(user.uid);
+  return [...resultados.values()];
+}
+
+function idSolicitud(uidA, uidB) {
+  return [uidA, uidB].sort().map(encodeURIComponent).join('--');
+}
+
+export async function enviarSolicitudAMigo(paraUid) {
+  const user = auth.currentUser;
+  if (!user) return { estado: 'error', mensaje: 'Inicia sesión para agregar amigos.' };
+  if (paraUid === user.uid) return { estado: 'error', mensaje: 'No puedes agregarte a ti mismo.' };
+
+  const perfil = await asegurarPerfilPublico();
+  const perfilOtro = await obtenerPerfilPublico(paraUid);
+  const refSolicitud = doc(db, 'solicitudes', idSolicitud(user.uid, paraUid));
+  const resultado = await runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(refSolicitud);
+    if (snap.exists()) {
+      const existente = snap.data();
+      if (existente.estado === 'aceptada') {
+        return { estado: 'ya_amigos', mensaje: 'Ya son amigos.' };
+      }
+      if (existente.estado === 'pendiente' && existente.de === paraUid) {
+        transaction.update(refSolicitud, { estado: 'aceptada', actualizado: serverTimestamp() });
+        return { estado: 'aceptada', mensaje: 'Solicitud aceptada: ahora son amigos.' };
+      }
+      if (existente.estado === 'pendiente') {
+        return { estado: 'enviada', mensaje: 'Ya enviaste una solicitud pendiente.' };
+      }
+      if (existente.estado === 'rechazada' && existente.de === user.uid) {
+        transaction.update(refSolicitud, { estado: 'pendiente', actualizado: serverTimestamp() });
+        return { estado: 'enviada', mensaje: 'Solicitud enviada.' };
+      }
+    }
+    transaction.set(refSolicitud, {
+      de: user.uid,
+      para: paraUid,
+      estado: 'pendiente',
+      deNombre: perfil?.nombre || user.displayName || 'Usuario',
+      deFoto: perfil?.foto || user.photoURL || '',
+      paraNombre: perfilOtro?.nombre || 'Usuario',
+      paraFoto: perfilOtro?.foto || '',
+      creado: serverTimestamp(),
+      actualizado: serverTimestamp()
+    });
+    return { estado: 'enviada', mensaje: 'Solicitud enviada.' };
+  });
+  if (resultado?.estado === 'aceptada') invalidarCacheAmigos();
+  return resultado;
+}
+
+export async function listarSolicitudes() {
+  const user = auth.currentUser;
+  if (!user) return { recibidas: [], enviadas: [] };
+
+  const col = collection(db, 'solicitudes');
+  const [recibidasSnap, enviadasSnap] = await Promise.all([
+    getDocs(query(col, where('para', '==', user.uid), where('estado', '==', 'pendiente'))),
+    getDocs(query(col, where('de', '==', user.uid), where('estado', '==', 'pendiente')))
+  ]);
+
+  const enriquecer = (snap, soyReceptor) => snap.docs.map(d => {
+    const s = { id: d.id, ...d.data() };
+    const otroUid = soyReceptor ? s.de : s.para;
+    return {
+      ...s,
+      otroUid,
+      otroNombre: (soyReceptor ? s.deNombre : s.paraNombre) || 'Usuario',
+      otroFoto: (soyReceptor ? s.deFoto : s.paraFoto) || ''
+    };
+  });
+
+  return {
+    recibidas: enriquecer(recibidasSnap, true),
+    enviadas: enriquecer(enviadasSnap, false)
+  };
+}
+
+export async function contarSolicitudesPendientes() {
+  const user = auth.currentUser;
+  if (!user) return 0;
+  const snap = await getCountFromServer(query(
+    collection(db, 'solicitudes'),
+    where('para', '==', user.uid),
+    where('estado', '==', 'pendiente')
+  ));
+  return snap.data().count;
+}
+
+export async function responderSolicitud(id, aceptar) {
+  await updateDoc(doc(db, 'solicitudes', id), {
+    estado: aceptar ? 'aceptada' : 'rechazada',
+    actualizado: serverTimestamp()
+  });
+  if (aceptar) invalidarCacheAmigos();
+}
+
+export async function cancelarSolicitud(id) {
+  await deleteDoc(doc(db, 'solicitudes', id));
+}
+
+export async function eliminarAmigo(amigoUid) {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Sin sesión');
+  const solicitudId = solicitudIdPorAmigo.get(amigoUid) || idSolicitud(user.uid, amigoUid);
+  await deleteDoc(doc(db, 'solicitudes', solicitudId));
+  solicitudIdPorAmigo.delete(amigoUid);
+  invalidarCacheAmigos();
+  // El chat se conserva pero los no-leídos del ex-amigo no deben seguir
+  // contando en el badge; las reglas permiten escribir ambas direcciones.
+  update(ref(dbRt), {
+    [`bandeja/${user.uid}/${amigoUid}/noLeidos`]: 0,
+    [`bandeja/${amigoUid}/${user.uid}/noLeidos`]: 0
+  }).catch(() => {});
+}
+
+// La lista de amigos se consulta en cada apertura del popover y de la
+// sección ?amigos; con TTL + dedup de llamadas en curso se evita releer
+// toda la colección de solicitudes en cada visita.
+const AMIGOS_TTL = 60000;
+let amigosCacheData = null;
+let amigosCacheTs = 0;
+let amigosEnCurso = null;
+
+export function invalidarCacheAmigos() {
+  amigosCacheData = null;
+  amigosCacheTs = 0;
+}
+
+export async function listarAmigos() {
+  const user = auth.currentUser;
+  if (!user) return [];
+  if (amigosCacheData && Date.now() - amigosCacheTs < AMIGOS_TTL) return amigosCacheData;
+  if (amigosEnCurso) return amigosEnCurso;
+
+  amigosEnCurso = (async () => {
+    const col = collection(db, 'solicitudes');
+    const [comoDe, comoPara] = await Promise.all([
+      getDocs(query(col, where('de', '==', user.uid), where('estado', '==', 'aceptada'))),
+      getDocs(query(col, where('para', '==', user.uid), where('estado', '==', 'aceptada')))
+    ]);
+
+    const amigos = new Map();
+    [...comoDe.docs, ...comoPara.docs].forEach(d => {
+      const s = d.data();
+      const otroUid = s.de === user.uid ? s.para : s.de;
+      if (amigos.has(otroUid)) return;
+      solicitudIdPorAmigo.set(otroUid, d.id);
+      amigos.set(otroUid, {
+        uid: otroUid,
+        nombre: (s.de === user.uid ? s.paraNombre : s.deNombre) || 'Usuario',
+        foto: (s.de === user.uid ? s.paraFoto : s.deFoto) || ''
+      });
+    });
+
+    amigosCacheData = [...amigos.values()];
+    amigosCacheTs = Date.now();
+    return amigosCacheData;
+  })().finally(() => { amigosEnCurso = null; });
+
+  return amigosEnCurso;
+}
+
+export function idConversacion(uidA, uidB) {
+  return JSON.stringify([uidA, uidB].sort());
+}
+
+function participantesConversacion(convId) {
+  try {
+    const ids = JSON.parse(convId);
+    return Array.isArray(ids) && ids.length === 2 && ids.every(id => typeof id === 'string')
+      ? ids
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function rutaMensajes(convId) {
+  const [uidA, uidB] = participantesConversacion(convId);
+  return uidA && uidB ? `mensajes/${uidA}/${uidB}` : null;
+}
+
+export async function abrirConversacion(amigoUid) {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Sin sesión');
+  return idConversacion(user.uid, amigoUid);
+}
+
+// Anti-spam: un envío idéntico (mismo texto/anime/capítulo) dentro de la
+// ventana se considera doble click o reintento y devuelve el resultado
+// anterior sin escribir un segundo nodo en RTDB.
+const VENTANA_ANTISPAM_MS = 2000;
+const ultimosEnvios = new Map();
+
+export async function enviarMensaje(convId, { texto = '', anime = null } = {}) {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Sin sesión');
+
+  const mensaje = {
+    de: user.uid,
+    creado: Date.now()
+  };
+  if (texto.trim()) mensaje.texto = texto.trim();
+  if (anime) {
+    mensaje.anime = {
+      id: anime.id,
+      titulo: anime.titulo || anime.title || '',
+      portada: anime.portada || anime.cover || anime.image || ''
+    };
+    if (anime.capitulo != null && Number.isFinite(Number(anime.capitulo))) {
+      mensaje.anime.capitulo = Number(anime.capitulo);
+    }
+    if (Array.isArray(anime.generos) && anime.generos.length) {
+      mensaje.anime.generos = anime.generos.slice(0, 3);
+    }
+    if (anime.score != null && anime.score !== '') mensaje.anime.score = anime.score;
+    if (anime.anio) mensaje.anime.anio = String(anime.anio);
+  }
+  if (!mensaje.texto && !mensaje.anime) return null;
+
+  const firma = `${convId}|${mensaje.texto || ''}|${mensaje.anime?.id || ''}|${mensaje.anime?.capitulo ?? ''}`;
+  const previo = ultimosEnvios.get(firma);
+  if (previo && Date.now() - previo.ts < VENTANA_ANTISPAM_MS) return previo.resultado;
+
+  const ruta = rutaMensajes(convId);
+  const otroUid = participantesConversacion(convId).find(id => id !== user.uid);
+  if (!ruta || !otroUid) throw new Error('Conversación inválida');
+  const nuevoMsgRef = push(ref(dbRt, ruta));
+  {
+    const textoPreview = mensaje.texto ? mensaje.texto.slice(0, 140) : '';
+    const animePreview = mensaje.anime
+      ? {
+          id: mensaje.anime.id,
+          titulo: mensaje.anime.titulo,
+          portada: mensaje.anime.portada,
+          ...(mensaje.anime.capitulo != null ? { capitulo: mensaje.anime.capitulo } : {}),
+          ...(mensaje.anime.generos?.length ? { generos: mensaje.anime.generos } : {}),
+          ...(mensaje.anime.score != null && mensaje.anime.score !== '' ? { score: mensaje.anime.score } : {}),
+          ...(mensaje.anime.anio ? { anio: mensaje.anime.anio } : {})
+        }
+      : null;
+    const preview = textoPreview || (animePreview
+      ? `🎬 ${animePreview.titulo || animePreview.id || 'Anime'}${animePreview.capitulo != null ? ` · Cap ${animePreview.capitulo}` : ''}`
+      : '');
+
+    await update(ref(dbRt), {
+      [`${ruta}/${nuevoMsgRef.key}`]: mensaje,
+      [`bandeja/${otroUid}/${user.uid}/deNombre`]: user.displayName || 'Usuario',
+      [`bandeja/${otroUid}/${user.uid}/deFoto`]: user.photoURL || '',
+      [`bandeja/${otroUid}/${user.uid}/ultimoDe`]: user.uid,
+      [`bandeja/${otroUid}/${user.uid}/texto`]: textoPreview,
+      [`bandeja/${otroUid}/${user.uid}/anime`]: animePreview,
+      [`bandeja/${otroUid}/${user.uid}/preview`]: preview,
+      [`bandeja/${otroUid}/${user.uid}/noLeidos`]: rtIncrement(1),
+      [`bandeja/${otroUid}/${user.uid}/actualizado`]: rtServerTimestamp(),
+      [`bandeja/${user.uid}/${otroUid}/ultimoDe`]: user.uid,
+      [`bandeja/${user.uid}/${otroUid}/texto`]: textoPreview,
+      [`bandeja/${user.uid}/${otroUid}/anime`]: animePreview,
+      [`bandeja/${user.uid}/${otroUid}/preview`]: preview,
+      [`bandeja/${user.uid}/${otroUid}/actualizado`]: rtServerTimestamp()
+    });
+  }
+
+  const resultado = { id: nuevoMsgRef.key, ...mensaje };
+  ultimosEnvios.set(firma, { ts: Date.now(), resultado });
+  if (ultimosEnvios.size > 100) {
+    const corte = Date.now() - VENTANA_ANTISPAM_MS;
+    for (const [k, v] of ultimosEnvios) {
+      if (v.ts < corte) ultimosEnvios.delete(k);
+    }
+  }
+  return resultado;
+}
+
+export async function marcarMensajesLeidos(convId, mensajes, uid, forzarReset = false) {
+  const pendientes = mensajes.filter(m => m.de !== uid);
+  if (!pendientes.length && !forzarReset) return;
+  const otroUid = participantesConversacion(convId).find(id => id !== uid);
+  if (!otroUid) return;
+  await update(ref(dbRt, `bandeja/${uid}/${otroUid}`), { noLeidos: 0 });
+}
+
+export async function vaciarConversacion(convId) {
+  const [uidA, uidB] = participantesConversacion(convId);
+  const ruta = rutaMensajes(convId);
+  await update(ref(dbRt), {
+    ...(ruta ? { [ruta]: null } : {}),
+    ...(uidA && uidB ? {
+      [`bandeja/${uidA}/${uidB}`]: null,
+      [`bandeja/${uidB}/${uidA}`]: null
+    } : {})
+  });
+  return 0;
+}
+
+export function suscribirMensajes(convId, cb) {
+  const ruta = rutaMensajes(convId);
+  if (!ruta) return () => {};
+
+  // onChildAdded entrega solo el mensaje nuevo en vez de re-enviar la
+  // ventana completa de 50 en cada evento. Las ráfagas del estado
+  // inicial se agrupan en una sola emisión.
+  const consulta = rtQuery(ref(dbRt, ruta), limitToLast(50));
+  const mensajes = new Map();
+  let timerEmit = null;
+
+  const emitir = () => {
+    timerEmit = null;
+    const arr = [...mensajes.values()]
+      .sort((a, b) => (a.creado || 0) - (b.creado || 0))
+      .slice(-50);
+    cb(arr);
+  };
+  const programarEmit = () => {
+    if (timerEmit) return;
+    timerEmit = setTimeout(emitir, 60);
+  };
+
+  const descartarAdded = onChildAdded(consulta, snap => {
+    mensajes.set(snap.key, { id: snap.key, ...snap.val() });
+    programarEmit();
+  });
+  const descartarRemoved = onChildRemoved(consulta, snap => {
+    if (mensajes.delete(snap.key)) programarEmit();
+  });
+
+  // Conversación vacía: onChildAdded no dispara sin hijos, así que un
+  // get() one-shot confirma el vacío real. Sin esto, un emit prematuro
+  // con [] haría parpadear el estado vacío antes de llegar el sync.
+  rtGet(consulta).then(snap => {
+    if (!snap.exists() || snap.size === 0) emitir();
+  }).catch(() => {});
+
+  return () => {
+    if (timerEmit) clearTimeout(timerEmit);
+    descartarAdded();
+    descartarRemoved();
+  };
+}
+
+function parsearBandeja(data, uid) {
+  if (!data) return [];
+  return Object.entries(data)
+    .map(([otroUid, v]) => ({
+      otroUid,
+      convId: idConversacion(uid, otroUid),
+      ...v
+    }))
+    .sort((a, b) => (b.actualizado || 0) - (a.actualizado || 0));
+}
+
+export function suscribirBandeja(cb) {
+  const user = auth.currentUser;
+  if (!user) return () => {};
+  return onValue(ref(dbRt, `bandeja/${user.uid}`), snap => {
+    cb(parsearBandeja(snap.val(), user.uid));
+  }, error => {
+    console.error('[Amigos][RTDB:bandeja cruda] No se pudo leer bandeja', {
+      uid: user.uid,
+      code: error?.code,
+      message: error?.message,
+      error
+    });
+  });
+}
+
+export function suscribirLeidoPorOtro(otroUid, cb) {
+  const user = auth.currentUser;
+  if (!user || !otroUid) return () => {};
+  return onValue(ref(dbRt, `bandeja/${otroUid}/${user.uid}/noLeidos`), snap => {
+    cb((snap.val() || 0) === 0);
+  }, error => {
+    console.warn('[Amigos] No se pudo leer el estado de leído del chat', {
+      code: error?.code,
+      message: error?.message
+    });
+  });
+}
+
+export function suscribirEstado(uid, cb) {
+  if (!uid) return () => {};
+  return onValue(ref(dbRt, `estado/${uid}`), snap => {
+    const data = snap.val();
+    if (!data) {
+      cb(null);
+      return;
+    }
+    // Esquema por conexión: online = queda al menos una pestaña activa.
+    // Fallback al esquema anterior (online/ultimaVez en la raíz).
+    const { conexiones, ...resto } = data;
+    let online = Boolean(resto.online);
+    let ultimaVez = resto.ultimaVez || null;
+    if (conexiones && typeof conexiones === 'object') {
+      const activas = Object.values(conexiones).filter(Boolean);
+      online = activas.length > 0;
+      if (online) {
+        const ts = activas.reduce((max, c) => Math.max(max, Number(c?.ts) || 0), 0);
+        if (ts) ultimaVez = ts;
+      }
+    }
+    cb({ ...resto, online, ultimaVez });
+  });
+}
+
+export async function publicarActividadVer({ animeId, titulo, capitulo }) {
+  const user = auth.currentUser;
+  if (!user || !animeId) return;
+  try {
+    await update(ref(dbRt, `estado/${user.uid}`), { actividad: {
+      tipo: 'viendo',
+      animeId: String(animeId),
+      titulo: titulo || '',
+      capitulo: Number.isFinite(Number(capitulo)) ? Number(capitulo) : null,
+      ts: rtServerTimestamp()
+    }});
+  } catch {}
+}
+
+export async function limpiarActividadVer() {
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    await update(ref(dbRt, `estado/${user.uid}`), { actividad: null });
+  } catch {}
+}

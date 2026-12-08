@@ -1,5 +1,5 @@
 
-const CACHE_VERSION = 'v8.7.74';
+const CACHE_VERSION = 'v8.7.75';
 
 const STATIC_CACHE = `anizenlite-static-${CACHE_VERSION}`;
 const PAGE_CACHE = `anizenlite-pages-${CACHE_VERSION}`;
@@ -30,6 +30,7 @@ const STATIC_ASSETS = [
   '/styles/style_index.css',
   '/styles/style_anime.css',
   '/styles/style_ver.css',
+  '/styles/amigos.css',
   '/styles/style_preferencias.css',
   '/styles/style_contacto.css',
   '/styles/style_populares.css',
@@ -56,6 +57,9 @@ const STATIC_ASSETS = [
   '/scripts/mal-api.js',
   '/scripts/lista.js',
   '/scripts/ver.js',
+  '/scripts/amigos-api.js',
+  '/scripts/amigos-popover.js',
+  '/scripts/amigos.js',
   '/scripts/ai-recommendations.js',
   '/scripts/contacto.js',
   '/scripts/animaciones.js',
@@ -251,9 +255,21 @@ self.addEventListener('fetch', (event) => {
   // 4. RECURSOS ESTÁTICOS
   // ───────────────────────────────────────────
 
+  // Scripts y estilos van network-first: un JS/CSS viejo cacheado puede
+  // romper la app (p. ej. asociaciones TMDB incorrectas). La caché queda
+  // como respaldo offline.
   if (
     request.destination === 'script' ||
-    request.destination === 'style' ||
+    request.destination === 'style'
+  ) {
+    event.respondWith(
+      networkFirst(request)
+    );
+
+    return;
+  }
+
+  if (
     request.destination === 'image' ||
     request.destination === 'font' ||
     url.pathname === '/manifest.json'

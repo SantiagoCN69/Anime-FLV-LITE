@@ -256,6 +256,7 @@
    sin reproducir la animación de salida. */
 html.anime-directo body.pagina-anime #indexpagination,
 html.anime-directo body.pagina-ver #indexpagination,
+html.anime-directo body.pagina-amigos #indexpagination,
 html.anime-directo #indexpagination.floating ~ #overlay {
   animation: none;
   opacity: 0;
@@ -1813,7 +1814,7 @@ body.pagina-ver #Colapsar-btn-container {
 body.pagina-anime #Busqueda-Resultados,
 body.pagina-ver #Busqueda-Resultados {
   margin-left: 2rem;
-  margin-top: 0;
+  margin-top: calc(80px + 1.5rem);
 }
 body.pagina-anime footer,
 body.pagina-ver footer {
@@ -1869,10 +1870,65 @@ body.pagina-ver:has(.sidebar.active) header {
    solo la sección de página queda visible y las de index ocultas.
    Al navegar, index.js retira la clase y vuelve el sistema .hidden. */
 html.spa-anime .content-section,
-html.spa-ver .content-section {
+html.spa-ver .content-section,
+html.spa-amigos .content-section {
   display: none !important;
 }
 html.spa-anime #PaginaAnime,
-html.spa-ver #PaginaVer {
+html.spa-ver #PaginaVer,
+html.spa-amigos #PaginaAmigos {
   display: block !important;
+}
+
+/* ===== Sección SPA de amigos =====
+   PaginaAmigos replica el layout de amigos.html: gestionan su propio
+   margen (body.pagina-amigos en amigos.css pone el padding-top del
+   header fijo), así que se anulan los de .content-section y el sidebar
+   funciona como drawer igual que en anime/ver. */
+#PaginaAmigos {
+  margin: 0 !important;
+  padding: 0;
+  display: block;
+  min-height: 0;
+  transition: unset !important;
+}
+body.pagina-amigos .sidebar {
+  transform: translateX(-100%);
+  transition: transform .3s ease, opacity .3s ease;
+}
+body.pagina-amigos .sidebar.active {
+  transform: translateX(0);
+}
+body.pagina-amigos #Colapsar-btn-container {
+  display: none;
+}
+body.pagina-amigos #Busqueda-Resultados {
+  margin-left: 2rem;
+  margin-top: 1rem;
+}
+body.pagina-amigos footer {
+  margin-left: 0;
+}
+body.pagina-amigos #content-section-svg-dynamic {
+  display: none !important;
+}
+body.pagina-amigos .active-indicator {
+  background: linear-gradient(to right,
+    color-mix(in srgb, transparent 100%, var(--btn) 20%),
+    color-mix(in srgb, transparent 0%, var(--btn) 7%) 90%
+  ) !important;
+}
+body.pagina-amigos:has(.sidebar.active) header {
+  background: var(--b);
+  border-color: var(--br);
+}
+@media screen and (max-width: 600px) {
+  body.pagina-anime #Busqueda-Resultados,
+  body.pagina-ver #Busqueda-Resultados {
+    margin-top: calc(80px + 1rem);
+  }
+
+  body.pagina-amigos .sidebar {
+    display: flex !important;
+  }
 }

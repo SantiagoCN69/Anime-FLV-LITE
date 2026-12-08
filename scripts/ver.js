@@ -659,6 +659,75 @@ function cancelarAnimacionMini() {
   animacionesActivas = [];
 }
 
+// ---------- Posición del mini reproductor ----------
+// Solo hay 4 posiciones: las esquinas. Se guarda el nombre de la esquina
+// (no coordenadas) para que al redimensionar se recalcule sola con los
+// márgenes y safe-areas actuales. --mini-x/--mini-y son la distancia a
+// los bordes derecho/inferior; tarjeta y video derivan de las mismas
+// vars, así que moverlas traslada todo el conjunto sin cálculos extra.
+
+const CLAVE_POS_MINI = "azMiniPos";
+const MINI_BORDE = 8;
+const MINI_BORDE_BOTTOM = 9;
+// El header fijo mide 80px: las posiciones superiores (y el arrastre)
+// nunca deben meter la tarjeta debajo de él.
+const MINI_HEADER_H = 80;
+const ESQUINAS_MINI = new Set(["tl", "tr", "bl", "br"]);
+let posMini = null;
+
+try {
+  const guardada = JSON.parse(localStorage.getItem(CLAVE_POS_MINI) || "null");
+  if (guardada && ESQUINAS_MINI.has(guardada.esquina)) {
+    posMini = { esquina: guardada.esquina };
+  }
+} catch {}
+
+function limitesPosicionMini() {
+  const el = miniReproductor;
+  const vw = document.documentElement.clientWidth;
+  const vh = window.innerHeight;
+  const w = el?.offsetWidth || Math.min(510, vw - 40);
+  const h = el?.offsetHeight || 108;
+  return {
+    xMin: MINI_BORDE, xMax: vw - w - MINI_BORDE,
+    yMin: MINI_BORDE_BOTTOM, yMax: vh - h - MINI_HEADER_H - MINI_BORDE
+  };
+}
+
+// Esquina -> offsets --mini-x (desde la derecha) / --mini-y (desde abajo).
+function offsetsEsquina(esquina) {
+  const lim = limitesPosicionMini();
+  return {
+    x: (esquina[1] === "l") ? lim.xMax : lim.xMin,
+    y: (esquina[0] === "t") ? lim.yMax : lim.yMin
+  };
+}
+
+function aplicarPosicionMini() {
+  if (!posMini?.esquina || !miniReproductor) return;
+  const { x, y } = offsetsEsquina(posMini.esquina);
+  const estilo = document.documentElement.style;
+  estilo.setProperty("--mini-x", `${x}px`);
+  estilo.setProperty("--mini-y", `${y}px`);
+}
+
+function detectarEsquina() {
+  const el = miniReproductor;
+  if (!el) return "br";
+  const vw = document.documentElement.clientWidth;
+  const vh = window.innerHeight;
+  const cx = el.offsetLeft + el.offsetWidth / 2;
+  const cy = el.offsetTop + el.offsetHeight / 2;
+  return (cy < vh / 2 ? "t" : "b") + (cx < vw / 2 ? "l" : "r");
+}
+
+function guardarPosicionMini() {
+  if (!posMini?.esquina) return;
+  try { localStorage.setItem(CLAVE_POS_MINI, JSON.stringify(posMini)); } catch {}
+}
+
+window.addEventListener("resize", aplicarPosicionMini);
+
 function animarTransicionVideo(modo) {
   const video = videoContenedorGlobal;
   if (!video || mqSinMovimiento.matches) return;
@@ -781,23 +850,97 @@ function vincularGestosMini(contenedor) {
     });
   };
 
-  contenedor.addEventListener("pointerdown", (e) => {
+  const iniciarArrastre = (e) => {
+    // El video solo es arrastrable cuando está en modo mini; en
+    // reproductor normal sus controles deben recibir los eventos.
+    if (e.currentTarget === videoContenedorGlobal
+        && !videoContenedorGlobal.classList.contains("video--mini")) return;
     if (e.target.closest("button") || (e.pointerType === "mouse" && e.button !== 0)) return;
-    contenedor.setPointerCapture(e.pointerId);
-    arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, movido: false };
+    const objetivo = e.currentTarget;
+    objetivo.setPointerCapture(e.pointerId);
+    // Primero se congela la transición de snap y se fuerza reflow: si se
+    // midiera antes, una animación de esquina en curso haría saltar el
+    // elemento al quitarla y el arrastre quedaría desfasado.
     setTransicionArrastre(true);
-  });
+    void contenedor.offsetWidth;
+    // offsetTop/Left ignoran el transform (--mini-shift-y), así que la
+    // base del arrastre es la posición de layout real.
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    arrastre = {
+      id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, movido: false,
+      miniX: vw - (contenedor.offsetLeft + contenedor.offsetWidth),
+      miniY: vh - (contenedor.offsetTop + contenedor.offsetHeight)
+    };
+  };
 
-  contenedor.addEventListener("pointermove", (e) => {
+  const moverArrastre = (e) => {
     if (!arrastre || e.pointerId !== arrastre.id) return;
     const dx = e.clientX - arrastre.x;
     const dy = e.clientY - arrastre.y;
-    if (!arrastre.movido && Math.hypot(dx, dy) > 8) arrastre.movido = true;
-    if (arrastre.movido && Math.abs(dx) > Math.abs(dy)) {
+    if (!arrastre.movido && Math.hypot(dx, dy) > 4) arrastre.movido = true;
+    if (!arrastre.movido) return;
+
+    const soloVertical = mqMovil.matches;
+    if (soloVertical && Math.abs(dx) > Math.abs(dy)) {
+      // En móvil el swipe horizontal sigue siendo "cerrar".
       arrastre.dx = dx;
       document.documentElement.style.setProperty("--drag-x", `${dx}px`);
+      return;
     }
-  });
+
+    const lim = limitesPosicionMini();
+    const limitar = (v, min, max) => Math.min(Math.max(v, min), Math.max(min, max));
+    arrastre.pos = {
+      x: soloVertical ? arrastre.miniX : limitar(arrastre.miniX - dx, lim.xMin, lim.xMax),
+      y: limitar(arrastre.miniY - dy, lim.yMin, lim.yMax)
+    };
+    const estilo = document.documentElement.style;
+    estilo.setProperty("--mini-x", `${arrastre.pos.x}px`);
+    estilo.setProperty("--mini-y", `${arrastre.pos.y}px`);
+
+    // Muestras recientes para detectar el "empuje": si el dedo se
+    // suelta con velocidad, el mini vuela a la esquina de ese lado
+    // sin necesidad de llegar arrastrando.
+    (arrastre.muestras ??= []).push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+    while (arrastre.muestras.length > 1
+        && e.timeStamp - arrastre.muestras[0].t > 120) {
+      arrastre.muestras.shift();
+    }
+  };
+
+  // Devuelve la esquina destino de un flick, o null si la velocidad
+  // no alcanza. El eje dominante decide; el otro conserva su lado.
+  const esquinaPorFlick = (inicio) => {
+    const m = inicio.muestras;
+    if (!m || m.length < 2) return null;
+    const primero = m[0];
+    const ultimo = m[m.length - 1];
+    const dt = ultimo.t - primero.t;
+    if (dt < 30) return null;
+    const vx = (ultimo.x - primero.x) / dt;
+    const vy = (ultimo.y - primero.y) / dt;
+    const VELOCIDAD_FLICK = 0.45; // px/ms ≈ 450 px/s
+    // En móvil el eje X está bloqueado: solo cuenta el empuje vertical.
+    const soloVertical = mqMovil.matches;
+    if ((!soloVertical && Math.hypot(vx, vy) < VELOCIDAD_FLICK)
+        || (soloVertical && Math.abs(vy) < VELOCIDAD_FLICK)) return null;
+    const actual = posMini?.esquina || detectarEsquina();
+    let v = actual[0], h = actual[1];
+    // Cada eje con empuje suficiente elige su lado, así un flick en
+    // diagonal llega a la esquina correspondiente (p. ej. de arriba a
+    // la derecha hacia abajo a la izquierda). Un eje apenas movido
+    // conserva el lado actual.
+    const UMBRAL_EJE = VELOCIDAD_FLICK * 0.7;
+    if (!soloVertical && Math.abs(vx) >= UMBRAL_EJE && Math.abs(vx) >= Math.abs(vy) * 0.5) {
+      h = vx > 0 ? "r" : "l";
+    }
+    if (Math.abs(vy) >= UMBRAL_EJE
+        && (soloVertical || Math.abs(vy) >= Math.abs(vx) * 0.5)) {
+      v = vy > 0 ? "b" : "t";
+    }
+    return v + h;
+  };
 
   const finalizarPuntero = (e) => {
     if (!arrastre || e.pointerId !== arrastre.id) return;
@@ -813,8 +956,10 @@ function vincularGestosMini(contenedor) {
 
     const dx = e.clientX - inicio.x;
     const dy = e.clientY - inicio.y;
+    const swipeCerrar = mqMovil.matches
+      && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4;
 
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    if (swipeCerrar) {
       document.documentElement.style.removeProperty("--drag-x");
       cerrarMiniReproductorConDesliz(dx, inicio.dx);
       return;
@@ -824,13 +969,27 @@ function vincularGestosMini(contenedor) {
     void contenedor.offsetWidth;
     document.documentElement.style.removeProperty("--drag-x");
 
-    if (!inicio.movido || (dy < -36 && Math.abs(dy) > Math.abs(dx))) {
+    if (inicio.movido) {
+      // Snap a la esquina: si hubo "empuje" (flick) va a la esquina
+      // de esa dirección; si no, a la más cercana a donde quedó.
+      posMini = { esquina: esquinaPorFlick(inicio) || detectarEsquina() };
+      aplicarPosicionMini();
+      guardarPosicionMini();
+    } else {
       volverAlReproductorDesdeMini();
     }
   };
 
-  contenedor.addEventListener("pointerup", finalizarPuntero);
-  contenedor.addEventListener("pointercancel", finalizarPuntero);
+  // La tarjeta y el video forman una sola superficie arrastrable:
+  // los listeners van en ambos para que el empuje responda desde
+  // cualquier punto del mini reproductor.
+  [contenedor, videoContenedorGlobal].forEach((el) => {
+    if (!el) return;
+    el.addEventListener("pointerdown", iniciarArrastre);
+    el.addEventListener("pointermove", moverArrastre);
+    el.addEventListener("pointerup", finalizarPuntero);
+    el.addEventListener("pointercancel", finalizarPuntero);
+  });
 }
 
 function crearMiniReproductor() {
@@ -925,6 +1084,10 @@ function restaurarMiniReproductor() {
 
   const estabaEnMini = videoContenedorGlobal.classList.contains("video--mini");
   const puedeAnimar = estabaEnMini && document.body.classList.contains("pagina-ver");
+  // FLIP simple: se guarda el rect del video en mini y, tras devolverlo
+  // al flujo, se anima solo un translate de la diferencia. Sin escalas
+  // ni cálculos de relación de aspecto.
+  const rectMini = estabaEnMini ? videoContenedorGlobal.getBoundingClientRect() : null;
 
   cancelarAnimacionMini();
   document.getElementById("PaginaVer")?.classList.remove("mini-reproductor-activo");
@@ -933,7 +1096,24 @@ function restaurarMiniReproductor() {
   videoContenedorGlobal.classList.remove("video--mini");
   miniReproductor.hidden = true;
 
-  if (puedeAnimar) animarTransicionVideo("expandir");
+  if (!puedeAnimar) return;
+
+  const rectNuevo = videoContenedorGlobal.getBoundingClientRect();
+  if (rectMini?.width && rectNuevo.width) {
+    const dx = rectMini.left - rectNuevo.left;
+    const dy = rectMini.top - rectNuevo.top;
+    animacionesActivas = [
+      videoContenedorGlobal.animate(
+        [
+          { transform: `translate3d(${dx}px, ${dy}px, 0)`, opacity: 0.35 },
+          { transform: "translate3d(0, 0, 0)", opacity: 1 }
+        ],
+        { duration: 240, easing: EASING_SUAVE }
+      )
+    ];
+  } else {
+    animarTransicionVideo("expandir");
+  }
 }
 
 function cerrarMiniReproductor() {
@@ -953,9 +1133,12 @@ function minimizarReproductor() {
   if (pantallaCompletaSimulada) quitarPantallaCompletaSimulada();
   const contenedor = crearMiniReproductor();
 
+  // Rect del reproductor grande ANTES de moverlo al mini: es el punto
+  // de partida del "encogido" hacia la esquina.
+  const rectAntes = video.getBoundingClientRect();
+
   document.getElementById("PaginaVer")?.classList.add("mini-reproductor-activo");
   video.classList.add("video--mini");
-  animarTransicionVideo("minimizar");
 
   miniReproductorPausado = false;
   actualizarBotonMiniReproductor(false);
@@ -966,6 +1149,42 @@ function minimizarReproductor() {
   contenedor.querySelector(".mini-reproductor__episodio").textContent =
     `Episodio ${episodioActualIndex || episodeNumber || 1}`;
   contenedor.hidden = false;
+  // Posición de esquina ANTES de medir el destino: la animación
+  // encoge hacia donde el mini va a quedar realmente. Las transiciones
+  // de left/right/bottom se pausan para que el FLIP sea el único
+  // movimiento visible.
+  const sinTransicionPos = (el) => {
+    if (el) el.style.setProperty("transition", "none", "important");
+  };
+  sinTransicionPos(contenedor);
+  sinTransicionPos(video);
+  aplicarPosicionMini();
+
+  const rectDespues = video.getBoundingClientRect();
+  [contenedor, video].forEach((el) => el?.style.removeProperty("transition"));
+  if (rectAntes.width > 0 && rectDespues.width > 0) {
+    cancelarAnimacionMini();
+    // FLIP: el video ya está en su sitio final (esquina); se dibuja
+    // momentáneamente en el rect grande y se anima hasta el mini.
+    const sx = rectAntes.width / rectDespues.width;
+    const sy = rectAntes.height / rectDespues.height;
+    const dx = rectAntes.left - rectDespues.left;
+    const dy = rectAntes.top - rectDespues.top;
+    const previoOrigin = video.style.transformOrigin;
+    video.style.transformOrigin = "0 0";
+    const anim = video.animate([
+      {
+        transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`,
+        opacity: 0.35
+      },
+      { transform: "none", opacity: 1 }
+    ], { duration: 240, easing: EASING_SUAVE });
+    anim.finished.then(() => {
+      video.style.transformOrigin = previoOrigin;
+    }).catch(() => {
+      video.style.transformOrigin = previoOrigin;
+    });
+  }
   return true;
 }
 
@@ -1232,7 +1451,8 @@ function seleccionarCapitulo(numCapitulo) {
   
   // Actualizar estado
   episodioActualIndex = numCapitulo;
-  
+  publicarActividadVerActual();
+
   // Actualizar URL sin recargar la página (incluyendo el modo actual)
   const newUrl = new URL(window.location);
   newUrl.searchParams.set("episode", numCapitulo);
@@ -1477,6 +1697,8 @@ import { db } from "./firebase-login.js";
 import { mostrarPildora as mostrarPildoraUtil, crearAnimeCard, observerAnimeCards, scrollFilaUnaTarjeta, scrollContenedorUnaTarjeta, attachWheelScrollHorizontal } from "./utils.js";
 import { attachIaGridWheelScroll, loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeletonsSugerencias } from "./ai-recommendations.js";
 import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos } from "./progreso.js";
+import { abrirPopoverAmigos } from "./amigos-popover.js";
+import { publicarActividadVer, limpiarActividadVer } from "./amigos-api.js";
 
 // En la SPA el reproductor es una sección de index: las píldoras de
 // acciones async ("Actualizando...", capítulo visto, etc.) que terminan
@@ -1739,6 +1961,14 @@ if (btnShare) {
     } catch (error) {
 
     }
+  });
+}
+
+// Botón para enviar el anime actual a un amigo (popover del header)
+const btnEnviarAmigo = document.getElementById("enviar-amigo");
+if (btnEnviarAmigo && animeId) {
+  btnEnviarAmigo.addEventListener("click", () => {
+    abrirPopoverAmigos();
   });
 }
 
@@ -2134,6 +2364,7 @@ async function cargarEpisodios() {
     if (data && Object.keys(data).length) {
       tituloAnime = data.titulo || data.title || tituloAnime;
       portadaAnime = data.portada || data.cover || '';
+      publicarActividadVerActual();
       episodios = data.episodios || [];
       episodiosCargados = true;
       aplicarFondoAnime(data);
@@ -2163,6 +2394,7 @@ async function cargarEpisodios() {
 
     const data = await res.json();
     tituloAnime = data.title || tituloAnime;
+    publicarActividadVerActual();
 
     episodios = (data.episodes || []).map(ep => ({ number: ep.number }));
     episodiosCargados = true;
@@ -2459,6 +2691,7 @@ async function cargarVideoDesdeEpisodioInterno(index) {
   }
 
   episodioActualIndex = index;
+  publicarActividadVerActual();
   // En la SPA la URL usa ?ver=; en ver.html standalone usa ?id=.
   const paramAnime = new URLSearchParams(window.location.search).has("ver") ? "ver" : "id";
   history.replaceState(
@@ -2792,7 +3025,8 @@ function guardarCacheTmdbVidrift(
   mediaType,
   temporadaEfectiva = null,
   offsetEpisodio = 0,
-  tipoVerificado = true
+  tipoVerificado = true,
+  persistir = true
 ) {
   cacheTmdbVidrift = {
     animeId,
@@ -2804,7 +3038,7 @@ function guardarCacheTmdbVidrift(
     tipoVerificado,
     confiable: true
   };
-  persistirCacheTmdbVidrift();
+  if (persistir) persistirCacheTmdbVidrift();
 }
 
 function recordarDocumentoAnime(datos) {
@@ -2872,14 +3106,47 @@ async function resolverTipoDirectoParaVidrift(tmdbId) {
 
 // Los espacios de IDs de película y serie en TMDB son independientes: el
 // mismo número puede existir en ambos (p. ej. 671 = una serie y Harry
-// Potter). Cuando el embed /tv/ agota sus fuentes se usa esto para saber
-// si existe un /movie/ alternativo antes de rendirse.
-async function existePeliculaTmdb(tmdbId) {
+// Potter). Por eso no basta con que /movie/{id} exista: el título tiene
+// que coincidir con el del anime. Si no, el "match" es solo un ID
+// compartido y un fallo temporal de Vidrift cambiaría la serie por una
+// película ajena.
+function tokensTituloComparable(titulo) {
+  return String(quitarSufijoTemporada(titulo) || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\b(?:19|20)\d{2}\b/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(/\s+/)
+    .filter(palabra => palabra
+      && !/^(?:the|a|an|el|la|los|las|un|una|movie|pelicula|film|ova|ona|temporada|season|capitulo|episode)$/.test(palabra));
+}
+
+function titulosCoinciden(a, b) {
+  const tokensA = new Set(tokensTituloComparable(a));
+  const tokensB = new Set(tokensTituloComparable(b));
+  if (!tokensA.size || !tokensB.size) return false;
+  if (tokensA.size !== tokensB.size) return false;
+  for (const token of tokensA) {
+    if (!tokensB.has(token)) return false;
+  }
+  return true;
+}
+
+// Devuelve los datos de /movie/{id} solo si su título se corresponde con
+// el anime que se está reproduciendo; null en cualquier otro caso.
+async function obtenerPeliculaTmdbCoincidente(tmdbId) {
   try {
-    await consultarTMDB(`movie/${tmdbId}`, {});
-    return true;
+    const pelicula = await consultarTMDB(`movie/${tmdbId}`, {});
+    const tituloPelicula = pelicula?.title || pelicula?.original_title || "";
+    const candidatos = [tituloAnime, animeId?.replaceAll("-", " ")];
+    const coincide = candidatos.some(candidato => titulosCoinciden(candidato, tituloPelicula));
+    debugLog("[Vidrift] Verificación de película alternativa", {
+      animeId, tmdbId, tituloPelicula, coincide
+    });
+    return coincide ? pelicula : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -3293,7 +3560,8 @@ async function mostrarVideo(link, botonSeleccionado) {
       iframe.frameBorder = "0";
       iframe.allow = "autoplay; fullscreen";
       iframe.style.border = "0";
-      iframe.sandbox = "allow-scripts allow-same-origin allow-forms allow-presentation";
+      // Sin sandbox: la documentación de Vidrift indica que un iframe
+      // sandboxed no puede reproducir ni cambiar de episodio.
 
       // `sub=es` intenta preseleccionarlo al cargar. Cuando algún proveedor
       // interno no lo respeta, se corrige al recibir las pistas reales.
@@ -3668,13 +3936,14 @@ async function mostrarVideo(link, botonSeleccionado) {
         window.removeEventListener("message", vigilarFallosVidrift);
 
         // IDs compartidos entre serie y película en TMDB: si /tv/ no tiene
-        // fuentes pero /movie/ existe, se reintenta como película antes de
-        // saltar al siguiente servidor externo. La caché se corrige para
-        // que la próxima visita vaya directo a /movie/.
+        // fuentes pero /movie/ existe con el mismo título, se reintenta como
+        // película antes de saltar al siguiente servidor externo. La
+        // corrección queda solo en memoria: una caída temporal de Vidrift no
+        // debe quedar fijada en la caché persistida como película.
         if (!esPelicula) {
-          existePeliculaTmdb(tmdbId).then(esPeliculaAlternativa => {
+          obtenerPeliculaTmdbCoincidente(tmdbId).then(peliculaAlternativa => {
             if (reproduccionId !== reproduccionActualId) return;
-            if (!esPeliculaAlternativa) {
+            if (!peliculaAlternativa) {
               intentarSiguienteServidor(reproduccionId, "Vidrift agotó todas sus fuentes para este título");
               return;
             }
@@ -3684,7 +3953,8 @@ async function mostrarVideo(link, botonSeleccionado) {
               "movie",
               cacheTmdbVidrift?.temporadaEfectiva ?? null,
               0,
-              true
+              true,
+              false
             );
             debugLog("[Vidrift] /tv/ agotó sus fuentes; se reintenta como película.", { animeId, tmdbId });
             cargarIframeConTMDB(tmdbId, 1, "movie");
@@ -3954,6 +4224,16 @@ btnAnterior.addEventListener("click", async (e) => {
 // router llama a window.__verNav() y este módulo lee location.search.
 let animeVerActual = null;
 let noticiasVerCargadas = false;
+let actividadVerClave = null;
+
+function publicarActividadVerActual() {
+  if (!animeId) return;
+  const cap = Number.isFinite(Number(episodioActualIndex)) ? Number(episodioActualIndex) : null;
+  const clave = `${animeId}|${tituloAnime}|${cap}`;
+  if (clave === actividadVerClave) return;
+  actividadVerClave = clave;
+  publicarActividadVer({ animeId, titulo: tituloAnime, capitulo: cap });
+}
 
 function reiniciarEstadoVer() {
   // Limpiar el fondo del anime/episodio anterior: --background-image
@@ -4033,6 +4313,7 @@ async function iniciarVer() {
       cargarVideoDesdeEpisodio(episodioActualIndex);
       refrescarUIEstadoCapitulo();
     }
+    publicarActividadVerActual();
     return;
   }
 
@@ -4046,6 +4327,7 @@ async function iniciarVer() {
   portadaAnime = '';
   const epNum = Number.parseInt(episodeNumber, 10);
   episodioActualIndex = Number.isInteger(epNum) && epNum >= 0 ? epNum : 1;
+  publicarActividadVerActual();
   preferenciaDoblado = serversParam === "dob" || (serversParam === null && serversPreference === "dob");
   modoDoblado = preferenciaDoblado;
   CLAVE_CACHE_VIDRIFT = `vidrift:tmdb:${animeId}`;
@@ -4115,8 +4397,16 @@ function salirDeVerSPA() {
   minimizarReproductor();
   document.body.classList.remove("cine");
   document.documentElement.classList.remove("video-pantalla-completa", "video-fs-simulado");
+  actividadVerClave = null;
+  limpiarActividadVer();
 }
 window.__verLeave = salirDeVerSPA;
+
+// En ver.html standalone no hay router SPA: limpiar al cerrar/recargar.
+window.addEventListener("pagehide", () => {
+  actividadVerClave = null;
+  limpiarActividadVer();
+});
 
 // Pausa el embed sin destruirlo (p. ej. cuando la búsqueda tapa la
 // sección en la SPA): el reproductor queda donde estaba y se reanuda
@@ -4150,6 +4440,27 @@ function establecerModoCine(activo) {
 }
 
 const ORIGEN_VIDRIFT = "https://embed.vidrift.net";
+
+// Cuando Vidrift cambia de episodio por dentro (su lista de episodios o
+// el autoplay interno) el iframe no se recrea: hay que reenviar
+// vidrift:nextup-info con el nuevo "siguiente" o la tarjeta Up Next y el
+// botón Next del player quedan apuntando al episodio viejo.
+function enviarNextupVidrift() {
+  if (!ventanaVidriftActiva || cacheTmdbVidrift?.mediaType === "movie") return;
+  const tmdbSeason = Number(cacheTmdbVidrift?.tmdbSeason) || 1;
+  const offset = Number(episodioOffsetTemporadaVidrift) || 0;
+  const pos = obtenerPosicionEpisodio(episodioActualIndex);
+  const siguiente = pos === -1
+    ? episodios.find(({ number }) => Number(number) > Number(episodioActualIndex))
+    : episodios[pos + 1];
+  const next = siguiente
+    ? { season: tmdbSeason, episode: Number(siguiente.number) + offset }
+    : null;
+  ventanaVidriftActiva.postMessage(
+    { type: "vidrift:nextup-info", next },
+    ORIGEN_VIDRIFT
+  );
+}
 
 // Listener para detectar cambios de episodio en el iframe de Vidrift
 window.addEventListener('message', async (event) => {
@@ -4246,6 +4557,8 @@ window.addEventListener('message', async (event) => {
       window.history.pushState({}, "", newUrl);
 
       sincronizarUINavegacion();
+      publicarActividadVerActual();
+      enviarNextupVidrift();
 
       // Refrescar estado de visto.
       await refrescarUIEstadoCapitulo();

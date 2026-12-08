@@ -1,10 +1,11 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-app.js";
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-auth.js";
-import { getFirestore, collection, getDocs, query, doc, getDoc, setDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebaseconfig.js";
 import { mountThemeDots } from "./theme-dots.js";
+import { asegurarPerfilPublico } from "./amigos-api.js";
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const provider = new GoogleAuthProvider();
@@ -109,7 +110,7 @@ function updateUIForUser(user) {
     const nombres = (user.displayName || '').split(' ');
     const primerNombre = nombres[0] || '';
     
-    btnLogin.innerHTML = `<img src="${user.photoURL || 'icons/user-solid.svg'}" alt="Foto de perfil"><span>${primerNombre}</span>`;
+    btnLogin.innerHTML = `<img src="${user.photoURL || 'icons/user.svg'}" alt="Foto de perfil"><span>${primerNombre}</span>`;
     btnLogin.classList.remove('nouser');
     document.body.classList.remove('no-user');
   } else {
@@ -132,6 +133,14 @@ async function loginConGoogle() {
         email: user.email,
         creado: serverTimestamp()
       });
+    }
+
+    // Reserva transaccional de perfil/código; evita dos generadores de AZ.
+    try {
+      const perfilPublico = await asegurarPerfilPublico();
+      if (perfilPublico?.codigo) localStorage.setItem('azFriendCode', perfilPublico.codigo);
+    } catch (e) {
+      console.warn('No se pudo guardar el perfil público:', e);
     }
     try {
       localStorage.setItem('cachedUserDisplayName', user.displayName || '');
@@ -280,6 +289,37 @@ function crearmodal(user = false) {
 let userCached = null;
 let isFirstLoad = true;
 
+const CLAVE_BADGE_SOLICITUDES = 'azBadgeSolicitudes';
+
+function pintarBadgeSolicitudes(btnAmigos, n) {
+  let badge = btnAmigos?.querySelector('.badge-amigos');
+  if (!btnAmigos || n <= 0) {
+    badge?.remove();
+    return;
+  }
+  if (!badge) {
+    badge = document.createElement('span');
+    badge.className = 'badge-amigos';
+    btnAmigos.appendChild(badge);
+  }
+  if (badge.textContent !== String(n)) badge.textContent = n;
+}
+
+// El conteo de solicitudes pendientes ya no se consulta al cargar la
+// página: el badge se pinta desde localStorage y se refresca cuando el
+// usuario abre el popover/sección de amigos (refrescarBadgeAmigos).
+
+// Pintado instantáneo desde caché, sin esperar a que Auth resuelva
+// (mismo criterio que cachedUserDisplayName para el avatar).
+try {
+  if (localStorage.getItem('userID')) {
+    pintarBadgeSolicitudes(
+      document.getElementById('btn-amigos'),
+      parseInt(localStorage.getItem(CLAVE_BADGE_SOLICITUDES) || '0', 10)
+    );
+  }
+} catch {}
+
 onAuthStateChanged(auth, (user) => {
   if (userCached?.uid === user?.uid && user !== null && !isFirstLoad) {
     return;
@@ -300,6 +340,8 @@ onAuthStateChanged(auth, (user) => {
       // Permitir reintentar la carga del tema si otro usuario inicia sesión
       // en la misma pestaña (sessionStorage sobrevive al reload).
       sessionStorage.removeItem('temaFS');
+      localStorage.removeItem(CLAVE_BADGE_SOLICITUDES);
+      pintarBadgeSolicitudes(document.getElementById('btn-amigos'), 0);
     } catch (e) {
       console.warn('No se pudo limpiar localStorage:', e);
     }
@@ -361,4 +403,4 @@ if (btnLogin) {
   });
 }
 
-export { app, auth, db, fusionarVistosAnonimos };
+export { app, auth, db, fusionarVistosAnonimos, loginConGoogle };

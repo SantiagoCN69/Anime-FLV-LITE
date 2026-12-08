@@ -1271,6 +1271,7 @@ svg.cta__play {
 }
 
 .caps-completados-card {
+  pointer-events: none;
   position: fixed;
   top: 20px;
   left: 50%;
@@ -1842,7 +1843,7 @@ z-index: 0;
 #modalImagen img {
   aspect-ratio: 2/3;
   width: clamp(100px, 85vw, 500px);
-  max-height: 90%;
+  max-height: 90vh;
   border-radius: 16px;
   box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5), 
               0 20px 50px -12px rgba(0, 0, 0, 0.3),
@@ -1870,25 +1871,41 @@ z-index: 0;
   transform: scale(1);
   animation: modalAppear 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
-.modal-acciones {
+.modal-portada {
+  position: relative;
   display: flex;
-  gap: 10px;
-  width: clamp(100px, 85vw, 500px);
-  flex-wrap: wrap;
-  justify-content: space-between;
-
+  max-height: 90vh;
 }
-#btn-descargar-imagen, #btn-compartir-anime {
-  padding: .5rem 1rem;
-  flex:1;
+
+.modal-acciones {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
+
+#btn-descargar-imagen {
   display: flex;
-  gap: 10px;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  background: rgba(var(--bgt), .1);
-  /* border: 1px solid rgba(var(--bgt), .1); */
+  width: 42px;
+  height: 42px;
+  background: rgba(0, 0, 0, 0.2);
+  padding: 0;
+  border-radius: 50%;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   color: var(--t1);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+#btn-descargar-imagen:hover {
+  background: color-mix(in srgb, var(--br) 50%, transparent);
+}
+
+#btn-descargar-imagen:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 @keyframes modalAppear {
   0% {

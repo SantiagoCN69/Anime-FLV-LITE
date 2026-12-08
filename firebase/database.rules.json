@@ -1,0 +1,32 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "estado": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "mensajes": {
+      "$uidA": {
+        "$uidB": {
+          ".read": "auth != null && (auth.uid === $uidA || auth.uid === $uidB)",
+          ".write": "auth != null && (auth.uid === $uidA || auth.uid === $uidB)",
+          "$mensajeId": {
+            ".validate": "!newData.exists() || (!data.exists() && newData.hasChildren(['de', 'creado']) && newData.child('de').val() === auth.uid && newData.child('creado').isNumber())"
+          }
+        }
+      }
+    },
+    "bandeja": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$otroUid": {
+          ".read": "auth != null && (auth.uid === $uid || auth.uid === $otroUid)",
+          ".write": "auth != null && (auth.uid === $uid || auth.uid === $otroUid)"
+        }
+      }
+    }
+  }
+}

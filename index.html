@@ -63,6 +63,7 @@
     <script type="module" src="scripts/firebase-login.js" defer></script>
     <script type="module" src="scripts/index.js" defer></script>
     <script type="module" src="scripts/header.js" defer></script>
+    <script type="module" src="scripts/amigos-popover.js" defer></script>
     <!-- anime.js y ver.js NO se cargan aquí: index.js los importa
          dinámicamente la primera vez que se entra a ?anime= / ?ver=.
          En anime.html/ver.html standalone se siguen cargando normal. -->
@@ -73,6 +74,7 @@
     <link rel="stylesheet" href="styles/style_index.css">
     <link rel="stylesheet" href="styles/style_anime.css" id="css-pagina-anime">
     <link rel="stylesheet" href="styles/style_ver.css" id="css-pagina-ver">
+    <link rel="stylesheet" href="styles/amigos.css" id="css-pagina-amigos">
 </head>
 <body>
   <script>
@@ -82,6 +84,13 @@
     // mostrarSeccionDesdesearch() y retira estas clases al navegar.
     (function () {
       var params = new URLSearchParams(location.search);
+      var esAmigos = params.has('amigos') || params.has('PaginaAmigos');
+      if (esAmigos) {
+        document.documentElement.classList.add('spa-amigos');
+        document.documentElement.classList.add('anime-directo');
+        document.body.classList.add('pagina-amigos');
+        return;
+      }
       var esAnime = params.has('anime');
       var esVer = !esAnime && params.has('ver');
       if (!esAnime && !esVer) {
@@ -183,6 +192,7 @@ if (indexpagination) {
     </div>
     <div>
       <button type="button" id="btn-search" title="Buscar anime" aria-label="Buscar anime"></button>
+      <a href="/?amigos" id="btn-amigos" title="Amigos" aria-label="Amigos"></a>
       <button type="button" id="btn-login" class="nouser">
         <span>Iniciar sesión</span>
       </button>
@@ -207,7 +217,7 @@ if (indexpagination) {
     </div>
   </header>
 
-  <aside class="sidebar">
+  <aside aria-label="Navegación principal" class="sidebar">
     <ul>
             <li class="active-indicator"></li>
             <li class="menu-item" data-target="Ultimos-Episodios" id="btn-ultimos-caps">
@@ -681,6 +691,115 @@ if (indexpagination) {
   </div>
 </section>
 </div>
+    </section>
+
+    <!-- ===== Sección Amigos (antes amigos.html) ===== -->
+    <section id="PaginaAmigos" class="content-section hidden">
+      <div class="amigos-layout">
+        <aside class="amigos-panel" aria-label="Panel de amigos">
+          <div class="amigos-tabs">
+            <button type="button" class="amigos-tab active" data-tab="amigos">Amigos</button>
+            <button type="button" class="amigos-tab" data-tab="solicitudes">Solicitudes<span id="badge-solicitudes" class="badge-solicitudes hidden"></span></button>
+          </div>
+
+          <section id="tab-amigos" class="amigos-tab-panel">
+            <div class="amigos-mi-codigo" id="mi-codigo" title="Tu código de amigo">Tu código: </div>
+            <div class="amigos-buscador">
+              <input type="text" id="input-buscar-amigo" placeholder="Nombre o código AZ-XXXXXX" autocomplete="off">
+              <div id="resultados-buscar-amigo" class="hidden"></div>
+            </div>
+            <div id="lista-amigos">
+              <div class="amigo-skeleton"><span class="sk-circle"></span><span class="sk-line"></span></div>
+              <div class="amigo-skeleton"><span class="sk-circle"></span><span class="sk-line"></span></div>
+              <div class="amigo-skeleton"><span class="sk-circle"></span><span class="sk-line"></span></div>
+            </div>
+          </section>
+
+          <section id="tab-solicitudes" class="amigos-tab-panel hidden">
+            <h3 class="amigos-subtitulo">Recibidas</h3>
+            <div id="solicitudes-recibidas"><p class="amigos-vacio">Cargando...</p></div>
+            <h3 class="amigos-subtitulo">Enviadas</h3>
+            <div id="solicitudes-enviadas"><p class="amigos-vacio">Cargando...</p></div>
+          </section>
+        </aside>
+
+        <section class="chat-panel">
+          <div id="chat-vacio" class="chat-vacio">
+            <svg viewBox="0 0 24 24" width="64" height="64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="9" cy="8" r="3.4" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M3.2 19.2c0-3.1 2.6-5.2 5.8-5.2s5.8 2.1 5.8 5.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              <circle cx="16.6" cy="9.6" r="2.7" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M13.7 16.2c.7-1 1.8-1.6 2.9-1.6 2.5 0 4.6 2 4.6 4.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+            <p>Selecciona un amigo para empezar a chatear</p>
+          </div>
+
+          <div id="chat-activo" class="chat-activo hidden">
+            <div class="chat-header">
+              <button type="button" id="btn-volver-amigos" title="Volver a amigos" aria-label="Volver a la lista de amigos">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <img id="chat-amigo-foto" src="icons/user.svg" alt="">
+              <div class="chat-header-info">
+                <strong id="chat-amigo-nombre"></strong>
+                <small id="chat-amigo-estado"></small>
+              </div>
+              <div class="chat-header-acciones">
+                <button type="button" id="btn-chat-menu" title="Opciones del chat" aria-label="Opciones del chat" aria-haspopup="menu">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+                </button>
+                <div id="chat-menu" class="chat-menu hidden" role="menu">
+                  <button type="button" class="chat-menu-item" id="btn-vaciar-chat" role="menuitem">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9.5 4h5M7 4l1 3H5.5a1.5 1.5 0 0 0-1.4 2L6 20a2 2 0 0 0 2 1.8h8a2 2 0 0 0 2-1.8l1.9-11a1.5 1.5 0 0 0-1.4-2H16l1-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 14l4-4M10.5 17.5l3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                    Vaciar chat
+                  </button>
+                  <button type="button" class="chat-menu-item peligro" id="btn-eliminar-amigo" role="menuitem">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 7H20M9 7V5C9 3.89543 9.89543 3 11 3H13C14.1046 3 15 3.89543 15 5V7M19 7L18.1327 19.1425C18.057 20.1891 17.187 21 16.1378 21H7.86224C6.81301 21 5.94295 20.1891 5.86732 19.1425L5 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11V17M14 11V17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Eliminar amigo
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div id="mensajes" class="mensajes"></div>
+            <div class="chat-input-zone">
+              <div id="picker-anime" class="picker-anime hidden">
+                <div class="picker-cabeza">
+                  <strong>¿Qué quieres enviar?</strong>
+                  <button type="button" id="btn-cerrar-picker" aria-label="Cerrar">×</button>
+                </div>
+                <input type="text" id="input-buscar-anime-chat" placeholder="Buscar anime..." autocomplete="off">
+                <div id="resultados-anime-chat"></div>
+              </div>
+              <form id="form-mensaje" class="chat-form">
+              <button type="button" id="btn-picker-anime" title="Enviar un anime" aria-label="Enviar un anime">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <input type="text" id="input-mensaje" placeholder="Escribe un mensaje..." autocomplete="off" maxlength="500" enterkeyhint="send">
+              <button type="submit" id="btn-enviar-mensaje" title="Enviar" aria-label="Enviar mensaje">
+                <svg viewBox="4.75 3.25 15.5 16.5" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M19.5 11.5L6.5 4C5.8 3.6 5.2 4.2 5.5 5L7.8 11.5L5.5 18C5.2 18.8 5.8 19.4 6.5 19L19.5 11.5ZM7.8 11.5H19.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </form>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div id="toast-amigos" class="toast-amigos hidden"></div>
+
+      <div id="modal-confirmar" class="modal-confirmar hidden">
+        <div class="modal-confirmar-fondo"></div>
+        <div class="modal-confirmar-caja" role="dialog" aria-modal="true" aria-labelledby="modal-confirmar-titulo">
+          <h3 id="modal-confirmar-titulo">¿Confirmar?</h3>
+          <p id="modal-confirmar-texto"></p>
+          <div class="modal-confirmar-botones">
+            <button type="button" id="btn-modal-cancelar">Cancelar</button>
+            <button type="button" id="btn-modal-confirmar" class="peligro">Confirmar</button>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 

@@ -466,6 +466,55 @@ body:has(header.search-active) .logout-modal {
   mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
 }
 }
+
+/* Icono de amigos: enlace al sistema social, visible en todos los tamaños */
+#btn-amigos {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background-color: color-mix(in srgb, var(--btn) 15%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+#btn-amigos::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  background-color: var(--t1);
+  -webkit-mask: url('../icons/users.svg') no-repeat center / contain;
+  mask: url('../icons/users.svg') no-repeat center / contain;
+}
+#btn-amigos .badge-amigos {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--btn);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 600px) {
+  #btn-amigos {
+    background: none;
+  }
+  #btn-amigos::before {
+    width: 25px;
+    height: 25px;
+  }
+}
+
 /* Esconde el botón de menú en PC */
 #menu-toggle {
   width: 25px;
@@ -707,7 +756,7 @@ main {
 }
 /* Contenido principal */
 .content-section {
-  margin-top:calc(80px + 2rem) !important;
+  margin-top:calc(80px + 2rem);
   margin-inline: 2rem;
   margin-bottom: 2.5rem;
   flex-grow: 1;
@@ -1653,6 +1702,7 @@ h4 {
   transform: scale(0.63);
   background: var(--b);
   border: 1px solid var(--br);
+  box-shadow: rgba(0, 0, 0, 0.55) 0px 18px 50px;
   border-radius: 24px;
   opacity: 0;
   display: flex;
@@ -2399,7 +2449,7 @@ textarea:focus-visible,
 select:focus-visible {
   outline-offset: 2px;
   border-color: var(--btn) !important;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--btn) 18%, transparent);
+  /* box-shadow: 0 0 0 4px color-mix(in srgb, var(--btn) 18%, transparent); */
 }
 
 button,
@@ -2516,4 +2566,708 @@ textarea {
 @keyframes carga-card {
   from { background-position: 100% 0%; }
   to { background-position: 0% 100%; }
+}
+/* ===== Sistema de amigos: items y modal (global, usado en anime/ver/amigos) ===== */
+.amigo-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.7rem;
+  background: transparent;
+  border: none;
+  border-radius:16px;
+  color: var(--t1);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.amigo-item:hover {
+  background: color-mix(in srgb, var(--t1) 6%, transparent);
+}
+
+.amigo-item.activo {
+  background: color-mix(in srgb, var(--btn) 20%, transparent);
+}
+
+.amigo-item img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.amigo-avatar-wrap {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+.amigo-avatar-wrap img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.estado-punto {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #6b7280;
+  border: 2px solid var(--p);
+  transition: background 0.2s ease;
+}
+
+.estado-punto.online {
+  background: #22c55e;
+}
+
+.amigo-info {
+  align-self: flex-start;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+
+.amigo-info .amigo-nombre {
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.amigo-info-pie {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.amigo-info-pie .amigo-ultimo-msg {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.amigo-info-pie .amigo-actividad {
+  flex-shrink: 0;
+  margin-left: auto;
+  max-width: 55%;
+  font-size: 0.72rem;
+  color: var(--btn);
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+
+.amigo-ultimo-msg {
+  width: 100%;
+  font-size: 0.78rem;
+  opacity: 0.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.amigo-ultimo-msg.sin-leer {
+  opacity: 0.95;
+  font-weight: 600;
+  color: var(--t1);
+}
+
+/* Checks de leído/no leído a la izquierda del último mensaje propio. */
+.amigo-info-pie .ultimo-checks {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  color: var(--t1);
+  opacity: 0.5;
+}
+
+.amigo-info-pie .ultimo-checks.leido {
+  opacity: 1;
+  color: #53bdeb;
+}
+
+.amigo-info-pie .ultimo-checks svg {
+  display: block;
+}
+
+/* Avatar "user-add" para el item de solicitudes pendientes: círculo
+   tintado con el icono SVG en currentColor. */
+.amigo-avatar-add {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: color-mix(in srgb, var(--btn) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--btn) 35%, transparent);
+  color: var(--btn);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* El "Ver →" del item de solicitudes es un <a>: hereda el look del botón
+   de enviar pero necesita reset de enlace. */
+.amigos-popover-ver-sol {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.amigo-nombre {
+  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Badge de mensajes sin leer (lista de amigos y popover). */
+.badge-no-leidos {
+  background: var(--btn2);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 2px 8px;
+  min-width: 20px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+
+
+/* ===== Popover de amigos (header) ===== */
+
+.amigos-popover {
+  position: fixed;
+  z-index: 1001;
+  width: min(340px, calc(100vw - 16px));
+  max-height: min(70vh, 560px);
+  display: flex;
+  flex-direction: column;
+  background: var(--b);
+  background-color: rgba(var(--bgti), .8);
+  backdrop-filter: blur(30px);
+  /* border: 1px solid var(--br); */
+  border-radius: 16px;
+  border: 1px solid var(--br);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  animation: amigos-popover-entrar 0.22s ease;
+}
+
+.animaciones-off .amigos-popover {
+  background: var(--b);
+}
+@keyframes amigos-popover-entrar {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.amigos-popover.cerrando {
+  animation: amigos-popover-salir 0.22s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes amigos-popover-salir {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-8px) scale(0.98); }
+}
+
+.amigos-popover-cabeza {
+  display: flex;
+  align-items: center;
+  padding: 0.8rem 1rem;
+  gap: .5rem;
+  border-bottom: 1px solid var(--br);
+  color: var(--t1);
+}
+
+#amigos-popover-cerrar {
+  background: color-mix(in srgb, var(--t1) 8%, transparent);
+  border: none;
+  color: var(--t1);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+}
+
+#amigos-popover-cerrar:hover {
+  background: color-mix(in srgb, var(--t1) 16%, transparent);
+}
+
+.amigos-popover-ver {
+  color: var(--t1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  opacity: 0.75;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.amigos-popover-ver:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--t1) 10%, transparent);
+}
+
+.amigos-popover-cuerpo {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0.6rem;
+  flex: 1;
+  min-height: 160px;
+  overscroll-behavior-y: contain;
+  position: relative;
+}
+
+/* Barra de carga pegada al borde superior del cuerpo del popover */
+.amigos-loading-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.amigos-loading-bar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 40%;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(90deg, transparent, var(--btn), transparent);
+  animation: amigos-loading-bar 1s ease-in-out infinite;
+}
+
+@keyframes amigos-loading-bar {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(350%); }
+}
+
+/* Permite el gesto de swipe-to-close sin pelear con el scroll interno */
+.amigos-popover {
+  touch-action: pan-y;
+}
+
+.amigos-popover-pie {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+}
+
+.amigos-popover-pie button {
+  flex: 1;
+  padding: 0.55rem 0.5rem;
+  border-radius: 10px;
+  /* border: 1px solid var(--br); */
+  background: color-mix(in srgb, var(--t1) 6%, transparent);
+  color: var(--t1);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.amigos-popover-pie button:hover {
+  background: color-mix(in srgb, var(--btn) 18%, transparent);
+}
+
+.amigos-popover-vacio {
+  padding: 1rem 0.6rem;
+  text-align: center;
+  color: var(--t1);
+  flex: 1;
+  align-content: center;
+  opacity: 0.9;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.amigos-popover-link {
+  color: var(--t2);
+  opacity: 1;
+}
+
+.amigos-popover-link u {
+  text-underline-offset: 3px;
+}
+
+.amigos-popover-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.amigos-popover-lista .amigo-item {
+  padding: 0.45rem 0.5rem;
+}
+
+/* La fila completa abre el chat; solo el botón envía el anime/cap. */
+.amigos-popover-amigo {
+  cursor: pointer;
+}
+
+.amigo-item.amigo-item-solicitud {
+  background: color-mix(in srgb, var(--btn) 7%, transparent);
+}
+
+.amigos-popover-enviar {
+  background: var(--btn);
+  color: #fff;
+  border: none;
+  border-radius: 9px;
+  padding: 0.35rem 0.8rem;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.amigos-popover-enviar:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.amigos-popover-login {
+  padding: 1.4rem 0.5rem !important;
+  cursor: pointer;
+  user-select: none;
+  animation: none !important;
+  align-content: center;
+  opacity: 1;
+  display: block;
+}
+
+.amigos-popover-login-sesion {
+  color: var(--btn);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.amigos-popover-login-resto {
+  opacity: 0.7;
+}
+
+/* Móvil: el popover se convierte en hoja inferior a media pantalla */
+@media (max-width: 720px) {
+  .amigos-popover {
+    top: auto !important;
+    right: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: 100%;
+    max-height: 55vh;
+    border-radius: 20px 20px 0 0;
+    border: none;
+    animation: amigos-popover-hoja 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+    padding-top: 10px;
+    border-top: 1px solid var(--br);
+  }
+.amigos-popover::after {
+  content: "";
+  position: absolute;
+  width: 50px;
+  height: 5px;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--br) 70%, white);
+  border-radius: 24px;
+}
+  @keyframes amigos-popover-hoja {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .amigos-popover.cerrando {
+    animation: amigos-popover-hoja-salir 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  }
+
+  @keyframes amigos-popover-hoja-salir {
+    from { transform: translateY(0); }
+    to { transform: translateY(100%); }
+  }
+}
+
+
+
+/* ----- Notificación flotante de mensaje nuevo ----- */
+.amigos-notif {
+  position: fixed;
+  top: 70px;
+  right: 16px;
+  z-index: 1100;
+  width: min(360px, calc(100vw - 24px));
+  background: color-mix(in srgb, var(--p) 94%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: 20px;
+  padding: 0.95rem;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52);
+  color: var(--t1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-10px) scale(0.97);
+  transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.amigos-notif.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.amigos-notif-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.amigos-notif-top img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.amigos-notif-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.amigos-notif-fila {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.amigos-notif-fila strong {
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.amigos-notif-fila span {
+  font-size: 0.75rem;
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.amigos-notif-info p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  opacity: 0.88;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.amigos-notif-anime {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, #000 32%, transparent);
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.amigos-notif-anime img,
+.amigos-notif-sin-portada {
+  width: auto;
+  height: 100%;
+  max-height: 67px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.amigos-notif-sin-portada {
+  background: color-mix(in srgb, var(--t1) 8%, transparent);
+}
+
+.amigos-notif-anime-info {
+  align-self: flex-start;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.amigos-notif-anime-info small {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: #ff9f43;
+}
+
+.amigos-notif-anime-info strong {
+  font-family: 'Oxanium', cursive;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+}
+
+.amigos-notif-meta {
+  margin-top: -4px;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  opacity: 0.75;
+}
+
+.amigos-notif-score {
+  color: #ffb020;
+  font-weight: 700;
+}
+
+.amigos-notif-anio {
+  font-weight: 600;
+}
+
+.amigos-notif-generos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.amigos-notif-generos i {
+  font-style: normal;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: 99px;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  white-space: nowrap;
+}
+
+.amigos-notif-acciones {
+  display: flex;
+  gap: 0.55rem;
+}
+
+.amigos-notif-acciones button {
+  padding: 0.6rem 1rem;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s, background 0.15s;
+}
+
+.amigos-notif-responder {
+  flex: 1;
+  border: none;
+  background: var(--btn);
+  color: #fff;
+}
+
+.amigos-notif-responder:hover {
+  filter: brightness(1.1);
+}
+
+.amigos-notif-cerrar {
+  background: color-mix(in srgb, var(--t1) 6%, transparent);
+  color: var(--t1);
+}
+
+.amigos-notif-cerrar:hover {
+  background: color-mix(in srgb, var(--t1) 12%, transparent);
+}
+
+@media (max-width: 600px) {
+  .amigos-notif {
+    width: auto;
+  }
+}
+
+.amigos-notif {
+  overflow: hidden;
+}
+
+.amigos-notif::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  height: 3px;
+  background: color-mix(in srgb, var(--btn) 30%, transparent);
+  transform-origin: left;
+  transform: scaleX(1);
+  pointer-events: none;
+}
+
+.amigos-notif.visible::after {
+  animation: amigos-notif-tiempo 5.5s linear forwards;
+}
+
+.amigos-notif:hover::after {
+  animation-play-state: paused;
+}
+
+@keyframes amigos-notif-tiempo {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }

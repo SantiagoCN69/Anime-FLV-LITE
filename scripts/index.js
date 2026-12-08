@@ -220,7 +220,7 @@ export function mostrarSeccionDesdesearch() {
   // El anti-flash inline marcó <html> con spa-anime/spa-ver en la carga
   // directa; a partir de aquí el router gestiona la visibilidad con
   // .hidden, así que esas clases deben retirarse o todo quedaría oculto.
-  document.documentElement.classList.remove('spa-anime', 'spa-ver');
+  document.documentElement.classList.remove('spa-anime', 'spa-ver', 'spa-amigos');
 
   // Guarda el scroll de la ruta que se está abandonando.
   if (rutaVisibleActual) scrollPorRuta.set(rutaVisibleActual, window.scrollY);
@@ -246,6 +246,9 @@ export function mostrarSeccionDesdesearch() {
   if (slugAnimeSpa || slugVerSpa) {
     id = slugAnimeSpa ? 'PaginaAnime' : 'PaginaVer';
   }
+  if (paramsUrl.has('amigos') || paramsUrl.has('PaginaAmigos')) {
+    id = 'PaginaAmigos';
+  }
 
   const seccion = document.getElementById(id);
   if (!seccion) {
@@ -262,9 +265,13 @@ export function mostrarSeccionDesdesearch() {
   // el scroll de la ruta destino. Así coincide exactamente con la posición
   // que el usuario está viendo, no con una posición posterior de la página.
   const saliendoDePaginaVer = seccionVisibleActual === 'PaginaVer' && id !== 'PaginaVer';
+  const saliendoDePaginaAmigos = seccionVisibleActual === 'PaginaAmigos' && id !== 'PaginaAmigos';
 
   if (saliendoDePaginaVer) {
     window.__verLeave?.();
+  }
+  if (saliendoDePaginaAmigos) {
+    window.__amigosLeave?.();
   }
 
   document.querySelectorAll(".content-section").forEach(sec => {
@@ -316,12 +323,12 @@ if (config && !config.flag()) {
   const seccionPrevia = seccionVisibleActual;
   seccionVisibleActual = id;
 
-  // Al volver de anime/ver a una sección normal se suprime la transición
-  // de margin/opacity: si no, se ve animarse el margin-left del contenido
-  // al restaurar sidebar-Colapsard. Hacia anime/ver sí se deja animar.
-  const suprimirTransicion =
-    (seccionPrevia === 'PaginaAnime' || seccionPrevia === 'PaginaVer') &&
-    id !== 'PaginaAnime' && id !== 'PaginaVer';
+  // Al volver de anime/ver/amigos a una sección normal se suprime la
+  // transición de margin/opacity: si no, se ve animarse el margin-left
+  // del contenido al restaurar sidebar-Colapsard. Hacia secciones de
+  // página (anime/ver/amigos) sí se deja animar.
+  const esSeccionDePagina = (s) => s === 'PaginaAnime' || s === 'PaginaVer' || s === 'PaginaAmigos';
+  const suprimirTransicion = esSeccionDePagina(seccionPrevia) && !esSeccionDePagina(id);
   if (suprimirTransicion) {
     document.body.classList.add('sin-transicion');
     void document.body.offsetHeight;
@@ -329,22 +336,26 @@ if (config && !config.flag()) {
 
   document.body.classList.toggle('pagina-anime', id === 'PaginaAnime');
   document.body.classList.toggle('pagina-ver', id === 'PaginaVer');
-  document.body.classList.toggle('pagina-index', id !== 'PaginaAnime' && id !== 'PaginaVer');
+  document.body.classList.toggle('pagina-amigos', id === 'PaginaAmigos');
+  document.body.classList.toggle('pagina-index',
+    id !== 'PaginaAnime' && id !== 'PaginaVer' && id !== 'PaginaAmigos');
 
   // En anime/ver el sidebar es un drawer que nunca se colapsa. Si venía
   // compactada desde index, la clase se retira recién cuando termina de
   // salir por la izquierda (~0.3s): quitarla en el mismo frame cambiaba
   // ancho y margin del contenido a mitad de la transición.
-  if (id === 'PaginaAnime' || id === 'PaginaVer') {
+  const esSeccionPagina = id === 'PaginaAnime' || id === 'PaginaVer' || id === 'PaginaAmigos';
+  if (esSeccionPagina) {
     if (document.body.classList.contains('sidebar-Colapsard')) {
       setTimeout(() => {
         if (document.body.classList.contains('pagina-anime') ||
-            document.body.classList.contains('pagina-ver')) {
+            document.body.classList.contains('pagina-ver') ||
+            document.body.classList.contains('pagina-amigos')) {
           document.body.classList.remove('sidebar-Colapsard');
         }
       }, 350);
     }
-  } else if (seccionPrevia === 'PaginaAnime' || seccionPrevia === 'PaginaVer') {
+  } else if (seccionPrevia === 'PaginaAnime' || seccionPrevia === 'PaginaVer' || seccionPrevia === 'PaginaAmigos') {
     document.body.classList.toggle(
       'sidebar-Colapsard',
       localStorage.getItem('sidebarColapsard') === 'true'
@@ -364,7 +375,7 @@ if (config && !config.flag()) {
   // una sección normal reproduce la animación de salida; en carga directa
   // ya está invisible por CSS (html.anime-directo) y no se anima.
   const navBar = document.getElementById('indexpagination');
-  navBar?.classList.toggle('desaparecer', id === 'PaginaAnime' || id === 'PaginaVer');
+  navBar?.classList.toggle('desaparecer', esSeccionPagina);
 
   // Los CSS de página se cargan bajo demanda la primera vez que se entra.
   if (id === 'PaginaAnime') {
@@ -373,6 +384,9 @@ if (config && !config.flag()) {
   } else if (id === 'PaginaVer') {
     const cssVer = document.getElementById('css-pagina-ver');
     if (cssVer) cssVer.disabled = false;
+  } else if (id === 'PaginaAmigos') {
+    const cssAmigos = document.getElementById('css-pagina-amigos');
+    if (cssAmigos) cssAmigos.disabled = false;
   }
 
   // Al salir del reproductor el mini-reproductor ya se activó antes de
@@ -382,7 +396,7 @@ if (config && !config.flag()) {
   // completados) no debe quedar flotando sobre las secciones de index.
   // Las que se originen después de salir las bloquean los guards de
   // anime.js/ver.js (body.pagina-anime / pagina-ver).
-  if ((seccionPrevia === 'PaginaAnime' || seccionPrevia === 'PaginaVer')
+  if ((seccionPrevia === 'PaginaAnime' || seccionPrevia === 'PaginaVer' || seccionPrevia === 'PaginaAmigos')
       && id !== seccionPrevia) {
     document.querySelector('.pildora')?.remove();
     document.querySelector('.caps-completados-card')?.remove();
@@ -410,6 +424,9 @@ if (config && !config.flag()) {
   } else if (id === 'PaginaVer') {
     cargarModuloPagina('ver', './ver.js')
       .then(() => window.__verNav?.());
+  } else if (id === 'PaginaAmigos') {
+    cargarModuloPagina('amigos', './amigos.js')
+      .then(() => window.__amigosNav?.());
   }
 
   const currentSection = decodeURIComponent(window.location.search.split(/[?&]/)[1] || 'Ultimos-Episodios');
@@ -531,14 +548,15 @@ document.addEventListener('click', (e) => {
   const ruta = url.pathname.replace(/\/+$/, '');
   const esAnime = /\/anime(\.html)?$/.test(ruta);
   const esVer = /\/ver(\.html)?$/.test(ruta);
+  const esAmigos = /\/amigos(\.html)?$/.test(ruta);
   const esIndex = ruta === '' || ruta === '/index.html' || ruta === '/index';
-  if (!esAnime && !esVer && !esIndex) return;
+  if (!esAnime && !esVer && !esAmigos && !esIndex) return;
 
   if (esIndex) {
     const paramsIndex = url.searchParams;
     const esSeccionLimpia = !url.search
       || /^\?[A-Za-z0-9_-]+$/.test(url.search)
-      || paramsIndex.has('anime') || paramsIndex.has('ver');
+      || paramsIndex.has('anime') || paramsIndex.has('ver') || paramsIndex.has('amigos');
     if (!esSeccionLimpia) return;
     e.preventDefault();
     history.pushState({}, '', url.pathname + url.search + url.hash);
@@ -547,6 +565,18 @@ document.addEventListener('click', (e) => {
   }
 
   const params = url.searchParams;
+  if (esAmigos) {
+    e.preventDefault();
+    const extras = [];
+    for (const clave of ['amigo', 'tab']) {
+      const valor = params.get(clave);
+      if (valor) extras.push(`${clave}=${encodeURIComponent(valor)}`);
+    }
+    history.pushState({}, '', `/?amigos${extras.length ? '&' + extras.join('&') : ''}`);
+    mostrarSeccionDesdesearch();
+    return;
+  }
+
   const slug = params.get('id') || params.get('anime') || params.get('ver');
   if (!slug) return;
 
@@ -1983,7 +2013,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // un swipe sobre ellos no debe abrir el drawer (igual que idsRestringidos
     // de sidebar.js en las páginas originales).
     '#capitulos', '#animes-relacionados', '#noticias_container', '#controles',
-    '#generos', '#anime-grid-sugerencias', '#anime-grid-sugerencias-ver', '#pildora-temporal', '#botones-estados-sp', '#mini-reproductor'
+    '#generos', '#anime-grid-sugerencias', '#anime-grid-sugerencias-ver', '#pildora-temporal', '#botones-estados-sp', '#mini-reproductor', '#mini-amigos'
   ].join(','); 
   
   const isException = (element) => element?.closest(excepcionesSelector) !== null;

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>AniZen - Amigos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="icons/icon3.png">
+  <meta http-equiv="refresh" content="0; url=/?amigos">
+  <script>
+    // Amigos vive dentro de la SPA (index.html?amigos). Esta página solo
+    // redirige para que /amigos.html (y sus params amigo/tab) siga funcionando.
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const extras = [];
+      for (const clave of ['amigo', 'tab']) {
+        const valor = params.get(clave);
+        if (valor) extras.push(`${clave}=${encodeURIComponent(valor)}`);
+      }
+      location.replace(`/?amigos${extras.length ? '&' + extras.join('&') : ''}`);
+    })();
+  </script>
+</head>
+<body>
+  <p style="color:#fff;font-family:sans-serif;text-align:center;margin-top:20vh">Redirigiendo...</p>
+</body>
+</html>
