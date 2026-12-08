@@ -1211,7 +1211,7 @@ body.no-user .amigos-buscador input {
 
   .amigos-tab.active {
     opacity: 1;
-    background: linear-gradient(135deg, var(--btn), var(--btn2));
+    background: var(--btn);
     color: #fff;
     filter: none;
     border-bottom: none;
