@@ -30,6 +30,8 @@ import {
   increment as rtIncrement,
   serverTimestamp as rtServerTimestamp,
   query as rtQuery,
+  orderByKey,
+  startAt,
   limitToLast,
   get as rtGet
 } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-database.js";
@@ -647,16 +649,30 @@ export async function vaciarConversacion(convId) {
   return 0;
 }
 
-export function suscribirMensajes(convId, cb) {
+export function suscribirMensajes(convId, cb, opciones = {}) {
   const ruta = rutaMensajes(convId);
   if (!ruta) return () => {};
 
-  // onChildAdded entrega solo el mensaje nuevo en vez de re-enviar la
-  // ventana completa de 50 en cada evento. Las ráfagas del estado
-  // inicial se agrupan en una sola emisión.
-  const consulta = rtQuery(ref(dbRt, ruta), limitToLast(50));
+  const semilla = Array.isArray(opciones.mensajesIniciales)
+    ? opciones.mensajesIniciales
+    : [];
+  const cursorId = typeof opciones.cursorId === 'string' && opciones.cursorId
+    ? opciones.cursorId
+    : null;
+
+  // Con caché reciente se consulta desde el último push ID conocido. Los
+  // push IDs son únicos y cronológicos, por lo que el servidor devuelve ese
+  // último mensaje (se deduplica) y solo los que llegaron después. Sin cursor
+  // se conserva la sincronización completa de la ventana de 50 mensajes.
+  const consulta = cursorId
+    ? rtQuery(ref(dbRt, ruta), orderByKey(), startAt(cursorId), limitToLast(50))
+    : rtQuery(ref(dbRt, ruta), limitToLast(50));
   const mensajes = new Map();
+  semilla.forEach(mensaje => {
+    if (mensaje?.id) mensajes.set(mensaje.id, mensaje);
+  });
   let timerEmit = null;
+  let recibioMensajeServidor = false;
 
   const emitir = () => {
     timerEmit = null;
@@ -671,6 +687,7 @@ export function suscribirMensajes(convId, cb) {
   };
 
   const descartarAdded = onChildAdded(consulta, snap => {
+    recibioMensajeServidor = true;
     mensajes.set(snap.key, { id: snap.key, ...snap.val() });
     programarEmit();
   });
@@ -678,11 +695,14 @@ export function suscribirMensajes(convId, cb) {
     if (mensajes.delete(snap.key)) programarEmit();
   });
 
-  // Conversación vacía: onChildAdded no dispara sin hijos, así que un
-  // get() one-shot confirma el vacío real. Sin esto, un emit prematuro
-  // con [] haría parpadear el estado vacío antes de llegar el sync.
+  // Conversación vacía: onChildAdded no dispara sin hijos, así que un get()
+  // confirma el vacío real. También invalida una semilla local si el otro
+  // participante vació la conversación mientras esta pestaña estaba cerrada.
   rtGet(consulta).then(snap => {
-    if (!snap.exists() || snap.size === 0) emitir();
+    if (!snap.exists() || snap.size === 0) {
+      if (!recibioMensajeServidor) mensajes.clear();
+      emitir();
+    }
   }).catch(() => {});
 
   return () => {

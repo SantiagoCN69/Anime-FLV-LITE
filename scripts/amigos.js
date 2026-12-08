@@ -570,6 +570,7 @@ function renderSolicitudes(contenedor, lista, sonRecibidas) {
 // suscritas (LRU) para que volver a un chat sea instantáneo sin
 // re-descargar la ventana de mensajes ni repetir la consulta.
 const MAX_CHATS_VIVOS = 3;
+const CACHE_MENSAJES_TTL_MS = 20 * 60 * 1000;
 const chatsVivos = new Map();
 let chatEntradaActiva = null;
 
@@ -580,7 +581,18 @@ let chatEntradaActiva = null;
 function leerCacheMensajes(convId) {
   try {
     const data = JSON.parse(localStorage.getItem(`azMsgs:${convId}`) || 'null');
-    return Array.isArray(data) ? data : null;
+    // Compatibilidad con la caché anterior, que era directamente el array.
+    // Se pinta al instante, pero se resincroniza completa una vez porque no
+    // tiene fecha ni cursor confiable.
+    if (Array.isArray(data)) {
+      return { mensajes: data.slice(-50), fresca: false };
+    }
+    if (!data || !Array.isArray(data.mensajes)) return null;
+    const actualizadoEn = Number(data.actualizadoEn) || 0;
+    return {
+      mensajes: data.mensajes.slice(-50),
+      fresca: actualizadoEn > 0 && Date.now() - actualizadoEn < CACHE_MENSAJES_TTL_MS
+    };
   } catch {
     return null;
   }
@@ -588,8 +600,20 @@ function leerCacheMensajes(convId) {
 
 function guardarCacheMensajes(convId, msgs) {
   try {
-    localStorage.setItem(`azMsgs:${convId}`, JSON.stringify(msgs.slice(-50)));
+    localStorage.setItem(`azMsgs:${convId}`, JSON.stringify({
+      version: 2,
+      actualizadoEn: Date.now(),
+      mensajes: msgs.slice(-50)
+    }));
   } catch {}
+}
+
+function ultimoIdMensaje(mensajes) {
+  return mensajes
+    .map(mensaje => mensaje?.id)
+    .filter(id => typeof id === 'string' && id)
+    .sort()
+    .at(-1) || null;
 }
 
 function registrarChatVivo(convId, amigoUid) {
@@ -599,13 +623,22 @@ function registrarChatVivo(convId, amigoUid) {
     chatsVivos.set(convId, existente);
     return existente;
   }
-  const entrada = { amigoUid, mensajes: leerCacheMensajes(convId), leido: false, vistos: null };
+  const cache = leerCacheMensajes(convId);
+  const mensajesCache = cache?.mensajes || null;
+  const cacheFresca = Boolean(cache?.fresca && mensajesCache?.length);
+  const entrada = { amigoUid, mensajes: mensajesCache, leido: false, vistos: null };
   let timerGuardar = null;
   entrada.unsubMensajes = suscribirMensajes(convId, msgs => {
     entrada.mensajes = msgs;
     if (timerGuardar) clearTimeout(timerGuardar);
     timerGuardar = setTimeout(() => guardarCacheMensajes(convId, msgs), 400);
     if (amigoActivo?.convId === convId) renderMensajes(msgs);
+  }, {
+    // Una caché reciente evita volver a descargar sus mismos mensajes. La
+    // caché antigua o vencida se usa solo para pintar mientras llega un sync
+    // completo: así también se reflejan vaciados hechos por la otra persona.
+    mensajesIniciales: cacheFresca ? mensajesCache : [],
+    cursorId: cacheFresca ? ultimoIdMensaje(mensajesCache) : null
   });
   entrada.unsubLeido = suscribirLeidoPorOtro(amigoUid, leido => {
     entrada.leido = leido;
