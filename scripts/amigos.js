@@ -424,7 +424,10 @@ function renderResultadosBusqueda(resultados) {
         const res = await enviarSolicitudAMigo(usuario.uid);
         mostrarPildora(res.mensaje, res.estado === 'error' ? 'error' : 'success');
         if (res.estado === 'aceptada' || res.estado === 'ya_amigos') cargarAmigos();
-        actualizarBadgeSolicitudes();
+        // Recarga forzada: el caché de 30s de cargarSolicitudes() dejaría
+        // "Enviadas" sin la solicitud recién creada al abrir la pestaña.
+        if (res.estado !== 'error') cargarSolicitudes(true);
+        else actualizarBadgeSolicitudes();
         if (res.estado !== 'error') limpiarBusqueda();
         btn.textContent = res.estado === 'error' ? 'Agregar' : 'Enviada';
         btn.disabled = res.estado !== 'error';
