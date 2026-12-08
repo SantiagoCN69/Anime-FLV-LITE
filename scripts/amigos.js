@@ -1034,25 +1034,24 @@ function alternarPickerAnime() {
   }
 }
 
-// Con el teclado abierto, el primer toque solo lo cierra: el layout se
-// redimensiona y el click del botón llega cancelado. pointerdown dispara
-// antes de ese redimensionado, así que el picker abre al primer toque.
+// El botón + está abajo: al cerrarse el teclado el layout crece y el
+// botón se mueve, así que el click se cancela (se dispara sobre el
+// ancestro común de down/up, no sobre el botón; el ⋮ de arriba no se
+// mueve y por eso sí funciona). pointerup/touchend sí llegan al botón
+// por captura implícita aunque se haya movido, así que el toggle va ahí
+// — se abre al soltar, igual que un click normal. El timestamp evita el
+// doble toggle con el click que pueda llegar después; Enter/Espacio
+// usan solo click.
 let pickerToqueReciente = 0;
-els.btnPickerAnime?.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'mouse') return;
-  pickerToqueReciente = Date.now();
+function alternarPickerDedup() {
+  const ahora = Date.now();
+  if (ahora - pickerToqueReciente < 500) return;
+  pickerToqueReciente = ahora;
   alternarPickerAnime();
-});
-els.btnPickerAnime?.addEventListener('click', () => {
-  // El pointerdown táctil ya alternó el picker; el click que le sigue no
-  // debe repetirlo (y Enter/Espacio no generan pointerdown, así que el
-  // teclado sigue funcionando).
-  if (Date.now() - pickerToqueReciente < 500) {
-    pickerToqueReciente = 0;
-    return;
-  }
-  alternarPickerAnime();
-});
+}
+els.btnPickerAnime?.addEventListener('pointerup', alternarPickerDedup);
+els.btnPickerAnime?.addEventListener('touchend', alternarPickerDedup, { passive: true });
+els.btnPickerAnime?.addEventListener('click', alternarPickerDedup);
 
 els.btnCerrarPicker?.addEventListener('click', cerrarPickerAnime);
 

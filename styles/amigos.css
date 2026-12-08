@@ -662,7 +662,7 @@ body.no-user .amigos-buscador input {
   border-bottom-right-radius: 4px;
 }
 .mensaje.mio p {
-  margin-inline-end: 60px;
+  margin-inline-end: 54px;
 }
 .mensaje.suyo {
   align-self: flex-start;
@@ -685,7 +685,7 @@ body.no-user .amigos-buscador input {
 }
 
 .mensaje.mio .mensaje-hora {
-  right: 2rem;
+  right: 1.9rem;
   color: rgba(255, 255, 255, 0.85);
 }
 
