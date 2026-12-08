@@ -570,7 +570,6 @@ function renderSolicitudes(contenedor, lista, sonRecibidas) {
 // suscritas (LRU) para que volver a un chat sea instantáneo sin
 // re-descargar la ventana de mensajes ni repetir la consulta.
 const MAX_CHATS_VIVOS = 3;
-const CACHE_MENSAJES_TTL_MS = 20 * 60 * 1000;
 const chatsVivos = new Map();
 let chatEntradaActiva = null;
 
@@ -582,17 +581,9 @@ function leerCacheMensajes(convId) {
   try {
     const data = JSON.parse(localStorage.getItem(`azMsgs:${convId}`) || 'null');
     // Compatibilidad con la caché anterior, que era directamente el array.
-    // Se pinta al instante, pero se resincroniza completa una vez porque no
-    // tiene fecha ni cursor confiable.
-    if (Array.isArray(data)) {
-      return { mensajes: data.slice(-50), fresca: false };
-    }
+    if (Array.isArray(data)) return { mensajes: data.slice(-50) };
     if (!data || !Array.isArray(data.mensajes)) return null;
-    const actualizadoEn = Number(data.actualizadoEn) || 0;
-    return {
-      mensajes: data.mensajes.slice(-50),
-      fresca: actualizadoEn > 0 && Date.now() - actualizadoEn < CACHE_MENSAJES_TTL_MS
-    };
+    return { mensajes: data.mensajes.slice(-50) };
   } catch {
     return null;
   }
@@ -624,8 +615,7 @@ function registrarChatVivo(convId, amigoUid) {
     return existente;
   }
   const cache = leerCacheMensajes(convId);
-  const mensajesCache = cache?.mensajes || null;
-  const cacheFresca = Boolean(cache?.fresca && mensajesCache?.length);
+  const mensajesCache = cache?.mensajes?.length ? cache.mensajes : null;
   const entrada = { amigoUid, mensajes: mensajesCache, leido: false, vistos: null };
   let timerGuardar = null;
   entrada.unsubMensajes = suscribirMensajes(convId, msgs => {
@@ -634,11 +624,10 @@ function registrarChatVivo(convId, amigoUid) {
     timerGuardar = setTimeout(() => guardarCacheMensajes(convId, msgs), 400);
     if (amigoActivo?.convId === convId) renderMensajes(msgs);
   }, {
-    // Una caché reciente evita volver a descargar sus mismos mensajes. La
-    // caché antigua o vencida se usa solo para pintar mientras llega un sync
-    // completo: así también se reflejan vaciados hechos por la otra persona.
-    mensajesIniciales: cacheFresca ? mensajesCache : [],
-    cursorId: cacheFresca ? ultimoIdMensaje(mensajesCache) : null
+    // La caché siempre se usa como semilla y cursor: el servidor devuelve
+    // solo lo nuevo desde el último id conocido, sin importar su antigüedad.
+    mensajesIniciales: mensajesCache || [],
+    cursorId: mensajesCache ? ultimoIdMensaje(mensajesCache) : null
   });
   entrada.unsubLeido = suscribirLeidoPorOtro(amigoUid, leido => {
     entrada.leido = leido;
