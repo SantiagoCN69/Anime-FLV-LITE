@@ -529,4 +529,4 @@ function iniciarOneTap() {
   document.head.appendChild(script);
 }
 
-export { app, auth, db, fusionarVistosAnonimos, loginConGoogle };
+export { app, auth, db, fusionarVistosAnonimos, loginConGoogle, logoutConGoogle };

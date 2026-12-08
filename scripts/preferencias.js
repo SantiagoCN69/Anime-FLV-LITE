@@ -1,7 +1,5 @@
 import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
-import { GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-auth.js";
-import { auth, db, fusionarVistosAnonimos } from "./firebase-login.js";
-import { eliminarTokenPushActual } from "./amigos-api.js";
+import { auth, db, loginConGoogle, logoutConGoogle } from "./firebase-login.js";
 import { mountThemeDots } from "./theme-dots.js";
 
 const THEME_CONFIG = {
@@ -11,7 +9,6 @@ const THEME_CONFIG = {
 
 const temaValido = (tema) => THEME_CONFIG.themes.includes(tema) ? tema : THEME_CONFIG.defaultTheme;
 
-const provider = new GoogleAuthProvider();
 let userCached = null;
 
 const aplicarTema = (tema) => {
@@ -27,44 +24,6 @@ const actualizarBtnSidebar = () => {
   btn.textContent = Colapsard ? 'Mostrar' : 'Ocultar';
 };
 
-const loginConGoogle = async () => {
-  try {
-    const result = await signInWithPopup(auth, provider);
-    const user = result.user;
-
-    const refUsuario = doc(db, 'usuarios', user.uid);
-    const docSnap = await getDoc(refUsuario);
-
-    if (!docSnap.exists()) {
-      await setDoc(refUsuario, {
-        nombre: user.displayName,
-        email: user.email,
-        creado: serverTimestamp()
-      });
-    }
-
-    guardarCacheUsuario(user);
-    // Migrar el progreso anónimo a Firestore antes del reload.
-    await fusionarVistosAnonimos(user.uid);
-    window.location.reload();
-  } catch (error) {
-    if (error.code !== 'auth/popup-closed-by-user') {
-      console.error('[Preferencias] Error en login:', error);
-    }
-  }
-};
-
-const logoutConGoogle = async () => {
-  try {
-    limpiarCacheUsuario();
-    try { await eliminarTokenPushActual(); } catch {}
-    await signOut(auth);
-    window.location.reload();
-  } catch (error) {
-    console.error('[Preferencias] Error al cerrar sesión:', error);
-  }
-};
-
 const guardarCacheUsuario = (user) => {
   try {
     localStorage.setItem('cachedUserDisplayName', user.displayName || '');
@@ -72,16 +31,6 @@ const guardarCacheUsuario = (user) => {
     localStorage.setItem('userID', user.uid);
   } catch (e) {
     console.warn('[Preferencias] Error guardando usuario:', e);
-  }
-};
-
-const limpiarCacheUsuario = () => {
-  try {
-    localStorage.removeItem('cachedUserDisplayName');
-    localStorage.removeItem('cachedUserPhotoURL');
-    localStorage.removeItem('userID');
-  } catch (e) {
-    console.warn('[Preferencias] Error limpiando usuario:', e);
   }
 };
 
