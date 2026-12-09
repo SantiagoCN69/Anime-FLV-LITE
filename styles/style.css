@@ -3021,7 +3021,8 @@ textarea {
     top: auto !important;
     right: 0 !important;
     left: 0 !important;
-    bottom: 0 !important;
+    bottom: -45px !important;
+    padding-bottom: 45px !important;
     width: 100%;
     max-height: 55vh;
     border-radius: 20px 20px 0 0;
