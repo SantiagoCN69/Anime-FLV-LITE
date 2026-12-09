@@ -7,24 +7,28 @@
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="icons/icon3.png">
   <meta http-equiv="refresh" content="0; url=/?amigos">
+  <style>
+    .redirigiendo { color: #fff; font-family: sans-serif; text-align: center; margin-top: 20vh; }
+  </style>
   <script>
     // Amigos vive dentro de la SPA (index.html?amigos). Esta página solo
     // redirige para que /amigos.html (y sus params amigo/tab) siga funcionando.
     (function () {
       const params = new URLSearchParams(location.search);
+      // ?amigos=AZ-XXXXXX lleva el chat directo; el flag ?amigos (sin
+      // valor) solo abre la sección. El resto de params se reenvían.
+      const codigoChat = params.get('amigos') || '';
       const extras = [];
       for (const clave of ['amigo', 'tab']) {
         const valor = params.get(clave);
         if (valor) extras.push(`${clave}=${encodeURIComponent(valor)}`);
       }
-      location.replace(`/?amigos${extras.length ? '&' + extras.join('&') : ''}`);
+      const base = codigoChat ? `amigos=${encodeURIComponent(codigoChat)}` : 'amigos';
+      location.replace(`/?${base}${extras.length ? '&' + extras.join('&') : ''}`);
     })();
   </script>
 </head>
 <body>
-  <style>
-    .redirigiendo { color: #fff; font-family: sans-serif; text-align: center; margin-top: 20vh; }
-  </style>
   <p class="redirigiendo">Redirigiendo...</p>
 </body>
 </html>
