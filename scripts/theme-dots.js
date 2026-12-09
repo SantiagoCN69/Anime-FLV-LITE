@@ -6,7 +6,7 @@ const FALLBACK_COLORS = {
   nocturno: '#3F6FD8',
   sakura: '#B54A6F',
   anizen: '#a970ff',
-  ambar: '#D98E2B',
+  ambar: '#EF6254',
 };
 const LABELS = {
   nocturno: 'Nocturno',
