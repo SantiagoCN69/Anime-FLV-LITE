@@ -50,9 +50,11 @@ function inicializarSidebar(sidebarSelector = '.sidebar', toggleId = 'menu-toggl
   // Set para búsquedas en O(1) de los elementos excluidos del gesto swipe
   const idsRestringidos = new Set([
     'noticias_container', 'capitulos', 'animes-relacionados',
-    'anime-grid-sin-resultados', 'controles', 
+    'anime-grid-sin-resultados', 'controles',
     'sugerencias-sin-resultados', 'anime-grid-ia-busqueda',
-    'anime-grid-sugerencias', 'generos', 'pildora-temporal'
+    'anime-grid-sugerencias', 'generos', 'pildora-temporal',
+    // Chat de amigos en móvil: deslizar mensajes no debe abrir el sidebar.
+    'chat-activo'
   ]);
 
   // Manejadores de eventos internos
