@@ -607,7 +607,8 @@ document.addEventListener('click', (e) => {
 
   const esSeccionDrawer = () =>
     document.body.classList.contains('pagina-anime') ||
-    document.body.classList.contains('pagina-ver');
+    document.body.classList.contains('pagina-ver') ||
+    document.body.classList.contains('pagina-amigos');
 
   let hoverTimer = null;
   const cancelarHover = () => {
@@ -2037,11 +2038,13 @@ document.addEventListener("DOMContentLoaded", () => {
   // gesto abría un drawer invisible que bloqueaba el scroll con
   // overflow:hidden y anulaba todos los swipes de sección.
   const seccionesPermitidas = ['Ultimos-Episodios', 'Lista', 'Preferencias', 'Contacto'];
-  // En anime/ver el sidebar es el drawer lateral (como en las páginas
-  // originales): el gesto aplica aunque la URL no sea una sección index.
+  // En anime/ver/amigos el sidebar es el drawer lateral (como en las
+  // páginas originales): el gesto aplica aunque la URL no sea una
+  // sección index.
   const esSeccionDrawer = () =>
     document.body.classList.contains('pagina-anime') ||
-    document.body.classList.contains('pagina-ver');
+    document.body.classList.contains('pagina-ver') ||
+    document.body.classList.contains('pagina-amigos');
   const swipePermitido = (section) =>
     seccionesPermitidas.includes(section) || esSeccionDrawer();
   // offsetParent no sirve aquí: el drawer usa position:fixed y devuelve
