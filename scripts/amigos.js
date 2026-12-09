@@ -1200,6 +1200,8 @@ els.formMensaje?.addEventListener('submit', async (e) => {
 // refleja el área visible. Solo fijamos altura cuando el teclado tapa
 // contenido de verdad (diferencia grande), si no mandaría el CSS/dvh.
 const vvTeclado = window.visualViewport;
+let tecladoEstabaAplicado = false;
+let fijarFondoConTeclado = false;
 
 function ajustarAlturaTeclado() {
   const layout = els.layoutAmigos;
