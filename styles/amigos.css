@@ -1198,6 +1198,7 @@ body.no-user .amigos-buscador input {
 
 /* ----- Formulario de mensaje ----- */
 .chat-form {
+  height: 48px;
   position: relative;
   z-index: 10;
   flex: 1;
@@ -1210,7 +1211,7 @@ color-mix(in srgb, var(--br) 40%, var(--p));
   border-radius: 24px;
   display: flex;
   align-items: center;
-  padding: 0.2rem;
+  padding: 0.4rem;
   box-shadow: 0 20px 20px -4px color-mix(in srgb, var(--p) 60%, transparent);
 }
 
@@ -1235,8 +1236,8 @@ color-mix(in srgb, var(--br) 40%, var(--p));
 
 #btn-enviar-mensaje {
   flex-shrink: 0;
-  width: 48.4px;
-  height: 48.4px;
+  width: 48px;
+  height: 48px;
   margin: 0 0.8rem 0.5rem 0rem;
   border-radius: 50%;
   background: var(--btn2);
@@ -1259,8 +1260,9 @@ color-mix(in srgb, var(--br) 40%, var(--p));
 }
 
 #btn-picker-anime {
-  width: 42px;
-  height: 42px;
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1;
   border-radius: 24px;
   color: var(--t1);
   cursor: pointer;
@@ -1353,8 +1355,6 @@ color-mix(in srgb, var(--br) 40%, var(--p));
     left: 0;
     right: 0;
     bottom: 0;
-    background: var(--b);
-    border-top: 1px solid var(--br);
   }
 }
 
