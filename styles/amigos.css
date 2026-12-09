@@ -542,8 +542,16 @@ body.no-user .amigos-buscador input {
   padding: 0.8rem 1rem;
   border-bottom: 1px solid var(--br);
   height: 64px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  background-color: color-mix(in srgb, var(--b) 50%, transparent);
+  z-index: 1;
+  backdrop-filter: blur(10px);
 }
-
+.animaciones-off .chat-header {
+  background: var(--b);
+}
 .chat-header img {
   width: 33px;
   height: 33px;
@@ -692,8 +700,9 @@ body.no-user .amigos-buscador input {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  max-height: calc(100dvh - 64px);
+  max-height: calc(100dvh - 80px);
   padding-bottom: calc(54.8px + 1rem);
+  padding-top: calc(64px + 1rem)
 }
 
 .mensajes::-webkit-scrollbar {
