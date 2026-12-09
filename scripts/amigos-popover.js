@@ -1538,7 +1538,9 @@ function obtenerPreviewActividad() {
       </div>`;
     document.body.appendChild(previewActividadEl);
     previewActividadEl.addEventListener('pointerenter', () => clearTimeout(previewActividadTimer));
-    previewActividadEl.addEventListener('pointerleave', ocultarPreviewActividad);
+    previewActividadEl.addEventListener('pointerleave', () => {
+      if (puedeHacerHover) ocultarPreviewActividad();
+    });
   }
   return previewActividadEl;
 }
@@ -1574,7 +1576,11 @@ function ocultarPreviewActividad() {
   }, 120);
 }
 
+// Solo dispositivos con hover real (mouse/trackpad): en táctil el tap
+// navegaría directo y un preview aparecer/desaparecer sería un flash.
+const puedeHacerHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 document.addEventListener('pointerover', (e) => {
+  if (!puedeHacerHover) return;
   const ancla = e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]');
   if (!ancla) return;
   if (ancla === previewActividadAncla && previewActividadEl?.classList.contains('visible')) return;
@@ -1582,42 +1588,73 @@ document.addEventListener('pointerover', (e) => {
 });
 
 document.addEventListener('pointerout', (e) => {
+  if (!puedeHacerHover) return;
   const ancla = e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]');
   if (ancla && !ancla.contains(e.relatedTarget)) ocultarPreviewActividad();
 });
 
 document.addEventListener('focusin', (e) => {
+  if (!puedeHacerHover) return;
   const ancla = e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]');
   if (ancla) mostrarPreviewActividad(ancla);
 });
 
 document.addEventListener('focusout', (e) => {
+  if (!puedeHacerHover) return;
   if (e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]')) ocultarPreviewActividad();
 });
 
-// Al hacer click en el preview o en el enlace "Viendo" se oculta.
-// En táctil el primer tap solo muestra la tarjeta (el listener de abajo
-// hace stopPropagation), así que este no interfiere.
-document.addEventListener('click', (e) => {
-  if (e.target.closest?.('.actividad-preview, .amigo-actividad.viendo')) {
-    ocultarPreviewActividad();
-  }
+// Long-press en móvil muestra el preview y lo mantiene; el click que
+// sigue al soltar el dedo no debe navegar ni cerrarlo.
+let pressTimer = null;
+let pressStartX = 0;
+let pressStartY = 0;
+let suppressClickTrasLongPress = false;
+
+document.addEventListener('touchstart', (e) => {
+  const ancla = e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]');
+  clearTimeout(pressTimer);
+  if (!ancla) return;
+  pressStartX = e.touches[0].clientX;
+  pressStartY = e.touches[0].clientY;
+  pressTimer = setTimeout(() => {
+    suppressClickTrasLongPress = true;
+    mostrarPreviewActividad(ancla);
+  }, 450);
+}, { passive: true });
+
+['touchend', 'touchcancel'].forEach(ev => {
+  document.addEventListener(ev, () => clearTimeout(pressTimer), { passive: true });
+});
+// Solo cancela el long-press si el dedo se mueve de verdad (>10px);
+// el jitter natural del pulgar no debe impedir que salga el preview.
+document.addEventListener('touchmove', (e) => {
+  if (!pressTimer) return;
+  const dx = e.touches[0].clientX - pressStartX;
+  const dy = e.touches[0].clientY - pressStartY;
+  if (dx * dx + dy * dy > 100) clearTimeout(pressTimer);
+}, { passive: true });
+
+// Android dispara contextmenu en el long-press: bloquea el menú nativo
+// y muestra el preview (iOS no emite contextmenu, lo cubre el timer).
+document.addEventListener('contextmenu', (e) => {
+  const ancla = e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]');
+  if (!ancla) return;
+  e.preventDefault();
+  suppressClickTrasLongPress = true;
+  mostrarPreviewActividad(ancla);
 });
 
-// En táctil no hay hover: el primer tap muestra la tarjeta y no navega;
-// el segundo tap (o tocar la tarjeta) sí va a /ver.
-const esTactil = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+// Click en captura: si viene del long-press se traga (el preview queda);
+// cualquier otro tap fuera de la tarjeta la cierra.
 document.addEventListener('click', (e) => {
-  if (!esTactil) return;
-  const ancla = e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]');
-  const enCard = e.target.closest?.('.actividad-preview');
-  if (!ancla && !enCard && previewActividadAncla) ocultarPreviewActividad();
-  if (!ancla) return;
-  const yaVisible = previewActividadAncla === ancla && previewActividadEl?.classList.contains('visible');
-  if (yaVisible) return; // segundo tap: navegar normal
-  e.preventDefault();
-  e.stopPropagation();
-  mostrarPreviewActividad(ancla);
+  if (suppressClickTrasLongPress) {
+    suppressClickTrasLongPress = false;
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
+  ocultarPreviewActividad();
 }, true);
 
 window.addEventListener('scroll', ocultarPreviewActividad, { capture: true, passive: true });

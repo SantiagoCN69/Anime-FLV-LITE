@@ -2753,7 +2753,15 @@ textarea {
   text-decoration: underline;
 }
 
-/* "Viendo ..." con icono play y tarjeta preview al hover */
+/* "Viendo ..." con icono play y tarjeta preview al hover/long-press.
+   Sin callout nativo de iOS ni selección: el long-press muestra
+   nuestra tarjeta, no el menú del navegador. */
+.amigo-actividad.viendo {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .amigo-info-pie a.amigo-actividad.viendo {
   display: inline-flex;
   align-items: center;
