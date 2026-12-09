@@ -761,6 +761,10 @@ if (indexpagination) {
               </div>
             </div>
             <div id="mensajes" class="mensajes"></div>
+            <button type="button" id="btn-bajar-mensajes" class="btn-bajar-mensajes hidden" aria-label="Ir al último mensaje">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 5v14m0 0l-6-6m6 6l6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span id="badge-nuevos-mensajes" class="badge-nuevos-mensajes hidden">0</span>
+            </button>
             <div class="chat-input-zone">
               <form id="form-mensaje" class="chat-form">
               <button type="button" id="btn-picker-anime" title="Enviar un anime" aria-label="Enviar un anime">

@@ -481,6 +481,58 @@ body.no-user .amigos-buscador input {
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  position: relative;
+}
+
+/* ----- Botón bajar + badge de nuevos ----- */
+.btn-bajar-mensajes {
+  position: absolute;
+  right: .5rem;
+  bottom: 75px;
+  z-index: 20;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  border: none;
+  background: var(--br);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  transition: filter 0.15s;
+}
+
+.btn-bajar-mensajes:hover {
+  filter: brightness(1.12);
+}
+
+.btn-bajar-mensajes.hidden {
+  display: none;
+}
+
+.badge-nuevos-mensajes {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.badge-nuevos-mensajes.hidden {
+  display: none;
 }
 
 .chat-header {

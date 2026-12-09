@@ -56,6 +56,8 @@ const els = {
   btnVolverAmigos: $('#btn-volver-amigos'),
   layoutAmigos: document.querySelector('.amigos-layout'),
   mensajes: $('#mensajes'),
+  btnBajarMensajes: $('#btn-bajar-mensajes'),
+  badgeNuevosMensajes: $('#badge-nuevos-mensajes'),
   formMensaje: $('#form-mensaje'),
   inputMensaje: $('#input-mensaje'),
   btnEnviarMensaje: $('#btn-enviar-mensaje'),
@@ -621,6 +623,53 @@ function ultimoIdMensaje(mensajes) {
     .at(-1) || null;
 }
 
+// ---------- Botón "bajar" + contador de nuevos ----------
+// Los push IDs ordenan cronológicamente, así que un id mayor que la
+// marca de agua es un mensaje que llegó después. El contador solo sube
+// si el chat está abierto, no es propio y el usuario NO está al fondo.
+
+function scrollCercaFondo() {
+  const el = els.mensajes;
+  if (!el) return true;
+  return el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+}
+
+function actualizarVisibilidadBtnBajar() {
+  els.btnBajarMensajes?.classList.toggle('hidden', scrollCercaFondo());
+}
+
+function actualizarBadgeNuevos() {
+  const n = chatEntradaActiva?.nuevosSinVer || 0;
+  if (els.badgeNuevosMensajes) {
+    els.badgeNuevosMensajes.textContent = n > 99 ? '99+' : String(n);
+    els.badgeNuevosMensajes.classList.toggle('hidden', n <= 0);
+  }
+}
+
+function procesarMensajesNuevos(entrada, msgs, convId) {
+  const mioUid = usuarioActual()?.uid;
+  // Primera emisión de la suscripción: solo fija la marca de agua, sin
+  // contar el historial inicial como "nuevo".
+  if (entrada.maxIdVisto === undefined) {
+    entrada.maxIdVisto = ultimoIdMensaje(msgs) || null;
+    return;
+  }
+  const maxPrevio = entrada.maxIdVisto || '';
+  let maxNuevo = maxPrevio;
+  let nuevos = 0;
+  for (const m of msgs) {
+    if (!m?.id || m.id <= maxPrevio) continue;
+    if (m.id > maxNuevo) maxNuevo = m.id;
+    if (mioUid && m.de && m.de !== mioUid) nuevos++;
+  }
+  if (maxNuevo !== maxPrevio) entrada.maxIdVisto = maxNuevo;
+  if (!nuevos) return;
+  if (amigoActivo?.convId === convId && !scrollCercaFondo()) {
+    entrada.nuevosSinVer = (entrada.nuevosSinVer || 0) + nuevos;
+    actualizarBadgeNuevos();
+  }
+}
+
 function registrarChatVivo(convId, amigoUid) {
   const existente = chatsVivos.get(convId);
   if (existente) {
@@ -636,6 +685,7 @@ function registrarChatVivo(convId, amigoUid) {
     entrada.mensajes = msgs;
     if (timerGuardar) clearTimeout(timerGuardar);
     timerGuardar = setTimeout(() => guardarCacheMensajes(convId, msgs), 400);
+    procesarMensajesNuevos(entrada, msgs, convId);
     if (amigoActivo?.convId === convId) renderMensajes(msgs);
   }, {
     // La caché siempre se usa como semilla y cursor: el servidor devuelve
@@ -784,6 +834,8 @@ async function abrirChat(amigo) {
     amigoActivo.convId = convId;
     const entrada = registrarChatVivo(convId, amigo.uid);
     chatEntradaActiva = entrada;
+    entrada.nuevosSinVer = 0;
+    actualizarBadgeNuevos();
     idsMensajesVistos = entrada.vistos || new Set();
     chatLeidoPorOtro = entrada.leido || false;
 
@@ -966,14 +1018,25 @@ function etiquetaDia(ts) {
   };
 }
 
+let scrollBloqueadoMensajes = false;
+
 function renderMensajes(mensajes) {
   const mioUid = usuarioActual()?.uid;
   const contenedor = els.mensajes;
   const scrollPrevio = contenedor.scrollTop;
   const cercaFondo = contenedor.scrollHeight - scrollPrevio - contenedor.clientHeight < 80;
+  // Al vaciar el contenedor el scroll salta al tope y dispara eventos de
+  // scroll falsos que resetearían el badge y el botón de bajar.
+  scrollBloqueadoMensajes = true;
+  const liberarScroll = () => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => { scrollBloqueadoMensajes = false; });
+    });
+  };
   contenedor.innerHTML = '';
   if (mensajes.length === 0) {
     chatInicializado = true;
+    liberarScroll();
     return;
   }
   // Solo se marcan leídos cuando hay contador pendiente o mensajes
@@ -1053,6 +1116,8 @@ function renderMensajes(mensajes) {
   });
   requestAnimationFrame(() => {
     els.mensajes.scrollTop = cercaFondo ? els.mensajes.scrollHeight : scrollPrevio;
+    actualizarVisibilidadBtnBajar();
+    liberarScroll();
   });
   chatInicializado = true;
 
@@ -1064,6 +1129,28 @@ function renderMensajes(mensajes) {
     }
   }
 }
+
+els.mensajes?.addEventListener('scroll', () => {
+  if (scrollBloqueadoMensajes) return;
+  actualizarVisibilidadBtnBajar();
+  if (chatEntradaActiva && scrollCercaFondo()) {
+    chatEntradaActiva.nuevosSinVer = 0;
+    actualizarBadgeNuevos();
+  }
+});
+
+// Igual que el botón de enviar: sin preventDefault el primer toque solo
+// cierra el teclado y el navegador descarta el click.
+els.btnBajarMensajes?.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+});
+
+els.btnBajarMensajes?.addEventListener('click', () => {
+  const entrada = chatEntradaActiva;
+  if (entrada) entrada.nuevosSinVer = 0;
+  actualizarBadgeNuevos();
+  els.mensajes?.scrollTo({ top: els.mensajes.scrollHeight, behavior: 'smooth' });
+});
 
 // En móvil, tocar el botón de enviar le quita el foco al input y se cierra
 // el teclado. Al prevenir el pointerdown el foco se mantiene y el click
@@ -1113,8 +1200,6 @@ els.formMensaje?.addEventListener('submit', async (e) => {
 // refleja el área visible. Solo fijamos altura cuando el teclado tapa
 // contenido de verdad (diferencia grande), si no mandaría el CSS/dvh.
 const vvTeclado = window.visualViewport;
-let tecladoEstabaAplicado = false;
-let fijarFondoConTeclado = false;
 
 function ajustarAlturaTeclado() {
   const layout = els.layoutAmigos;
