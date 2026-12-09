@@ -651,7 +651,7 @@ function mensajeMasAntiguo(mensajes) {
 function scrollCercaFondo() {
   const el = els.mensajes;
   if (!el) return true;
-  return el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+  return el.scrollHeight - el.scrollTop - el.clientHeight < 160;
 }
 
 function actualizarVisibilidadBtnBajar() {
@@ -1121,7 +1121,7 @@ function renderMensajes(mensajes) {
   const mioUid = usuarioActual()?.uid;
   const contenedor = els.mensajes;
   const scrollPrevio = contenedor.scrollTop;
-  const cercaFondo = contenedor.scrollHeight - scrollPrevio - contenedor.clientHeight < 80;
+  const cercaFondo = scrollCercaFondo();
   // Al vaciar el contenedor el scroll salta al tope y dispara eventos de
   // scroll falsos que resetearían el badge y el botón de bajar.
   scrollBloqueadoMensajes = true;
