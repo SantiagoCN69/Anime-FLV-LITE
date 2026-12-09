@@ -1392,7 +1392,7 @@ function ajustarAlturaTeclado() {
   // fondo, lo mantenemos fijado durante todo el resize del teclado.
   const msgs = els.mensajes;
   if (aplicar && !tecladoEstabaAplicado && msgs) {
-    fijarFondoConTeclado = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80;
+    fijarFondoConTeclado = scrollCercaFondo();
   }
   if (!aplicar) fijarFondoConTeclado = false;
   tecladoEstabaAplicado = aplicar;
