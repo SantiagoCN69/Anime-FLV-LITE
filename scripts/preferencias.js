@@ -333,6 +333,17 @@ function initPreferencias() {
     });
   }
 
+  // Toda la fila de una opción binaria activa su interruptor. El input es
+  // 0x0 e invisible, así que sin esto el slider no togglearía nada.
+  document.querySelectorAll('.setting-row-toggle').forEach((fila) => {
+    const input = fila.querySelector('.toggle-switch input[type="checkbox"]');
+    if (!input) return;
+    fila.addEventListener('click', (e) => {
+      if (e.target.closest('a, button, select, input')) return;
+      input.click();
+    });
+  });
+
   const selectServers = document.getElementById('select-servers');
   if (selectServers) {
     const currentServer = localStorage.getItem('serverPreference') || 'sub';
