@@ -243,6 +243,8 @@ z-index: -1;
 }
 
 .btn-generar {
+  height: 54px;
+  white-space: nowrap;
   width: 200px;
   justify-content: center;
   display: flex;
@@ -287,7 +289,9 @@ mask: url('../icons/pencil.svg') no-repeat center;
 #text-random::before {
   content: "";
   width: 20px;
+  min-width: 20px;
   height: 20px;
+  min-height: 20px;
   display: inline-block;
   background-color: var(--t1);
   -webkit-mask-size: contain;

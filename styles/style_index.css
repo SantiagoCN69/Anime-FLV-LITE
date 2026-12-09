@@ -591,11 +591,11 @@ footer {
   transition: opacity .15s ease, transform .15s ease, background-color .2s ease;
 }
 
-.layout-horizontal #historial .anime-card .estado:has(img[src="../icons/circle-solid-blue.svg"]) {
+.layout-horizontal #historial .anime-card .estado:has(img[src="/icons/circle-solid-blue.svg"]) {
   background-color: color-mix(in srgb, #63e6be 10%, transparent);
 }
 
-.layout-horizontal #historial .anime-card .estado:has(img[src="../icons/circle-solid.svg"]) {
+.layout-horizontal #historial .anime-card .estado:has(img[src="/icons/circle-solid.svg"]) {
   background-color: color-mix(in srgb, rgb(255, 41, 41) 10%, transparent);
 }
 
