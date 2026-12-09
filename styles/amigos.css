@@ -1147,7 +1147,7 @@ body.no-user .amigos-buscador input {
   z-index: 10;
   background: var(--br);
   background: 
-color-mix(in srgb, var(--br) 40%, transparent);
+color-mix(in srgb, var(--br) 40%, var(--p));
   margin: 0.5rem;
   margin-top: 0;
   border-radius: 24px;
