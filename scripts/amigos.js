@@ -1449,7 +1449,10 @@ function alternarPickerDedup() {
   pickerToqueReciente = ahora;
   alternarPickerAnime();
 }
-els.btnPickerAnime?.addEventListener('pointerup', alternarPickerDedup);
+els.btnPickerAnime?.addEventListener('pointerup', (e) => {
+  if (e.button !== 0) return;
+  alternarPickerDedup();
+});
 els.btnPickerAnime?.addEventListener('touchend', alternarPickerDedup, { passive: true });
 els.btnPickerAnime?.addEventListener('click', alternarPickerDedup);
 
