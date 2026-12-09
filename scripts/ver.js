@@ -812,7 +812,11 @@ function actualizarControlesMiniReproductor() {
 
 function alternarReproduccionMini() {
   const videoDirecto = videoContenedorGlobal?.querySelector("video");
-  const estabaPausado = videoDirecto ? videoDirecto.paused : miniReproductorPausado;
+  // Para el iframe de Vidrift se prefiere el estado real reportado por
+  // postMessage; la bandera local solo es el respaldo si aún no llegó.
+  const estabaPausado = videoDirecto
+    ? videoDirecto.paused
+    : (vidriftPausado ?? miniReproductorPausado);
   miniReproductorPausado = !estabaPausado;
 
   if (videoDirecto) {
@@ -825,6 +829,7 @@ function alternarReproduccionMini() {
       });
     }
   } else if (ventanaVidriftActiva) {
+    vidriftPausado = miniReproductorPausado;
     ventanaVidriftActiva.postMessage(
       { type: miniReproductorPausado ? "vidrift:pause" : "vidrift:play" },
       ORIGEN_VIDRIFT
@@ -1127,6 +1132,7 @@ function restaurarMiniReproductor() {
 function cerrarMiniReproductor() {
   reproduccionActualId++;
   ventanaVidriftActiva = null;
+  vidriftPausado = null;
   cambioEpisodioVidriftEnCurso = false;
   saltoOutroVidriftEnCurso = false;
   if (videoContenedorGlobal) videoContenedorGlobal.innerHTML = "";
@@ -1150,9 +1156,17 @@ function minimizarReproductor() {
   document.getElementById("PaginaVer")?.classList.add("mini-reproductor-activo");
   video.classList.add("video--mini");
 
-  miniReproductorPausado = false;
-  actualizarBotonMiniReproductor(false);
+  // Estado inicial del botón: para <video> se lee paused real; para el
+  // iframe de Vidrift se usa lo último reportado y se pide un estado
+  // fresco (la respuesta llega por el listener de mensajes y actualiza
+  // el botón si hace falta).
+  const videoEl = video.querySelector("video");
+  miniReproductorPausado = videoEl ? videoEl.paused : (vidriftPausado ?? false);
+  actualizarBotonMiniReproductor(miniReproductorPausado);
   actualizarControlesMiniReproductor();
+  if (!videoEl && ventanaVidriftActiva) {
+    ventanaVidriftActiva.postMessage({ type: "vidrift:get-state" }, ORIGEN_VIDRIFT);
+  }
 
   contenedor.querySelector(".mini-reproductor__titulo").textContent =
     tituloAnime || btnVolverAnime?.textContent || "Reproduciendo";
@@ -1271,6 +1285,10 @@ let loadingTimeout = null;
 let reproduccionActualId = 0;
 let limpiarPreferenciaSubtitulos = null;
 let ventanaVidriftActiva = null;
+// Estado real de pausa del embed de Vidrift (null = desconocido). El botón
+// play/pausa del mini lo usa porque en cross-origin no se puede leer
+// `paused` del iframe; se alimenta de vidrift:paused/unpaused/state.
+let vidriftPausado = null;
 let cambioEpisodioVidriftEnCurso = false;
 let saltoOutroVidriftEnCurso = false;
 let cacheTmdbVidrift = null;
@@ -3545,6 +3563,7 @@ async function mostrarVideo(link, botonSeleccionado) {
   const esVidrift = link.vidrift === true;
   const reproduccionId = ++reproduccionActualId;
   ventanaVidriftActiva = null;
+  vidriftPausado = null;
   limpiarPreferenciaSubtitulos?.();
   limpiarPreferenciaSubtitulos = null;
 
@@ -4322,6 +4341,7 @@ function reiniciarEstadoVer() {
   limpiarPreferenciaSubtitulos?.();
   limpiarPreferenciaSubtitulos = null;
   ventanaVidriftActiva = null;
+  vidriftPausado = null;
   cambioEpisodioVidriftEnCurso = false;
   saltoOutroVidriftEnCurso = false;
   cacheTmdbVidrift = null;
@@ -4559,6 +4579,26 @@ window.addEventListener('message', async (event) => {
   if (event.data?.type === "vidrift:fullscreen") {
     manejarFullscreenVidrift(event.data.on === true);
     return;
+  }
+
+  // Estado real de pausa: el botón play/pausa del mini-reproductor lo usa
+  // para decidir el comando, así pausar desde los controles del iframe se
+  // refleja sin tener que pulsar el botón dos veces.
+  const tipoMensajeVidrift = event.data?.type;
+  let pausaVidriftNueva = null;
+  if (tipoMensajeVidrift === "vidrift:paused"
+      || (tipoMensajeVidrift === "vidrift:state" && event.data.paused === true)) {
+    pausaVidriftNueva = true;
+  } else if (tipoMensajeVidrift === "vidrift:unpaused" || tipoMensajeVidrift === "vidrift:play"
+      || (tipoMensajeVidrift === "vidrift:state" && event.data.paused === false)) {
+    pausaVidriftNueva = false;
+  }
+  if (pausaVidriftNueva !== null) {
+    vidriftPausado = pausaVidriftNueva;
+    if (miniReproductor && !videoContenedorGlobal?.querySelector("video")) {
+      miniReproductorPausado = pausaVidriftNueva;
+      actualizarBotonMiniReproductor(pausaVidriftNueva);
+    }
   }
 
   // debugLog(tSalto(), "evento Vidrift recibido:", event.data?.type, event.data?.episode ?? "");
