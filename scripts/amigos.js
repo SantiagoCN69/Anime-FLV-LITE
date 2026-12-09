@@ -1326,6 +1326,10 @@ els.btnEnviarMensaje?.addEventListener('pointerdown', (e) => {
   e.preventDefault();
 });
 
+els.btnEnviarMensaje?.addEventListener('click', () => {
+  els.formMensaje?.requestSubmit();
+});
+
 // Anti-autofill de Chrome/Android: con readonly presente en el instante
 // del foco, el navegador descarta la barra de credenciales/autocompletado.
 // Se quita al primer foco para no molestar al usuario.
