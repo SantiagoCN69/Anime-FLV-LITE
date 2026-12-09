@@ -968,7 +968,10 @@ function etiquetaDia(ts) {
 
 function renderMensajes(mensajes) {
   const mioUid = usuarioActual()?.uid;
-  els.mensajes.innerHTML = '';
+  const contenedor = els.mensajes;
+  const scrollPrevio = contenedor.scrollTop;
+  const cercaFondo = contenedor.scrollHeight - scrollPrevio - contenedor.clientHeight < 80;
+  contenedor.innerHTML = '';
   if (mensajes.length === 0) {
     chatInicializado = true;
     return;
@@ -1048,7 +1051,9 @@ function renderMensajes(mensajes) {
     }
     els.mensajes.appendChild(burbuja);
   });
-  els.mensajes.scrollTop = els.mensajes.scrollHeight;
+  requestAnimationFrame(() => {
+    els.mensajes.scrollTop = cercaFondo ? els.mensajes.scrollHeight : scrollPrevio;
+  });
   chatInicializado = true;
 
   if (amigoActivo?.convId && mioUid && seccionAmigosVisible()) {
@@ -1108,6 +1113,8 @@ els.formMensaje?.addEventListener('submit', async (e) => {
 // refleja el área visible. Solo fijamos altura cuando el teclado tapa
 // contenido de verdad (diferencia grande), si no mandaría el CSS/dvh.
 const vvTeclado = window.visualViewport;
+let tecladoEstabaAplicado = false;
+let fijarFondoConTeclado = false;
 
 function ajustarAlturaTeclado() {
   const layout = els.layoutAmigos;
@@ -1125,7 +1132,23 @@ function ajustarAlturaTeclado() {
   const aplicar = tecladoVisible
     && window.matchMedia('(max-width: 600px)').matches
     && layout.classList.contains('chat-abierto');
+
+  // Al abrirse el teclado el área de mensajes se encoge y el scrollTop
+  // queda "más arriba" respecto al final. Si el usuario ya estaba al
+  // fondo, lo mantenemos fijado durante todo el resize del teclado.
+  const msgs = els.mensajes;
+  if (aplicar && !tecladoEstabaAplicado && msgs) {
+    fijarFondoConTeclado = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80;
+  }
+  if (!aplicar) fijarFondoConTeclado = false;
+  tecladoEstabaAplicado = aplicar;
+
   layout.style.height = aplicar ? `${vvTeclado.height}px` : '';
+  if (aplicar && fijarFondoConTeclado && msgs) {
+    requestAnimationFrame(() => {
+      msgs.scrollTop = msgs.scrollHeight;
+    });
+  }
 }
 
 vvTeclado?.addEventListener('resize', ajustarAlturaTeclado);
