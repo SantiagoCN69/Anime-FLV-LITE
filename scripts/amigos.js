@@ -1045,11 +1045,10 @@ els.btnVaciarChat?.addEventListener('click', () => {
     textoConfirmar: 'Vaciar',
     onConfirm: async () => {
       await vaciarConversacion(convId);
-      try { localStorage.removeItem(`azMsgs:${convId}`); } catch {}
-      const uid = usuarioActual()?.uid;
-      if (uid) {
-        try { localStorage.removeItem(`azChatCleared:${uid}:${convId}`); } catch {}
-      }
+      try {
+        localStorage.removeItem(`azMsgs:${convId}`);
+        localStorage.removeItem(`azLeidos:${convId}`);
+      } catch {}
       if (amigoActivo?.convId === convId) {
         els.mensajes.innerHTML = '<p class="span-carga amigos-vacio">Chat vaciado.</p>';
       }

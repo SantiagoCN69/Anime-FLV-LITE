@@ -802,13 +802,13 @@ export async function marcarMensajesLeidos(convId, mensajes, uid, forzarReset = 
 export async function vaciarConversacion(convId) {
   const [uidA, uidB] = participantesConversacion(convId);
   const ruta = rutaMensajes(convId);
-  await update(ref(dbRt), {
-    ...(ruta ? { [ruta]: null } : {}),
-    ...(uidA && uidB ? {
-      [`bandeja/${uidA}/${uidB}`]: null,
-      [`bandeja/${uidB}/${uidA}`]: null
-    } : {})
-  });
+  const borrados = [];
+  if (ruta) borrados.push(remove(ref(dbRt, ruta)));
+  if (uidA && uidB) {
+    borrados.push(remove(ref(dbRt, `bandeja/${uidA}/${uidB}`)));
+    borrados.push(remove(ref(dbRt, `bandeja/${uidB}/${uidA}`)));
+  }
+  await Promise.all(borrados);
   return 0;
 }
 
