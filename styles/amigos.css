@@ -169,7 +169,8 @@ body.pagina-amigos footer {
   background: color-mix(in srgb, var(--t1) 22%, transparent);
 }
 .amigos-buscador input,
-.chat-form input {
+.chat-form input,
+.chat-form textarea {
   width: 100%;
   padding: 10px;
   border-radius: 10px;
@@ -188,7 +189,8 @@ body.no-user .amigos-buscador input {
 
 .amigos-buscador input:focus,
 .picker-anime input:focus,
-.chat-form input:focus {
+.chat-form input:focus,
+.chat-form textarea:focus {
   outline: none;
   border: none;
 }
@@ -1153,11 +1155,23 @@ body.no-user .amigos-buscador input {
   box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.9);
 }
 
-.chat-form input {
+.chat-form input,
+.chat-form textarea {
   padding: 6px;
   flex: 1;
   min-width: 0;
   background: transparent;
+}
+
+.chat-form textarea {
+  resize: none;
+  overflow-y: hidden;
+  field-sizing: content;
+  max-height: 10em;
+  line-height: 1.4;
+  font: inherit;
+  font-size: 0.95rem;
+  color: inherit;
 }
 
 .chat-form button[type="submit"] {

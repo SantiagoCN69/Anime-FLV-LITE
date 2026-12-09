@@ -1078,6 +1078,13 @@ if (els.inputMensaje) {
   });
 }
 
+els.inputMensaje?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    els.formMensaje?.requestSubmit();
+  }
+});
+
 els.formMensaje?.addEventListener('submit', async (e) => {
   e.preventDefault();
   if ('Notification' in window && Notification.permission === 'default') {
