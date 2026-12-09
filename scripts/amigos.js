@@ -30,7 +30,8 @@ import {
   soltarEstadosAmigos,
   formatearUltimoMensaje,
   htmlActividadAmigo,
-  sincronizarChecksUltimo
+  sincronizarChecksUltimo,
+  establecerChatAbierto
 } from './amigos-popover.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -868,6 +869,7 @@ async function abrirChat(amigo) {
     chatEntradaActiva = entrada;
     entrada.nuevosSinVer = 0;
     actualizarBadgeNuevos();
+    establecerChatAbierto(convId);
     idsMensajesVistos = entrada.vistos || new Set();
     chatLeidoPorOtro = entrada.leido || false;
 
@@ -888,6 +890,7 @@ async function abrirChat(amigo) {
 
 function cerrarChat() {
   cerrarMenuChat();
+  establecerChatAbierto(null);
   els.layoutAmigos?.classList.remove('chat-abierto');
   ajustarAlturaTeclado();
   // La suscripción queda viva en chatsVivos (LRU): volver al chat es

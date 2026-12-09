@@ -35,6 +35,17 @@ const desuscribirLeidos = new Map();
 let desuscribirBandeja = null;
 let bandejaInicializada = false;
 const estadoPrevioBandeja = new Map();
+// Conversación abierta en la UI: sus noLeidos no deben contarse en el
+// badge del header ni en la lista, porque el usuario ya los está viendo.
+let convIdChatAbierto = null;
+
+export function establecerChatAbierto(convId) {
+  convIdChatAbierto = convId || null;
+}
+
+function noLeidosVisible(convId, valor) {
+  return convId === convIdChatAbierto ? 0 : valor;
+}
 let solicitudesPend = (() => {
   try { return parseInt(localStorage.getItem('azBadgeSolicitudes') || '0', 10) || 0; }
   catch { return 0; }
@@ -80,7 +91,8 @@ function hidratarBandejaCache(uid) {
   const bandeja = new Map();
   cache.forEach(item => {
     bandeja.set(item.otroUid, item);
-    noLeidos.set(idConversacion(uid, item.otroUid), Number(item.noLeidos) || 0);
+    const convId = idConversacion(uid, item.otroUid);
+    noLeidos.set(convId, noLeidosVisible(convId, Number(item.noLeidos) || 0));
   });
   noLeidosMapa = noLeidos;
   bandejaMapa = bandeja;
@@ -1040,7 +1052,7 @@ function procesarBandeja(lista) {
     const tsActual = item.actualizado || 0;
     const previo = estadoPrevioBandeja.get(item.otroUid) || { noLeidos: 0, ts: 0 };
 
-    nuevoMapa.set(item.convId, actual);
+    nuevoMapa.set(item.convId, noLeidosVisible(item.convId, actual));
     nuevaBandeja.set(item.otroUid, item);
 
     if (bandejaInicializada && actual > 0 && (actual > previo.noLeidos || tsActual > previo.ts)) {
