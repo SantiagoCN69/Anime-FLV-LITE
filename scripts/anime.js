@@ -126,7 +126,6 @@ const renderGeneros = (container, generos) => {
 };
 
 // Renderizar relacionados
-let isRendering = false;
 let capituloToggleInProgress = false;
 let estadoToggleInProgress = false;
 
@@ -235,9 +234,6 @@ function renderRelacionados(anime) {
     return;
   }
 
-  if (typeof isRendering !== 'undefined' && isRendering) return;
-  isRendering = true;
-
   if (relacionadosSection) relacionadosSection.style.display = 'flex';
   actualizarGridAnimeDetails();
   if (initLoading) initLoading.style.display = 'block';
@@ -267,7 +263,7 @@ function renderRelacionados(anime) {
         const dateMatch = String(relacionado.startDate).match(/(\d{4})/);
         if (dateMatch) {
           yearStr = dateMatch[1];
-          rawYear = parseInt(yearStr);
+          rawYear = parseInt(yearStr, 10);
         }
       }
 
@@ -289,10 +285,7 @@ function renderRelacionados(anime) {
       const fragment = document.createDocumentFragment();
       const timelineContainer = document.createElement('div');
       timelineContainer.className = 'timeline-container';
-      
-      // Validamos si hay más de 1 anime para decidir si mostramos la línea
-      const mostrarLinea = animesProcesados.length > 1;
-      
+
       animesProcesados.forEach((item, index) => {
         const node = document.createElement('div');
         node.className = 'timeline-node';
@@ -339,7 +332,6 @@ function renderRelacionados(anime) {
     console.error('Error al renderizar animes relacionados:', error);
   } finally {
     if (initLoading) initLoading.style.display = 'none';
-    isRendering = false;
   }
 }
 
@@ -417,15 +409,15 @@ async function esBannerValido(url) {
 
 // Función helper para obtener la URL del fondo con CDN + fallback
 function getFondoUrl(anime) {
-  let id = anime.id;
-  
-  if (!id && anime.url) {
-    id = anime.url.replace(/\/+$/, '').split('/').pop();
-  } else if (!id && anime.title) {
-    id = slugFromTitle(anime.title);
+  let animeId = anime.id;
+
+  if (!animeId && anime.url) {
+    animeId = anime.url.replace(/\/+$/, '').split('/').pop();
+  } else if (!animeId && (anime.titulo || anime.title)) {
+    animeId = quitarTildesYEspacios(anime.titulo || anime.title);
   }
 
-  const cdnUrl = id ? `https://cdn.jkdesa.com/assets/images/animes/image/${id}.jpg` : null;
+  const cdnUrl = animeId ? `https://cdn.jkdesa.com/assets/images/animes/image/${animeId}.jpg` : null;
   const fallbackUrl = anime.portada || anime.image || anime.cover || '';
 
   return { cdnUrl, fallbackUrl };
@@ -495,16 +487,16 @@ function setAnimeDescripcion(descripcionEl, texto) {
 
 // Función helper para obtener la URL de la portada
 function getPortadaUrl(anime) {
-  // Extrae el ID si viene de anime.url o usa anime.id / slugFromTitle directamente
-  let id = anime.id;
-  
-  if (!id && anime.url) {
-    id = anime.url.replace(/\/+$/, '').split('/').pop();
-  } else if (!id && anime.title) {
-    id = slugFromTitle(anime.title);
+  // Extrae el ID si viene de anime.url, anime.id o el título
+  let animeId = anime.id;
+
+  if (!animeId && anime.url) {
+    animeId = anime.url.replace(/\/+$/, '').split('/').pop();
+  } else if (!animeId && (anime.titulo || anime.title)) {
+    animeId = quitarTildesYEspacios(anime.titulo || anime.title);
   }
 
-  const cdnUrl = id ? `https://cdn.jkdesa.com/assets/images/animes/image/${id}.jpg` : null;
+  const cdnUrl = animeId ? `https://cdn.jkdesa.com/assets/images/animes/image/${animeId}.jpg` : null;
   const fallbackUrl = anime.portada || anime.image || anime.cover || '';
 
   return { cdnUrl, fallbackUrl };
@@ -785,6 +777,15 @@ function mostrarOverlayCapitulosCompletados() {
 // 2. FUNCIÓN PRINCIPAL OPTIMIZADA
 // ==========================================
 async function crearBotonesEpisodios(anime, resetPagina = true) {
+    if (!anime) return;
+
+    // Misma guarda que en cargarAnime: si el usuario navega a otro anime o
+    // renderAnime() dispara una versión más nueva de este mismo anime mientras
+    // hay awaits pendientes, esta llamada queda obsoleta y no debe tocar el
+    // DOM, vistosCache ni Firestore con datos viejos.
+    const targetId = id;
+    const esObsoleto = () => targetId !== id || animeActual !== anime;
+
     overlayCompletadosActivo = false; // Reset flag al limpiar contenedor
 
     // Limpiar paginación al inicio para evitar saltos visuales
@@ -813,7 +814,8 @@ async function crearBotonesEpisodios(anime, resetPagina = true) {
     // comparaciones de abajo usan ep.number.toString().
     // null = error de lectura: no marcar la caché como cargada para que la
     // próxima renderización reintente en lugar de usar una lista vacía falsa.
-    const vistosObtenidos = vistosCache.length > 0 ? vistosCache : await obtenerCapitulosVistos(id);
+    const vistosObtenidos = vistosCache.length > 0 ? vistosCache : await obtenerCapitulosVistos(targetId);
+    if (esObsoleto()) return;
     if (vistosObtenidos !== null) vistosCargados = true;
     let vistos = (vistosObtenidos || []).map(String);
 
@@ -824,7 +826,8 @@ async function crearBotonesEpisodios(anime, resetPagina = true) {
     const vistosFiltrados = vistos.filter(num => numerosValidos.has(String(num)));
 
     if (vistos.length !== vistosFiltrados.length) {
-        await actualizarCapitulosVistos(id, vistosFiltrados);
+        await actualizarCapitulosVistos(targetId, vistosFiltrados);
+        if (esObsoleto()) return;
         vistos = vistosFiltrados;
         vistosCache = vistos; // Actualizar cache
     } else if (vistosCache.length === 0) {
@@ -866,6 +869,7 @@ async function crearBotonesEpisodios(anime, resetPagina = true) {
 
         // Usar requestAnimationFrame para asegurar que el renderizado sea inmediato
         requestAnimationFrame(() => {
+            if (esObsoleto()) return;
             capContenedor.innerHTML = `<span class="span-carga">${mensaje}</span>`;
             if (initLoadingCap) initLoadingCap.style.display = 'none';
             capContenedor.classList.add("cargado");
@@ -1052,13 +1056,18 @@ function crearPaginacion(totalEpisodios, itemsPerPage) {
         paginationOptions.classList.toggle('open');
     };
 
-    // Cerrar el dropdown al hacer clic fuera
-    document.addEventListener('click', (e) => {
+    // Cerrar el dropdown al hacer clic fuera. El listener se registra una
+    // sola vez: crearPaginacion se llama en cada cambio de filtro/página y
+    // sin esta guarda se acumularían listeners en document.
+    if (btnPagination && paginationOptions && !crearPaginacion._listenerCierre) {
+      crearPaginacion._listenerCierre = true;
+      document.addEventListener('click', (e) => {
         if (!btnPagination.contains(e.target) && !paginationOptions.contains(e.target)) {
-            btnPagination.classList.remove('open');
-            paginationOptions.classList.remove('open');
+          btnPagination.classList.remove('open');
+          paginationOptions.classList.remove('open');
         }
-    });
+      });
+    }
 }
 
 // ==========================================
@@ -1321,9 +1330,13 @@ function compararDatos(a, b) {
     return a === b;
   }
 
-  // Función de comparación rápida de strings
-  const strEqual = (str1, str2) => 
-    String(str1 || '').trim() === String(str2 || '').trim();
+  // Función de comparación rápida de strings: null, undefined y '' se
+  // consideran equivalentes para no generar escrituras fantasma en
+  // Firestore por diferencias de tipo (null vs undefined, number vs string).
+  const strEqual = (str1, str2) => {
+    const norm = v => (v === null || v === undefined) ? '' : String(v).trim();
+    return norm(str1) === norm(str2);
+  };
 
   // Comparación de campos básicos (actualizados según nuevo backend)
   const camposBasicos = [
@@ -1345,8 +1358,10 @@ function compararDatos(a, b) {
     return false;
   }
 
-  // Comparación de arrays de géneros
-  if (a.generos?.length !== b.generos?.length || !(a.generos || []).every((g, i) => strEqual(g, b.generos[i]))) {
+  // Comparación de arrays de géneros (undefined y [] se tratan igual)
+  const generosA = a.generos || [];
+  const generosB = b.generos || [];
+  if (generosA.length !== generosB.length || !generosA.every((g, i) => strEqual(g, generosB[i]))) {
     return false;
   }
 
@@ -1410,7 +1425,7 @@ function normalizarDatosAPI(data) {
 // Firestore puede contener servidores agregados manualmente. Los arrays no se
 // fusionan con `setDoc(..., { merge: true })`, así que se deben unir por capítulo
 // antes de guardar una respuesta nueva de la API.
-function fusionarEpisodiosConGuardados(episodiosApi = [], episodiosGuardados = []) {
+function fusionarEpisodiosConGuardados(episodiosApi = [], episodiosGuardados = [], esManual = false) {
   const guardadosPorNumero = new Map(
     episodiosGuardados.map(episodio => [String(episodio.number), episodio])
   );
@@ -1423,13 +1438,42 @@ function fusionarEpisodiosConGuardados(episodiosApi = [], episodiosGuardados = [
     return {
       ...guardado,
       ...episodioApi,
-      ...(Array.isArray(guardado.servidores) ? { servidores: guardado.servidores } : {})
+      ...(Array.isArray(guardado.servidores) && guardado.servidores.length > 0
+        ? { servidores: guardado.servidores }
+        : {})
     };
   });
 
-  // La API puede devolver una lista parcial. Nunca eliminar capítulos guardados
-  // aquí, porque podrían contener servidores añadidos manualmente.
-  return [...fusionados, ...guardadosPorNumero.values()];
+  // Solo se conservan los capítulos que ya no vienen en la API si el anime es
+  // manual o si ese capítulo tiene servidores añadidos a mano. Un capítulo
+  // fantasma (corregido o eliminado por la fuente) no debe sobrevivir para
+  // siempre en Firestore, la caché y la UI.
+  const extrasManuales = [...guardadosPorNumero.values()].filter(ep =>
+    esManual || (Array.isArray(ep.servidores) && ep.servidores.length > 0)
+  );
+
+  return [...fusionados, ...extrasManuales];
+}
+
+// Combina la respuesta fresca de la API con lo que ya existe en Firestore:
+// la API gana en los campos que devuelve, pero se conservan los campos que
+// solo existen en Firestore (p. ej. `manual`, banners o datos personalizados)
+// y los servidores manuales dentro de cada episodio.
+function fusionarDatosApiConFirestore(animeApi, datosGuardados = null) {
+  const guardados = datosGuardados || {};
+  return {
+    ...animeApi,
+    ...Object.fromEntries(
+      Object.entries(guardados).filter(
+        ([clave]) => !(clave in animeApi) && clave !== 'fechaGuardado'
+      )
+    ),
+    episodios: fusionarEpisodiosConGuardados(
+      animeApi.episodios || [],
+      guardados.episodios || [],
+      guardados.manual === true
+    )
+  };
 }
 
 async function cargarAnime(idauxiliar) {
@@ -1442,8 +1486,14 @@ async function cargarAnime(idauxiliar) {
     return cargarAnime(letraRandom);
   }
 
+  // Congelar el id objetivo: si el usuario navega a otro anime mientras hay
+  // awaits pendientes, `id` global cambia y no debemos escribir en caché o
+  // Firestore ni renderizar datos del anime anterior bajo la clave nueva.
+  const targetId = id;
+  const esObsoleto = () => targetId !== id;
+
   // 1. Cargar desde caché (si existe)
-  let cached = cargarDatosDesdeCache(id);
+  let cached = cargarDatosDesdeCache(targetId);
   if (cached) {
     renderAnime(cached);
   }
@@ -1451,16 +1501,19 @@ async function cargarAnime(idauxiliar) {
   // 2. Cargar desde Firestore siempre (optimización: guardar resultado para reutilizar)
   let firestoreData = null;
   try {
-    const docSnap = await getDoc(doc(db, 'datos-animes', id));
+    const docSnap = await getDoc(doc(db, 'datos-animes', targetId));
+    if (esObsoleto()) return;
+
     if (docSnap.exists()) {
       firestoreData = docSnap.data();
       if (!compararDatos(cached, firestoreData)) {
-        actualizarCache(id, firestoreData);
+        actualizarCache(targetId, firestoreData);
         cached = firestoreData;
         renderAnime(firestoreData);
       }
     }
   } catch (err) {
+    if (esObsoleto()) return;
     // Manejar error 429 (Too Many Requests) y otros errores de Firestore
     if (err.code === 'resource-exhausted' || err.code === 429) {
       console.warn('Firestore rate limit alcanzado, usando caché o API:', err);
@@ -1471,12 +1524,18 @@ async function cargarAnime(idauxiliar) {
 
   // 3. Cargar desde API externa y actualizar todo
   try {
-    const res = await fetch(`https://backend-animeflv-lite.onrender.com/api/anime?id=${id}`);
+    const res = await fetch(`https://backend-animeflv-lite.onrender.com/api/anime?id=${encodeURIComponent(targetId)}`, {
+      cache: 'no-cache',
+      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' }
+    });
+    if (esObsoleto()) return;
+
     const data = await res.json();
+    if (esObsoleto()) return;
 
     if (!data || res.status === 404 || data.message === 'Anime no encontrado en ninguna fuente') {
-      console.warn('[Anime] Anime no encontrado; revisando su estado guardado:', id);
-      localStorage.removeItem(getCacheKey(id));
+      console.warn('[Anime] Anime no encontrado; revisando su estado guardado:', targetId);
+      localStorage.removeItem(getCacheKey(targetId));
 
       if (firestoreData && firestoreData.manual === true) {
         renderAnime(firestoreData);
@@ -1486,6 +1545,8 @@ async function cargarAnime(idauxiliar) {
       // Esperar la carga que ya marca el estado y desmarcarlo por el mismo
       // camino que usa el clic manual en el botón activo.
       await cargaEstadoInicial;
+      if (esObsoleto()) return;
+
       const botonEstadoActivo = document.querySelector(
         '#btn-viendo.active, #btn-pendiente.active, #btn-visto.active'
       );
@@ -1497,61 +1558,51 @@ async function cargarAnime(idauxiliar) {
       } else {
         console.info('[Anime] No se retiró ningún estado: no hay botón activo o sesión.');
       }
-      mostrarResultadosBusqueda(id);
+      mostrarResultadosBusqueda(targetId);
       return;
     }
 
     const anime = normalizarDatosAPI(data);
 
-    if (!anime) {
+    if (!anime || !anime.id || !anime.titulo) {
       if (firestoreData && firestoreData.manual === true) {
-        return
+        renderAnime(firestoreData);
+      } else {
+        mostrarResultadosBusqueda(targetId);
       }
-      mostrarResultadosBusqueda(id);
-      return
+      return;
     }
 
-    if (!anime.id || !anime.titulo) {
-      if (firestoreData && firestoreData.manual === true) {
-        return
-      }
-      mostrarResultadosBusqueda(id);
-      return
-    }
+    // Fusionar con lo guardado para conservar campos manuales (manual,
+    // servidores por episodio, etc.) también en el render y en la caché.
+    const animeConDatosGuardados = fusionarDatosApiConFirestore(anime, firestoreData);
 
-    if (!compararDatos(cached, anime)) {
+    if (!compararDatos(cached, animeConDatosGuardados) || !compararDatos(firestoreData, animeConDatosGuardados)) {
       // Intentar guardar en Firestore con transacción, pero continuar si falla por rate limit
       try {
-        const animeRef = doc(db, 'datos-animes', id);
+        const animeRef = doc(db, 'datos-animes', targetId);
         const animeGuardado = await runTransaction(db, async (transaction) => {
           const actual = await transaction.get(animeRef);
-          const episodiosGuardados = actual.exists() ? actual.data().episodios || [] : [];
-          const animeFusionado = {
-            ...anime,
-            episodios: fusionarEpisodiosConGuardados(anime.episodios, episodiosGuardados)
-          };
+          const datosGuardados = actual.exists() ? actual.data() : {};
+          const animeFusionado = fusionarDatosApiConFirestore(anime, datosGuardados);
 
           transaction.set(animeRef, { ...animeFusionado, fechaGuardado: serverTimestamp() }, { merge: true });
           return animeFusionado;
         });
-        actualizarCache(id, animeGuardado);
+
+        if (esObsoleto()) return;
+        actualizarCache(targetId, animeGuardado);
         renderAnime(animeGuardado);
       } catch (err) {
-        // Si falla por rate limit (429), usar los datos de la API directamente
-        if (err.code === 'resource-exhausted' || err.code === 429) {
-          console.warn('Firestore rate limit al guardar, usando datos de API:', err);
-          actualizarCache(id, anime);
-          renderAnime(anime);
-        } else {
-          console.error('Error en transacción Firestore:', err);
-          // Continuar con datos de la API incluso con otros errores
-          actualizarCache(id, anime);
-          renderAnime(anime);
-        }
+        if (esObsoleto()) return;
+        console.error('Error al guardar en Firestore, renderizando datos fusionados:', err);
+        actualizarCache(targetId, animeConDatosGuardados);
+        renderAnime(animeConDatosGuardados);
       }
     }
-   }
-    catch (err) {
+  }
+  catch (err) {
+    if (esObsoleto()) return;
     console.error('Error carga anime:', err)
     if (firestoreData && firestoreData.manual === true) {
       renderAnime(firestoreData);
@@ -2217,6 +2268,8 @@ function resetearVistaAnime() {
       <span class="genre-link genre-link-cargando genre-link-width-3" aria-hidden="true"></span>`;
   }
   if (capContenedor) {
+    capContenedor.style.removeProperty('min-height');
+    capContenedor.style.removeProperty('--caps');
     capContenedor.innerHTML = '<li><span id="init-loading-cap" class="span-carga">Cargando episodios...</span></li>';
   }
   if (descripcionEl) descripcionEl.textContent = '';
