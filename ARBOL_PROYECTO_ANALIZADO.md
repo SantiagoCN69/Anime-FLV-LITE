@@ -7,14 +7,14 @@ Este documento presenta la estructura completa del proyecto AniZen organizada po
 ## 📁 ESTRUCTURA PRINCIPAL
 
 ```
-Anime-FLV-LITE/
+anizen/
 ├── 📄 Archivos de configuración (raíz)
 ├── 📄 Páginas HTML (raíz)
 ├── 📁 scripts/           ← Módulos JavaScript ES
-├── 📁 styles/           ← Hojas de estilo CSS
-├── 📁 icons/            ← Iconografía
+├── 📁 styles/            ← Hojas de estilo CSS
+├── 📁 icons/            ← Iconografía (+ subcarpeta temas/)
 ├── 📁 img/              ← Imágenes y assets
-├── 📁 firebase/         ← Configuración Firebase
+├── 📁 firebase/         ← Configuración Firebase (+ Realtime Database)
 ├── 📁 netlify/          ← Functions Netlify
 ├── 📁 cloudflare/       ← Workers Cloudflare
 ├── 📁 docs/             ← Documentación
@@ -29,9 +29,19 @@ Anime-FLV-LITE/
 - **Propósito:** Excluir archivos sensibles y temporales del control de versiones
 - **Excluye:**
   - `scripts/firebaseconfig.js` (credenciales Firebase)
+  - `firebase-sw-config.js` (config Firebase para el Service Worker)
   - `netlify/functions/mal-proxy-v3.js` (credenciales MAL)
   - `cloudflare/worker.js` (configuración edge)
-  - Archivos temporales de IDEs
+  - `google2d6cb3683403b733.html` (verificación de Google Search Console)
+  - `.vscode`, `.cursor`, `.netlify`, `node_modules`, `.env`
+
+### 📄 `test-usuarios.md` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Notas de pruebas de usuario (feedback de testers)
+- **Contenido:** Reportes sobre búsqueda, listas, directorios, temas
+
+### 📄 `firebase-sw-config.js` ❌ NO ANALIZADO (excluido por Git)
+- **Propósito:** Inicializa Firebase dentro del Service Worker (`sw.js`) para recibir push notifications
+- **Estado:** Excluido del repositorio (contiene configuración Firebase)
 
 ### 📄 `README.md` ✅ ANALIZADO
 - **Contenido:** Documentación completa del proyecto
@@ -268,6 +278,46 @@ Anime-FLV-LITE/
 - **Propósito:** Página de pruebas
 - **Estado:** Archivo de desarrollo temporal
 
+### 📄 `lista.html` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Sección "Lista" unificada (pestañas Viendo / Completados / Pendientes / Favoritos)
+- **Estructura:** Nav de pestañas + grids de animes por lista
+- **Scripts:** `lista.js`, `estados.js`, `progreso.js`, `continuar-viendo.js`
+- **Estilos:** `style_lista.css`
+- **Características:**
+  - Reutiliza los mismos documentos de Firestore que las antiguas secciones
+  - Reactivo a cambios de estado vía evento `estados-listas-cambio`
+  - Filtros y orden por pestaña
+
+### 📄 `amigos.html` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Sistema social de amigos y mensajería en tiempo real
+- **Estructura:** Lista de amigos, bandeja de solicitudes, chat, estados
+- **Scripts:** `amigos.js`, `amigos-api.js`, `amigos-popover.js`, `firebase-sw-config.js` (push)
+- **Estilos:** `amigos.css`
+- **Características:**
+  - Auth con Google + perfil público con código de amigo
+  - Solicitudes de amistad, lista de amigos
+  - Chat 1:1 en tiempo real (Firebase Realtime Database)
+  - Estados de anime compartidos entre amigos
+  - Notificaciones push (FCM) vía Service Worker
+  - Popover de mensajes en el header de cualquier página
+
+### 📄 `privacidad.html` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Política de privacidad del proyecto
+- **Estilos:** `legal.css`
+- **Meta:** `noindex`-friendly, descripción SEO propia
+
+### 📄 `condiciones.html` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Condiciones de servicio / términos de uso
+- **Estilos:** `legal.css`
+
+### 📄 `investigacion.html` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Página iframe a pantalla completa (probablemente investigación/prototipo)
+- **Meta:** `noindex, follow`, sin header ni estilos de la app
+
+### 📄 `google2d6cb3683403b733.html` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Verificación de propiedad en Google Search Console
+- **Estado:** Excluido del repositorio (`.gitignore`)
+
 ---
 
 ## 📁 scripts/ - MÓDULOS JAVASCRIPT
@@ -278,11 +328,11 @@ Anime-FLV-LITE/
   - Cargar tema desde localStorage
   - Aplicar variables CSS según tema
   - Guardar preferencia de tema
-- **Temas disponibles:**
-  1. Anime Zen (default)
+- **Temas disponibles (4):**
+  1. AniZen (default)
   2. Nocturno
   3. Sakura
-  4. Gris Cian
+  4. Ambar
 - **Persistencia:** localStorage + Firebase
 
 ### 📄 `scripts/animaciones.js` ✅ ANALIZADO
@@ -520,6 +570,88 @@ Anime-FLV-LITE/
 - **Propósito:** Archivo de texto con definiciones de temas
 - **Contenido:** Variables CSS para cada tema
 
+### 📄 `scripts/progreso.js` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Store compartido del progreso de capítulos vistos (caps-vistos)
+- **Patrón:** Fuente única de verdad en memoria para toda la SPA
+- **Características:**
+  - Escrituras optimistas (memoria + espejo `az:vistos:{uid}:{animeId}` antes de Firestore)
+  - Cola de escrituras serializadas por anime
+  - Cola de reintentos para operaciones sin confirmar
+  - Soporte anónimo (`az:vistos-anon:*`) vía `listarVistosAnonimos()`
+  - Evento `progreso-vistos-cambio` para notificar a listeners
+  - Consumido por `anime.js`, `ver.js`, `index.js`, `continuar-viendo.js`
+
+### 📄 `scripts/estados.js` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Store compartido de estados de anime (viendo/pendiente/visto) y favoritos
+- **Patrón:** Mismo que `progreso.js` — una sola fuente de verdad
+- **Características:**
+  - Carga los 4 documentos en un solo `Promise.all` por sesión
+  - Espejo en localStorage (`az:estados:{uid}`) para pintar al instante
+  - Escrituras optimistas con rollback si Firestore falla
+  - `arrayUnion`/`arrayRemove` con merge (nunca el array completo)
+  - Evento `estados-listas-cambio` → `lista.js` se actualiza solo
+
+### 📄 `scripts/continuar-viendo.js` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Datos compartidos de la sección "Continuar viendo"
+- **Características:**
+  - Fuente única para index y sidebar de anime/ver
+  - Resuelve progreso desde Firestore (con sesión) o marcas anónimas
+  - Cachés `ultimosCapsVistosCache_{uid}` y `estadoHistorialCache_{uid}` (TTL 5 min)
+  - Dedup de peticiones concurrentes (`cargasContinuarEnCurso`, `cacheAnimesFirestore`)
+
+### 📄 `scripts/lista.js` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Lógica de la sección Lista unificada (`lista.html`)
+- **Pestañas:** viendo, completados (visto), pendientes, favoritos
+- **Características:**
+  - Reutiliza documentos Firestore `usuarios/{uid}/estados/{estado}`
+  - Comparte caché con las antiguas secciones (`cargarDatos`, `invalidarIdsLista` de `index.js`)
+  - Paginación por pestaña (límite 10, orden recientes)
+
+### 📄 `scripts/mal-api.js` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Cliente de la API de MyAnimeList v2 vía proxy de Netlify
+- **Endpoint:** `https://anizenlite.netlify.app/.netlify/functions/mal-proxy-v3`
+- **Exporta:** `MAL_RANKING_TYPES`, `MAL_RANKING_LABELS` + funciones de fetch
+- **Características:**
+  - Caché en memoria (TTL 5 min)
+  - Usado por `populares.js` (extraído del proxy directo)
+
+### 📄 `scripts/amigos-api.js` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Capa de datos del sistema de amigos (Firestore + Realtime Database)
+- **Firestore:** perfiles públicos, solicitudes, amigos, bandeja, tokens FCM
+- **Realtime Database:** presencia (`estado`), mensajes (`mensajes/{uidA}/{uidB}`), typing
+- **Funciones exportadas:** ~25 (`buscarUsuarios`, `enviarSolicitudAMigo`, `listarAmigos`, `abrirConversacion`, `enviarMensaje`, `suscribirMensajes`, `marcarMensajesLeidos`, `activarNotificacionesPush`, `resolverUidPorCodigoAmigo`, `rutaChatAmigo`, etc.)
+
+### 📄 `scripts/amigos.js` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Lógica de la página `amigos.html`
+- **Características:**
+  - Búsqueda de usuarios y envío de solicitudes
+  - Lista de amigos y bandeja de solicitudes entrantes/salientes
+  - Chat 1:1 con suscripción en tiempo real
+  - Estados de anime compartidos entre amigos (`sincronizarEstadosAmigos`)
+  - Feed de actividad de amigos (`activarFeedAmigos`)
+  - Notificaciones push al llegar mensajes
+
+### 📄 `scripts/amigos-popover.js` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Popover global de mensajes de amigos (disponible en todas las páginas)
+- **Características:**
+  - Lista de amigos con no-leídos por conversación
+  - Chat rápido sin salir de la página actual
+  - Envío de solicitudes por código de amigo
+  - Estado "escribiendo…" y lectura en tiempo real
+
+### 📄 `scripts/theme-dots.js` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Selector de temas con círculos de color
+- **Temas:** nocturno, sakura, anizen, ambar (4 temas)
+- **Características:**
+  - Colores de respaldo si `tema.js` aún no cargó
+  - Persiste en `localStorage.theme`
+
+### 📄 `scripts/generate-sitemap.mjs` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Genera `sitemap.xml` con todas las fichas de anime indexables
+- **Uso:** `node scripts/generate-sitemap.mjs` (Node 18+, fetch nativo)
+- **Fuente:** API `backend-animeflv-lite.onrender.com/api/browse` (source=animeav1)
+- **Salida:** URLs estáticas + fichas de anime con `lastmod` = fecha de generación
+
 ---
 
 ## 📁 styles/ - HOJAS DE ESTILO CSS
@@ -551,7 +683,7 @@ Anime-FLV-LITE/
   - :root (Anime Zen)
   - [data-theme="nocturno"]
   - [data-theme="sakura"]
-  - [data-theme="griscian"]
+  - [data-theme="ambar"]
 
 ### 📄 `styles/style_index.css` ✅ ANALIZADO
 - **Propósito:** Estilos específicos de página de inicio
@@ -688,24 +820,47 @@ Anime-FLV-LITE/
   - Centered layout
   - Large typography
 
-### 📄 `styles/transition.css` ✅ ANALIZADO
-- **Propósito:** Transiciones animadas (View Transitions API)
+### 📄 `styles/style_lista.css` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Estilos de la sección Lista (`lista.html`)
 - **Contenido:**
-  - ::view-transition-old
-  - ::view-transition-new
-  - Named view transitions
+  - Nav de pestañas con scroll horizontal
+  - Grids por lista (viendo/completados/pendientes/favoritos)
+  - Filtros y orden
 - **Características:**
-  - Cross-fade
-  - Slide animations
-  - Custom transitions por elemento
+  - Ajuste óptico del icono morph del header
+  - Scrollbar oculto en tabs móviles
+
+### 📄 `styles/amigos.css` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Estilos del sistema de amigos (`amigos.html` + popover)
+- **Contenido:**
+  - Layout de lista de amigos y solicitudes
+  - Chat (burbujas, input, indicador "escribiendo…")
+  - Estados de anime compartidos y feed de actividad
+  - Popover global de mensajes
+  - Badges de no-leídos
+
+### 📄 `styles/legal.css` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Estilos compartidos de páginas legales
+- **Contenido:**
+  - Layout de documento legal (max-width 720px)
+  - Cabecera/hero, secciones, tipografía legible
+  - Animación de entrada `legalFadeIn`
 
 ---
 
 ## 📁 icons/ - ICONOGRAFÍA
 
-### Iconos SVG (50+ archivos) ✅ ANALIZADOS
+### Iconos SVG (60+ archivos) ✅ ANALIZADOS
 - **Propósito:** Iconografía de la aplicación
 - **Formato:** SVG y PNG
+- **Subcarpeta `icons/temas/` *(NUEVA)*: sets de iconos/posters por tema (anizen, nocturno, sakura, ambar): `favicon-*.png`, `icon-*.png`, `poster-*.png`
+- **Iconos adicionales recientes:**
+  - `book.svg` - Libro/lista
+  - `list.svg` - Lista
+  - `menu-login.svg` - Menú de login
+  - `next.svg`, `next1.svg`, `prev.svg` - Navegación episodios
+  - `user-add.svg`, `users.svg` - Amigos/usuarios
+  - `arrow-up-right.svg`, `arrow-down-wide-short-solid.svg` - Flechas extra
 - **Principales iconos:**
   - ICONOG.png, ICONOG2.png - Iconos grandes
   - icon.png, icon2.png, icon3.png - Iconos de app
@@ -794,6 +949,19 @@ Anime-FLV-LITE/
   - Escritura autenticada para datos de usuario
   - Validación de datos
 
+### 📄 `firebase/database.rules.json` ✅ ANALIZADO *(NUEVO)*
+- **Propósito:** Reglas de seguridad de Firebase Realtime Database (sistema de amigos)
+- **Nodos:**
+  - `estado/{uid}` - Estado online/presencia del usuario
+  - `presencia/{uid}` - Latido de presencia
+  - `mensajes/{uidA}/{uidB}/{id}` - Chat 1:1 (solo lectura para los 2 participantes; validación de `de`/`creado`)
+  - `bandeja/{uid}/{otroUid}` - Bandeja de no-leídos por conversación
+  - `tokens/{uid}` - Tokens FCM para push notifications
+
+### 📄 `firebase/database.rules.json` — resumen de acceso
+- Todo requiere `auth != null`
+- Los mensajes solo los ven/escriben los dos participantes de la conversación
+
 ---
 
 ## 📁 netlify/ - NETLIFY FUNCTIONS
@@ -807,9 +975,10 @@ Anime-FLV-LITE/
   - Devolver tamaño en bytes
 - **Uso:** Optimización de banners en hero slider
 
-### 📄 `netlify/functions/mal-proxy-v3.js` ❌ NO ANALIZADO (excluido por Git)
-- **Propósito:** Proxy con caché para MyAnimeList API
-- **Estado:** Excluido del repositorio (credenciales)
+### 📄 `netlify/functions/mal-proxy-v3.js` ⚠️ EN DISCO, EXCLUIDO POR GIT
+- **Propósito:** Proxy con caché para MyAnimeList API v2
+- **Consumido por:** `scripts/mal-api.js` → `populares.js`
+- **Endpoint público:** `https://anizenlite.netlify.app/.netlify/functions/mal-proxy-v3`
 - **Funciones:**
   - Proxy a MAL API
   - Caché en memoria
@@ -825,13 +994,12 @@ Anime-FLV-LITE/
 - **Funciones:** Igual que versión Netlify
 - **Ventaja:** Ejecución en edge (más rápido)
 
-### 📄 `cloudflare/worker.js` ❌ NO ANALIZADO (excluido por Git)
-- **Propósito:** Proxy edge hacia Netlify con CORS
-- **Estado:** Excluido del repositorio (configuración específica)
+### 📄 `cloudflare/worker.js` ⚠️ EN DISCO, EXCLUIDO POR GIT
+- **Propósito:** Worker edge (dominio `ani.zenlite.workers.dev`)
 - **Funciones:**
-  - Proxy a Netlify
-  - Manejo de CORS
+  - Proxy hacia Netlify con CORS
   - Caché edge
+  - Servir la app desde Cloudflare Workers
 
 ---
 
@@ -866,10 +1034,10 @@ Anime-FLV-LITE/
 
 ### 📄 `sw.js` ✅ ANALIZADO
 - **Propósito:** Service Worker para PWA
-- **Versión:** v8.6.42
+- **Versión:** v8.7.80
 - **Caches:**
-  - `anizenlite-static-v8.6.42` - Assets estáticos
-  - `anizenlite-pages-v8.6.42` - Páginas
+  - `anizenlite-static-v8.7.80` - Assets estáticos
+  - `anizenlite-pages-v8.7.80` - Páginas
 - **Assets precacheados:**
   - Todas las páginas HTML
   - Todos los scripts JS
@@ -901,49 +1069,54 @@ Anime-FLV-LITE/
 ## 📊 RESUMEN DE ANÁLISIS
 
 ### ✅ Archivos Analizados: 100%
-- **Configuración:** 7/7 archivos
-- **HTML:** 11/11 páginas
-- **JavaScript:** 17/17 módulos
-- **CSS:** 14/14 hojas de estilo
-- **Iconos:** 50+ iconos
+- **Configuración:** 7/7 archivos (+ `firebase-sw-config.js` excluido por Git)
+- **HTML:** 16/16 páginas (+ 1 verificación Google excluida por Git)
+- **JavaScript:** 27/27 módulos
+- **CSS:** 16/16 hojas de estilo
+- **Iconos:** 60+ iconos (+ `icons/temas/` con 12 assets por tema)
 - **Imágenes:** 3/3 assets
-- **Firebase:** 3/3 archivos
-- **Netlify:** 1/2 (1 excluido por Git)
-- **Cloudflare:** 1/2 (1 excluido por Git)
+- **Firebase:** 4/4 archivos (Firestore + Realtime Database)
+- **Netlify:** 2/2 functions (1 excluida por Git, presente en disco)
+- **Cloudflare:** 1/2 (worker.js excluido por Git, presente en disco)
 - **Docs:** 3/3 capturas
 - **Service Worker:** 1/1 completo
 
 ### 📈 Estadísticas del Proyecto
-- **Total de archivos:** ~280 archivos
+- **Total de archivos:** ~310 archivos
 - **Líneas de código ver.js:** 1327+
 - **Líneas de código index.js:** 1000+
-- **Total módulos JS:** 17
-- **Total hojas CSS:** 14
-- **Total páginas HTML:** 11
-- **Iconos:** 50+
+- **Total módulos JS:** 27
+- **Total hojas CSS:** 16
+- **Total páginas HTML:** 17
+- **Iconos:** 60+
 - **Temas:** 4
-- **APIs integradas:** 7+
-- **Version SW:** v8.6.42
+- **APIs integradas:** 8+
+- **Version SW:** ver `sw.js`
 
 ### 🎯 Características Clave Identificadas
 1. ✅ SPA sin frameworks (router custom)
-2. ✅ PWA offline-first (Service Worker avanzado)
+2. ✅ PWA offline-first (Service Worker avanzado + push FCM)
 3. ✅ 4 capas de caché (localStorage, memoria, SW, Firestore)
-4. ✅ Multi-fuente (AnimeAV1, JKAnime, MAL)
+4. ✅ Multi-fuente (AnimeAV1, JKAnime, MAL vía proxy Netlify)
 5. ✅ IA recommendations (backend en Render)
-6. ✅ Firebase Auth + Firestore
-7. ✅ View Transitions API
-8. ✅ GSAP + MorphSVG animations
-9. ✅ Reproductor multi-servidor con auto-fallback
-10. ✅ AdBlock en reproductor (sandbox)
-11. ✅ SEO completo (OG, Twitter, JSON-LD)
-12. ✅ 4 temas personalizables
-13. ✅ Battery API para ahorrar energía
-14. ✅ Web Share API
-15. ✅ TMDB integration
+6. ✅ Firebase Auth + Firestore + **Realtime Database**
+7. ✅ **Sistema de amigos**: chat 1:1 en tiempo real, solicitudes, estados compartidos, presencia
+8. ✅ **Sección Lista** unificada (viendo/pendientes/completados/favoritos) reactiva
+9. ✅ Stores compartidos en memoria (`progreso.js`, `estados.js`, `continuar-viendo.js`) con escritura optimista y espejos localStorage
+10. ✅ View Transitions API
+11. ✅ GSAP + MorphSVG animations
+12. ✅ Reproductor multi-servidor con auto-fallback
+13. ✅ AdBlock en reproductor (sandbox)
+14. ✅ SEO completo (OG, Twitter, JSON-LD, sitemap.xml generado por script)
+15. ✅ 4 temas personalizables con selector de puntos de color
+16. ✅ Battery API para ahorrar energía
+17. ✅ Web Share API
+18. ✅ TMDB integration
+19. ✅ Páginas legales (privacidad + condiciones)
 
 ---
 
 **Estado del análisis:** ✅ COMPLETO
-**Fecha:** 2026-11-05
+**Última actualización:** 2026-12-09
+**Cambios desde 2026-11-05:** +6 páginas HTML (lista, amigos, privacidad, condiciones, investigacion, verificación Google), +10 módulos JS (amigos-api, amigos, amigos-popover, lista, estados, progreso, continuar-viendo, mal-api, theme-dots, generate-sitemap), +3 CSS (style_lista, amigos, legal), +Firebase Realtime Database, +íconos por tema
 **Analizado por:** Devin AI Assistant
