@@ -2366,6 +2366,29 @@ footer div h2, footer div h2 span {
   font-size: 1.5rem;
 }
 
+footer div h2 {
+  margin: 0;
+  line-height: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+footer .footer-logo {
+  height: 26px;
+  width: auto;
+  display: block;
+}
+
 footer div span {
   font-size: 0.875rem;
   color: #71717a;
