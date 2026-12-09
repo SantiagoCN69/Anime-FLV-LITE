@@ -16,9 +16,7 @@ import {
   marcarMensajesLeidos,
   vaciarConversacion,
   idConversacion,
-  activarNotificacionesPush,
-  obtenerPerfilPublico,
-  resolverUidPorCodigoAmigo
+  activarNotificacionesPush
 } from './amigos-api.js';
 import { mostrarPildora } from './utils.js';
 import {
@@ -202,7 +200,6 @@ async function cargarAmigos() {
   try {
     const lista = await listarAmigos();
     amigosCache = lista;
-    recordarCodigosAmigos(lista);
     if (uid) guardarCacheAmigos(uid, lista);
     sincronizarEstadosAmigos(lista.map(a => a.uid));
   } catch (e) {
@@ -722,46 +719,6 @@ function urlTieneAmigo(query) {
   return Boolean(params.get('amigo') || codigoAmigoDeValor(params.get('amigos')));
 }
 
-// Mapa código AZ-XXXXXX → uid persistido en localStorage: una vez
-// conocido un par no vuelve a hacer falta leer codigosAmigo en
-// Firestore para abrir el chat por URL.
-const CLAVE_MAPA_CODIGOS = 'azMapaCodigosAmigo';
-
-function mapaCodigosAmigos() {
-  try {
-    const data = JSON.parse(localStorage.getItem(CLAVE_MAPA_CODIGOS) || '{}');
-    return data && typeof data === 'object' ? data : {};
-  } catch {
-    return {};
-  }
-}
-
-function recordarCodigoAmigo(codigo, uid) {
-  try {
-    const mapa = mapaCodigosAmigos();
-    mapa[codigo] = uid;
-    const claves = Object.keys(mapa);
-    if (claves.length > 500) {
-      for (const k of claves.slice(0, claves.length - 500)) delete mapa[k];
-    }
-    localStorage.setItem(CLAVE_MAPA_CODIGOS, JSON.stringify(mapa));
-  } catch {}
-}
-
-function recordarCodigosAmigos(lista) {
-  const pares = (lista || []).filter(a => a?.codigo && a?.uid);
-  if (!pares.length) return;
-  try {
-    const mapa = mapaCodigosAmigos();
-    pares.forEach(a => { mapa[String(a.codigo).toUpperCase()] = a.uid; });
-    const claves = Object.keys(mapa);
-    if (claves.length > 500) {
-      for (const k of claves.slice(0, claves.length - 500)) delete mapa[k];
-    }
-    localStorage.setItem(CLAVE_MAPA_CODIGOS, JSON.stringify(mapa));
-  } catch {}
-}
-
 async function abrirChat(amigo) {
   cerrarMenuChat();
   if (chatEntradaActiva) {
@@ -776,18 +733,9 @@ async function abrirChat(amigo) {
   // En PC lista y chat conviven, así que solo se sincroniza la URL sin
   // ensuciar el historial.
   const paramsUrl = new URLSearchParams(location.search);
-  // Código del amigo sin lecturas extra: primero el que ya trae la lista,
-  // luego el mapa local uid→código, y solo como último recurso el perfil.
-  let codigoChat = amigo.codigo || '';
-  if (!codigoChat) {
-    const mapa = mapaCodigosAmigos();
-    codigoChat = Object.keys(mapa).find(c => mapa[c] === amigo.uid) || '';
-  }
-  if (!codigoChat) {
-    codigoChat = (await obtenerPerfilPublico(amigo.uid).catch(() => null))?.codigo || '';
-  }
-  const codigoEfectivo = codigoAmigoDeValor(codigoChat);
-  if (codigoEfectivo) recordarCodigoAmigo(codigoEfectivo, amigo.uid);
+  // La URL usa el código AZ-XXXXXX que ya trae la lista; si por algún
+  // motivo falta, cae al formato antiguo ?amigo=<uid> (sigue funcionando).
+  const codigoEfectivo = codigoAmigoDeValor(amigo.codigo);
   const amigoUrl = codigoEfectivo ? { ...amigo, codigo: codigoEfectivo } : amigo;
   const destinoChat = urlSeccionAmigos(amigoUrl);
   const stateChat = { ...(history.state || {}), [CLAVE_ESTADO_CHAT]: amigo.uid };
@@ -1606,19 +1554,9 @@ async function iniciarAmigos() {
     if (uidAmigo) {
       amigo = amigosCache.find(a => a.uid === uidAmigo);
     } else if (codigoUrl) {
+      // La lista ya trae el codigo de cada amigo: búsqueda directa, sin
+      // lecturas extra. Si no está, el link no corresponde a un amigo.
       amigo = amigosCache.find(a => (a.codigo || '').toUpperCase() === codigoUrl);
-      if (!amigo) {
-        // Primero el mapa local código→uid (0 lecturas); solo si el código
-        // nunca se vio se consulta codigosAmigo una vez y se recuerda.
-        // Solo se abre si resuelve a alguien de tu lista de amigos.
-        let uidPorCodigo = mapaCodigosAmigos()[codigoUrl] || null;
-        if (!uidPorCodigo) {
-          uidPorCodigo = await resolverUidPorCodigoAmigo(codigoUrl).catch(() => null);
-          if (uidPorCodigo) recordarCodigoAmigo(codigoUrl, uidPorCodigo);
-        }
-        const enLista = uidPorCodigo && amigosCache.find(a => a.uid === uidPorCodigo);
-        if (enLista) amigo = { ...enLista, codigo: codigoUrl };
-      }
     }
     if (!hayChatEnUrl) {
       if (amigoActivo) cerrarChat();
