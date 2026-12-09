@@ -281,13 +281,22 @@ export function htmlActividadAmigo(estado, corto = false) {
   const texto = textoEstadoAmigo(estado, corto);
   if (!texto) return '';
   const act = estado?.actividad;
-  const href = estado?.online && act?.tipo === 'viendo' && act.animeId
+  const viendo = estado?.online && act?.tipo === 'viendo' && act.animeId;
+  const href = viendo
     ? `/ver?id=${encodeURIComponent(act.animeId)}${act.capitulo != null ? `&episode=${encodeURIComponent(act.capitulo)}` : ''}`
     : '';
-  return href
-    ? `<a class="amigo-actividad" href="${href}">${escaparHtml(texto)}</a>`
-    : `<span class="amigo-actividad">${escaparHtml(texto)}</span>`;
+  if (!href) {
+    return `<span class="amigo-actividad">${escaparHtml(texto)}</span>`;
+  }
+  const meta = leerAnimeCacheLocal(act.animeId);
+  const portada = meta?.portada || `https://cdn.jkdesa.com/assets/images/animes/image/${encodeURIComponent(act.animeId)}.jpg`;
+  return `<a class="amigo-actividad viendo" href="${href}"
+    data-preview-portada="${escaparHtml(portada)}"
+    data-preview-titulo="${escaparHtml(act.titulo || '')}"
+    data-preview-cap="${act.capitulo ?? ''}">${ICONO_PLAY_ACTIVIDAD}${escaparHtml(texto)}</a>`;
 }
+
+const ICONO_PLAY_ACTIVIDAD = '<svg class="actividad-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 
 function ordenarAmigosPorReciente(lista) {
   return [...lista].sort((a, b) => {
@@ -1508,6 +1517,102 @@ if ('serviceWorker' in navigator) {
     }
   });
 }
+
+// --- Preview flotante del anime que un amigo está viendo ---
+// Tarjeta fija al body (los contenedores tienen overflow y la recortarían).
+// Delegada por documento: funciona en el popover y en la lista del chat.
+let previewActividadEl = null;
+let previewActividadTimer = null;
+let previewActividadAncla = null;
+
+function obtenerPreviewActividad() {
+  if (!previewActividadEl) {
+    previewActividadEl = document.createElement('a');
+    previewActividadEl.className = 'actividad-preview';
+    previewActividadEl.href = '#';
+    previewActividadEl.innerHTML = `
+      <div class="ap-cover"><img alt="" loading="lazy" decoding="async"></div>
+      <div class="ap-info">
+        <strong class="ap-titulo"></strong>
+        <span class="ap-cap"></span>
+      </div>`;
+    document.body.appendChild(previewActividadEl);
+    previewActividadEl.addEventListener('pointerenter', () => clearTimeout(previewActividadTimer));
+    previewActividadEl.addEventListener('pointerleave', ocultarPreviewActividad);
+  }
+  return previewActividadEl;
+}
+
+function mostrarPreviewActividad(ancla) {
+  const card = obtenerPreviewActividad();
+  clearTimeout(previewActividadTimer);
+  card.href = ancla.href;
+  card.querySelector('img').src = ancla.dataset.previewPortada || '';
+  card.querySelector('.ap-titulo').textContent = ancla.dataset.previewTitulo || '';
+  const cap = ancla.dataset.previewCap;
+  card.querySelector('.ap-cap').textContent = cap !== '' && cap != null ? `EP ${cap}` : '';
+  card.classList.add('visible');
+
+  const rect = ancla.getBoundingClientRect();
+  const w = card.offsetWidth;
+  const h = card.offsetHeight;
+  let left = rect.left + rect.width / 2 - w / 2;
+  left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+  // Preferir arriba del texto; si no cabe, debajo.
+  let top = rect.top - h - 8;
+  if (top < 8) top = rect.bottom + 8;
+  card.style.left = `${left}px`;
+  card.style.top = `${top}px`;
+  previewActividadAncla = ancla;
+}
+
+function ocultarPreviewActividad() {
+  clearTimeout(previewActividadTimer);
+  previewActividadTimer = setTimeout(() => {
+    previewActividadEl?.classList.remove('visible');
+    previewActividadAncla = null;
+  }, 120);
+}
+
+document.addEventListener('pointerover', (e) => {
+  const ancla = e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]');
+  if (!ancla) return;
+  if (ancla === previewActividadAncla && previewActividadEl?.classList.contains('visible')) return;
+  previewActividadTimer = setTimeout(() => mostrarPreviewActividad(ancla), 250);
+});
+
+document.addEventListener('pointerout', (e) => {
+  const ancla = e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]');
+  if (ancla && !ancla.contains(e.relatedTarget)) ocultarPreviewActividad();
+});
+
+document.addEventListener('focusin', (e) => {
+  const ancla = e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]');
+  if (ancla) mostrarPreviewActividad(ancla);
+});
+
+document.addEventListener('focusout', (e) => {
+  if (e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]')) ocultarPreviewActividad();
+});
+
+// En táctil no hay hover: el primer tap muestra la tarjeta y no navega;
+// el segundo tap (o tocar la tarjeta) sí va a /ver.
+const esTactil = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+document.addEventListener('click', (e) => {
+  if (!esTactil) return;
+  const ancla = e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]');
+  const enCard = e.target.closest?.('.actividad-preview');
+  if (!ancla && !enCard && previewActividadAncla) ocultarPreviewActividad();
+  if (!ancla) return;
+  const yaVisible = previewActividadAncla === ancla && previewActividadEl?.classList.contains('visible');
+  if (yaVisible) return; // segundo tap: navegar normal
+  e.preventDefault();
+  e.stopPropagation();
+  mostrarPreviewActividad(ancla);
+}, true);
+
+window.addEventListener('scroll', ocultarPreviewActividad, { capture: true, passive: true });
+window.addEventListener('resize', ocultarPreviewActividad);
 
 function init() {
   const btn = $('#btn-amigos');

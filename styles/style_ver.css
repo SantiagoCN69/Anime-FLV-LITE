@@ -800,7 +800,7 @@ body.sin-transicion :is(#mini-reproductor, #PaginaVer.mini-reproductor-activo #v
 
   & .mini-reproductor__play {
     color: #fff;
-    background: linear-gradient(135deg, var(--btn), var(--btn2));
+    background: var(--btn);
     border-color: transparent;
   }
 }

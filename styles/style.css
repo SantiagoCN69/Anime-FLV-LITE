@@ -2753,6 +2753,82 @@ textarea {
   text-decoration: underline;
 }
 
+/* "Viendo ..." con icono play y tarjeta preview al hover */
+.amigo-info-pie a.amigo-actividad.viendo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.amigo-info-pie a.amigo-actividad .actividad-play {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+}
+
+.actividad-preview {
+  position: fixed;
+  z-index: 10000;
+  width: 230px;
+  display: block;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--p);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  text-decoration: none;
+  color: var(--t1);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+  pointer-events: none;
+}
+
+.actividad-preview.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.actividad-preview .ap-cover {
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  background: var(--b3, #26262c);
+}
+
+.actividad-preview .ap-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.25s ease;
+}
+
+.actividad-preview .ap-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+}
+
+.actividad-preview .ap-titulo {
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.actividad-preview .ap-cap {
+  font-size: 0.72rem;
+  opacity: 0.65;
+}
+
+.actividad-preview:hover .ap-cover img {
+  transform: scale(1.04);
+}
+
 .amigo-ultimo-msg {
   width: 100%;
   font-size: 0.78rem;
