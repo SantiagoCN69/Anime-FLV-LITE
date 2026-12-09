@@ -1054,6 +1054,9 @@ function etiquetaDia(ts) {
 }
 
 let scrollBloqueadoMensajes = false;
+// true cuando el usuario acaba de enviar un mensaje: el próximo render
+// baja al fondo aunque estuviera leyendo arriba (como WhatsApp).
+let forzarScrollFondo = false;
 
 function crearBurbujaMensaje(m, mioUid) {
   const burbuja = document.createElement('div');
@@ -1121,7 +1124,9 @@ function renderMensajes(mensajes) {
   const mioUid = usuarioActual()?.uid;
   const contenedor = els.mensajes;
   const scrollPrevio = contenedor.scrollTop;
-  const cercaFondo = scrollCercaFondo();
+  const forzarFondo = forzarScrollFondo;
+  forzarScrollFondo = false;
+  const cercaFondo = forzarFondo || scrollCercaFondo();
   // Al vaciar el contenedor el scroll salta al tope y dispara eventos de
   // scroll falsos que resetearían el badge y el botón de bajar.
   scrollBloqueadoMensajes = true;
@@ -1298,6 +1303,11 @@ async function cargarMensajesAnterioresChat(entrada) {
 els.mensajes?.addEventListener('scroll', () => {
   if (scrollBloqueadoMensajes) return;
   actualizarVisibilidadBtnBajar();
+  // Si el usuario sube a leer, el pin del teclado deja de aplicar:
+  // si no, cada resize de visualViewport lo devolvería al fondo.
+  if (fijarFondoConTeclado && !scrollCercaFondo()) {
+    fijarFondoConTeclado = false;
+  }
   if (chatEntradaActiva && scrollCercaFondo()) {
     chatEntradaActiva.nuevosSinVer = 0;
     actualizarBadgeNuevos();
@@ -1358,9 +1368,11 @@ els.formMensaje?.addEventListener('submit', async (e) => {
   els.inputMensaje.value = '';
   els.inputMensaje.focus({ preventScroll: true });
   chatLeidoPorOtro = false;
+  forzarScrollFondo = true;
   try {
     await enviarMensaje(amigoActivo.convId, { texto });
   } catch (err) {
+    forzarScrollFondo = false;
     console.error('Error enviando mensaje:', err);
     mostrarPildora('No se pudo enviar el mensaje', 'error');
   }
@@ -1675,6 +1687,7 @@ async function enviarAnimeChat(anime, capitulo = null, origen = null) {
     if (completo.anio) payload.anio = completo.anio;
     if (capitulo != null && Number.isFinite(capitulo)) payload.capitulo = capitulo;
     chatLeidoPorOtro = false;
+    forzarScrollFondo = true;
     await enviarMensaje(amigoActivo.convId, { anime: payload });
     cerrarPickerAnime();
   } finally {
