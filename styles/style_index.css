@@ -770,6 +770,7 @@ footer {
 }
 .btn-filtro, #btn-filtrar, #btn-filtrar-av1, .btn-filtro-opcion {
   display: flex;
+  font-size: 0.85rem;
   align-items: center;
   justify-content: center;
   gap: 5px;
