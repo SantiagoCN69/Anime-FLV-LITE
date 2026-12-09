@@ -32,6 +32,7 @@ import {
   query as rtQuery,
   orderByKey,
   startAt,
+  endBefore,
   limitToLast,
   get as rtGet
 } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-database.js";
@@ -872,6 +873,26 @@ export function suscribirMensajes(convId, cb, opciones = {}) {
     descartarAdded();
     descartarRemoved();
   };
+}
+
+// Carga una página de mensajes anteriores a `antesDeId` (scroll hacia
+// arriba estilo WhatsApp). Los push IDs son cronológicos, así que
+// endBefore + limitToLast devuelve los 50 anteriores más cercanos.
+export async function cargarMensajesAnteriores(convId, antesDeId, limite = 50) {
+  const ruta = rutaMensajes(convId);
+  if (!ruta || !antesDeId) return [];
+  const consulta = rtQuery(
+    ref(dbRt, ruta),
+    orderByKey(),
+    endBefore(antesDeId),
+    limitToLast(limite)
+  );
+  const snap = await rtGet(consulta);
+  const mensajes = [];
+  snap.forEach(hijo => {
+    mensajes.push({ id: hijo.key, ...hijo.val() });
+  });
+  return mensajes.sort((a, b) => (a.creado || 0) - (b.creado || 0));
 }
 
 function parsearBandeja(data, uid) {

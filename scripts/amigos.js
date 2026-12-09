@@ -12,6 +12,7 @@ import {
   abrirConversacion,
   enviarMensaje,
   suscribirMensajes,
+  cargarMensajesAnteriores,
   suscribirLeidoPorOtro,
   marcarMensajesLeidos,
   vaciarConversacion,
@@ -623,6 +624,24 @@ function ultimoIdMensaje(mensajes) {
     .at(-1) || null;
 }
 
+// Fusiona grupos de mensajes deduplicando por id y ordenando por fecha.
+// `anteriores` (cargados con scroll infinito) y la ventana viva pueden
+// solaparse en los bordes; el Map se queda con la última copia.
+function fusionarMensajes(...grupos) {
+  const mapa = new Map();
+  for (const grupo of grupos) {
+    for (const m of grupo || []) {
+      if (m?.id) mapa.set(m.id, m);
+    }
+  }
+  return [...mapa.values()].sort((a, b) => (a.creado || 0) - (b.creado || 0));
+}
+
+function mensajeMasAntiguo(mensajes) {
+  return (mensajes || []).reduce((min, m) =>
+    (!min || (m.creado || 0) < (min.creado || 0) ? m : min), null);
+}
+
 // ---------- Botón "bajar" + contador de nuevos ----------
 // Los push IDs ordenan cronológicamente, así que un id mayor que la
 // marca de agua es un mensaje que llegó después. El contador solo sube
@@ -679,14 +698,27 @@ function registrarChatVivo(convId, amigoUid) {
   }
   const cache = leerCacheMensajes(convId);
   const mensajesCache = cache?.mensajes?.length ? cache.mensajes : null;
-  const entrada = { amigoUid, mensajes: mensajesCache, leido: false, vistos: null };
+  const entrada = {
+    amigoUid,
+    mensajes: mensajesCache,
+    anteriores: [],
+    cargandoAnteriores: false,
+    sinMasAnteriores: false,
+    ultimoIntentoAnteriores: 0,
+    leido: false,
+    vistos: null
+  };
   let timerGuardar = null;
   entrada.unsubMensajes = suscribirMensajes(convId, msgs => {
-    entrada.mensajes = msgs;
+    // Si la ventana viva queda vacía la conversación fue vaciada: los
+    // `anteriores` en memoria apuntarían a mensajes borrados.
+    if (msgs.length === 0) entrada.anteriores = [];
+    const fusionados = fusionarMensajes(entrada.anteriores, msgs);
+    entrada.mensajes = fusionados;
     if (timerGuardar) clearTimeout(timerGuardar);
     timerGuardar = setTimeout(() => guardarCacheMensajes(convId, msgs), 400);
     procesarMensajesNuevos(entrada, msgs, convId);
-    if (amigoActivo?.convId === convId) renderMensajes(msgs);
+    if (amigoActivo?.convId === convId) renderMensajes(fusionados);
   }, {
     // La caché siempre se usa como semilla y cursor: el servidor devuelve
     // solo lo nuevo desde el último id conocido, sin importar su antigüedad.
@@ -1020,10 +1052,11 @@ function etiquetaDia(ts) {
 
 let scrollBloqueadoMensajes = false;
 
-function renderMensajes(mensajes) {
+function renderMensajes(mensajes, { compensarAltura = false } = {}) {
   const mioUid = usuarioActual()?.uid;
   const contenedor = els.mensajes;
   const scrollPrevio = contenedor.scrollTop;
+  const altoPrevio = contenedor.scrollHeight;
   const cercaFondo = contenedor.scrollHeight - scrollPrevio - contenedor.clientHeight < 80;
   // Al vaciar el contenedor el scroll salta al tope y dispara eventos de
   // scroll falsos que resetearían el badge y el botón de bajar.
@@ -1115,7 +1148,13 @@ function renderMensajes(mensajes) {
     els.mensajes.appendChild(burbuja);
   });
   requestAnimationFrame(() => {
-    els.mensajes.scrollTop = cercaFondo ? els.mensajes.scrollHeight : scrollPrevio;
+    if (compensarAltura) {
+      // Se antepusieron mensajes arriba: mantener el mensaje que el
+      // usuario estaba viendo en la misma posición de pantalla.
+      els.mensajes.scrollTop = scrollPrevio + (els.mensajes.scrollHeight - altoPrevio);
+    } else {
+      els.mensajes.scrollTop = cercaFondo ? els.mensajes.scrollHeight : scrollPrevio;
+    }
     actualizarVisibilidadBtnBajar();
     liberarScroll();
   });
@@ -1130,6 +1169,42 @@ function renderMensajes(mensajes) {
   }
 }
 
+// ---------- Scroll infinito hacia arriba ----------
+// Al llegar al tope de #mensajes se cargan los 50 mensajes anteriores a
+// la ventana viva y se anteponen compensando el scroll (estilo WhatsApp).
+
+async function cargarMensajesAnterioresChat(entrada) {
+  const convId = amigoActivo?.convId;
+  if (!convId || !entrada) return;
+  if (entrada.cargandoAnteriores || entrada.sinMasAnteriores) return;
+  if (Date.now() - entrada.ultimoIntentoAnteriores < 800) return;
+  const actuales = entrada.mensajes || [];
+  const primero = mensajeMasAntiguo(actuales);
+  if (!primero?.id) {
+    entrada.sinMasAnteriores = true;
+    return;
+  }
+  entrada.ultimoIntentoAnteriores = Date.now();
+  entrada.cargandoAnteriores = true;
+  try {
+    const nuevas = await cargarMensajesAnteriores(convId, primero.id);
+    if (!nuevas.length) {
+      entrada.sinMasAnteriores = true;
+      return;
+    }
+    entrada.anteriores = fusionarMensajes(entrada.anteriores, nuevas);
+    const fusionados = fusionarMensajes(entrada.anteriores, actuales);
+    entrada.mensajes = fusionados;
+    if (amigoActivo?.convId === convId) {
+      renderMensajes(fusionados, { compensarAltura: true });
+    }
+  } catch (e) {
+    console.error('Error cargando mensajes anteriores:', e);
+  } finally {
+    entrada.cargandoAnteriores = false;
+  }
+}
+
 els.mensajes?.addEventListener('scroll', () => {
   if (scrollBloqueadoMensajes) return;
   actualizarVisibilidadBtnBajar();
@@ -1137,6 +1212,8 @@ els.mensajes?.addEventListener('scroll', () => {
     chatEntradaActiva.nuevosSinVer = 0;
     actualizarBadgeNuevos();
   }
+  if (!chatEntradaActiva || els.mensajes.scrollTop > 100) return;
+  cargarMensajesAnterioresChat(chatEntradaActiva);
 });
 
 // Igual que el botón de enviar: sin preventDefault el primer toque solo
