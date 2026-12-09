@@ -2204,8 +2204,8 @@ function reordenarServidores(servidores) {
   return [...jkanimePriority, ...priority, ...mp4uploadList, ...other, ...mediafire];
 }
 
-async function obtenerServidoresDesdeApi(episodio) {
-  const res = await fetch(`https://backend-animeflv-lite.onrender.com/api/episode?animeid=${animeId}&cap=${episodio.number}`);
+async function obtenerServidoresDesdeApi(episodio, idAnime = animeId) {
+  const res = await fetch(`https://backend-animeflv-lite.onrender.com/api/episode?animeid=${idAnime}&cap=${episodio.number}`);
   if (!res.ok) {
     debugLog(`La API respondió ${res.status} para el capítulo ${episodio.number}.`);
     return null; // Retornar null en lugar de lanzar error
@@ -2222,10 +2222,13 @@ async function obtenerServidoresDesdeApi(episodio) {
   return servidoresMapeados;
 }
 
-async function guardarServidoresEnFirestore(ep, servidores) {
+async function guardarServidoresEnFirestore(ep, servidores, idAnime = animeId) {
   if (firestoreEnPausaPorCuota) return false;
 
-  const animeDatosRef = doc(db, "datos-animes", animeId);
+  // idAnime explícito: si la llamada quedó en vuelo durante una navegación
+  // SPA, animeId global ya apunta a otro anime y escribiríamos los servidores
+  // de este episodio en el documento equivocado.
+  const animeDatosRef = doc(db, "datos-animes", idAnime);
   try {
     await runTransaction(db, async (transaction) => {
       const animeDatosSnap = await transaction.get(animeDatosRef);
@@ -2256,7 +2259,9 @@ async function guardarServidoresEnFirestore(ep, servidores) {
       }
 
       transaction.set(animeDatosRef, { episodios }, { merge: true });
-      if (documentoAnimeCache) {
+      // documentoAnimeCache siempre contiene el documento del anime visible;
+      // solo se actualiza si esta escritura sigue siendo de ese anime.
+      if (documentoAnimeCache && idAnime === animeId) {
         documentoAnimeCache = { ...documentoAnimeCache, episodios };
       }
     });
@@ -2287,9 +2292,9 @@ function obtenerServidoresValidosDeFirestore(animeDatos, episodio) {
   return servidores.map(normalizarServidor);
 }
 
-function guardarServidoresEnCache(episodio, servidores) {
+function guardarServidoresEnCache(episodio, servidores, idAnime = animeId) {
   const servidoresOrdenados = reordenarServidores(servidores);
-  const cacheKey = `servers_${animeId}_${episodio.number}`;
+  const cacheKey = `servers_${idAnime}_${episodio.number}`;
   serverCache.set(cacheKey, { data: servidoresOrdenados, time: Date.now() });
   return servidoresOrdenados;
 }
@@ -2326,6 +2331,11 @@ async function precargarSiguienteEpisodio(index, datosFirestore = undefined) {
 }
 
 async function sincronizarServidoresConApi(ep, datosFirestore = undefined) {
+  // Congelar el anime: esta función encadena varios awaits (Firestore, API) y
+  // si el usuario navega a otro anime a mitad, animeId global cambia. Todas
+  // las lecturas/escrituras deben seguir apuntando al anime de origen.
+  const targetId = animeId;
+
   // Si no recibimos la lectura inicial, reutilizar la caché del documento
   // y solo consultar Firestore cuando todavía no se haya leído.
   if (!firestoreEnPausaPorCuota) try {
@@ -2333,15 +2343,15 @@ async function sincronizarServidoresConApi(ep, datosFirestore = undefined) {
       datosFirestore = documentoAnimeCache;
     }
     if (!datosFirestore) {
-      const animeDatosRef = doc(db, "datos-animes", animeId);
+      const animeDatosRef = doc(db, "datos-animes", targetId);
       const animeDatosSnap = await getDoc(animeDatosRef);
       datosFirestore = animeDatosSnap.data() || {};
-      recordarDocumentoAnime(datosFirestore);
+      if (targetId === animeId) recordarDocumentoAnime(datosFirestore);
     }
 
     const servidoresFirestore = obtenerServidoresValidosDeFirestore(datosFirestore, ep);
     if (servidoresFirestore.length) {
-      return guardarServidoresEnCache(ep, servidoresFirestore);
+      return guardarServidoresEnCache(ep, servidoresFirestore, targetId);
     }
   } catch (error) {
     if (!activarModoApiDirecta(error)) {
@@ -2351,13 +2361,13 @@ async function sincronizarServidoresConApi(ep, datosFirestore = undefined) {
 
   // Firestore no tenía servidores válidos: usar el respaldo actual de la API.
   try {
-    const servidoresApi = await obtenerServidoresDesdeApi(ep);
+    const servidoresApi = await obtenerServidoresDesdeApi(ep, targetId);
     if (!servidoresApi?.length) {
       return [];
     }
 
-    await guardarServidoresEnFirestore(ep, servidoresApi);
-    return guardarServidoresEnCache(ep, servidoresApi);
+    await guardarServidoresEnFirestore(ep, servidoresApi, targetId);
+    return guardarServidoresEnCache(ep, servidoresApi, targetId);
   } catch (error) {
 
     throw error;
@@ -2365,11 +2375,17 @@ async function sincronizarServidoresConApi(ep, datosFirestore = undefined) {
 }
 
 async function cargarEpisodios() {
+  // Misma guarda que en anime.js: si el usuario navega a otro anime mientras
+  // esta carga está en vuelo, no debemos pisar `episodios`, el fondo, el
+  // dropdown ni escribir en el documento Firestore del anime nuevo.
+  const targetId = animeId;
+  const obsoleto = () => targetId !== animeId;
 
   if (!firestoreEnPausaPorCuota) try {
     // Reutiliza la promesa/caché compartida: la carga temprana de Vidrift
     // pide el mismo documento, así solo se hace una lectura de Firestore.
     const data = await obtenerDatosAnimeParaServidores();
+    if (obsoleto()) return [];
 
     if (data && Object.keys(data).length) {
       tituloAnime = data.titulo || data.title || tituloAnime;
@@ -2403,10 +2419,15 @@ async function cargarEpisodios() {
     if (!res.ok) throw new Error(`API anime respondió ${res.status}`);
 
     const data = await res.json();
+    if (obsoleto()) return [];
+
     tituloAnime = data.title || tituloAnime;
     publicarActividadVerActual();
 
-    episodios = (data.episodes || []).map(ep => ({ number: ep.number }));
+    // Snapshot local: el callback de la transacción tiene awaits y el global
+    // `episodios` puede haber sido reemplazado por otro anime a mitad.
+    const episodiosApiNuevos = (data.episodes || []).map(ep => ({ number: ep.number }));
+    episodios = episodiosApiNuevos;
     episodiosCargados = true;
 
     if (!episodios.length) {
@@ -2422,48 +2443,64 @@ async function cargarEpisodios() {
 
     if (!firestoreEnPausaPorCuota) {
       try {
-        const animeRef = doc(db, "datos-animes", animeId);
+        const animeRef = doc(db, "datos-animes", targetId);
         let datosDocumentoPrevio = null;
+        let episodiosFinais = null;
         await runTransaction(db, async (transaction) => {
           const actual = await transaction.get(animeRef);
           datosDocumentoPrevio = actual.exists() ? actual.data() : null;
           const episodiosGuardados = datosDocumentoPrevio?.episodios || [];
+          const esManual = datosDocumentoPrevio?.manual === true;
           const guardadosPorNumero = new Map(episodiosGuardados.map(ep => [String(ep.number), ep]));
-          const episodiosFusionados = episodios.map(ep => {
+          const episodiosFusionados = episodiosApiNuevos.map(ep => {
             const guardado = guardadosPorNumero.get(String(ep.number));
             if (!guardado) return ep;
             guardadosPorNumero.delete(String(ep.number));
             return {
               ...guardado,
               ...ep,
-              ...(Array.isArray(guardado.servidores) ? { servidores: guardado.servidores } : {})
+              ...(Array.isArray(guardado.servidores) && guardado.servidores.length > 0
+                ? { servidores: guardado.servidores }
+                : {})
             };
           });
 
-          // No eliminar capítulos que la API no haya devuelto todavía.
-          episodios = [...episodiosFusionados, ...guardadosPorNumero.values()];
+          // Solo se conservan capítulos que la API no devolvió si el anime es
+          // manual o ese capítulo tiene servidores añadidos a mano; un
+          // capítulo fantasma no debe persistir en Firestore ni en /ver.
+          const extras = [...guardadosPorNumero.values()].filter(ep =>
+            esManual || (Array.isArray(ep.servidores) && ep.servidores.length > 0)
+          );
+          episodiosFinais = [...episodiosFusionados, ...extras];
+
           transaction.set(animeRef, {
-            episodios,
-            titulo: data.title || animeId,
+            episodios: episodiosFinais,
+            titulo: data.title || targetId,
             cover: data.cover || '',
             banner: data.banner || ''
           }, { merge: true });
         });
         // Refrescar la caché con lo que quedó en Firestore para que las
         // funciones siguientes no tengan que volver a leer el documento.
-        recordarDocumentoAnime({
-          ...(datosDocumentoPrevio || {}),
-          episodios,
-          titulo: data.title || animeId,
-          cover: data.cover || '',
-          banner: data.banner || ''
-        });
+        // Si ya navegamos a otro anime, no tocar globals ni la caché.
+        if (!obsoleto() && episodiosFinais) {
+          episodios = episodiosFinais;
+          recordarDocumentoAnime({
+            ...(datosDocumentoPrevio || {}),
+            episodios: episodiosFinais,
+            titulo: data.title || targetId,
+            cover: data.cover || '',
+            banner: data.banner || ''
+          });
+        }
       } catch (error) {
         if (!activarModoApiDirecta(error)) {
 
         }
       }
     }
+
+    if (obsoleto()) return episodiosApiNuevos;
 
     // Generar dropdown después de cargar episodios
     if (typeof generarDropdownCapitulos === 'function') {
@@ -2530,9 +2567,14 @@ function aplicarFondoAnime(anime) {
   const bannerUrl = anime.banner;
   const portadaUrl = anime.portada || anime.cover;
 
+  // Si el usuario navegó a otro anime antes de que la imagen terminara de
+  // cargar, no pisar el fondo con el banner/portada del anime anterior.
+  const targetId = animeId;
+  const esVigente = () => targetId === animeId;
+
   // Función auxiliar para no repetir código al inyectar el CSS
   const aplicarEstilos = (url) => {
-    if (url) {
+    if (url && esVigente()) {
       document.body.style.setProperty('--background-image', `url('${url}')`);
       document.body.classList.add('fondo-animado');
     }
@@ -2567,13 +2609,21 @@ function aplicarFondoAnime(anime) {
 // debemos terminar en un 404 local: recuperamos el listado actual desde la API
 // y conservamos los servidores que ya estaban disponibles en memoria.
 async function recuperarEpisodioFaltanteDesdeApi(numeroEpisodio) {
+  // Congelar animeId: esta función reescribe el global `episodios` y el fondo;
+  // si la navegación SPA cambió de anime mientras esperaba la API, no debe
+  // pisar la lista del anime nuevo.
+  const targetId = animeId;
+  const obsoleto = () => targetId !== animeId;
+
   try {
-    const res = await fetch(`https://backend-animeflv-lite.onrender.com/api/anime?id=${encodeURIComponent(animeId)}`);
+    const res = await fetch(`https://backend-animeflv-lite.onrender.com/api/anime?id=${encodeURIComponent(targetId)}`);
     if (!res.ok) {
       throw new Error(`API anime respondió ${res.status}`);
     }
 
     const data = await res.json();
+    if (obsoleto()) return null;
+
     const episodiosApi = (data.episodes || []).map(ep => ({ number: ep.number }));
     const episodioSolicitado = episodiosApi.find(ep => String(ep.number) === String(numeroEpisodio));
 
@@ -2614,11 +2664,14 @@ async function obtenerDatosAnimeParaServidores() {
   if (firestoreEnPausaPorCuota) return null;
   if (documentoAnimeCache) return documentoAnimeCache;
   if (!promesaDatosAnime) {
+    // Congelar el id: si esta lectura resuelve después de una navegación SPA,
+    // su documento no debe quedar cacheado como si fuera del anime actual.
+    const targetId = animeId;
     promesaDatosAnime = (async () => {
       try {
-        const animeDatosSnap = await getDoc(doc(db, "datos-animes", animeId));
+        const animeDatosSnap = await getDoc(doc(db, "datos-animes", targetId));
         const datos = animeDatosSnap.data() || {};
-        recordarDocumentoAnime(datos);
+        if (targetId === animeId) recordarDocumentoAnime(datos);
         return datos;
       } catch (error) {
         activarModoApiDirecta(error);
@@ -2672,6 +2725,11 @@ function cargarVideoDesdeEpisodio(index) {
 }
 
 async function cargarVideoDesdeEpisodioInterno(index) {
+  // Si el usuario navegó a otro anime (o pidió otro episodio que ya invalidó
+  // esta carga) mientras había awaits pendientes, no seguir mutando la UI.
+  const targetId = animeId;
+  const obsoleto = () => targetId !== animeId;
+
   const t0Carga = performance.now();
   const controles = document.getElementById("controles");
   controles.innerHTML = "<span id='cargando-servidores'></span>";
@@ -2688,6 +2746,7 @@ async function cargarVideoDesdeEpisodioInterno(index) {
     debugLog(tSalto(), "episodio", index, "no está en la lista, consultando API...");
     ep = await recuperarEpisodioFaltanteDesdeApi(index);
     debugLog(tSalto(), "recuperarEpisodioFaltanteDesdeApi tardó", Math.round(performance.now() - tEp), "ms");
+    if (obsoleto()) return;
   }
   if (!ep) {
     // No reemplazar el reproductor ni los controles con una pantalla 404.
@@ -2735,6 +2794,7 @@ async function cargarVideoDesdeEpisodioInterno(index) {
   // debugLog(tSalto(), "cache de servers MISS para cap", ep.number, "edad:", cached ? `${Math.round((Date.now() - cached.time) / 1000)}s` : "nunca");
 
   let datosFirestore = await obtenerDatosAnimeParaServidores();
+  if (obsoleto()) return;
   debugLog(tSalto(), "datos Firestore listos", Math.round(performance.now() - t0Carga), "ms");
   const servidoresFirestore = obtenerServidoresValidosDeFirestore(datosFirestore, ep);
   ejecutarEnSegundoPlano(
@@ -2752,7 +2812,8 @@ async function cargarVideoDesdeEpisodioInterno(index) {
 
   try {
     const tApi = performance.now();
-    const servidoresApi = await obtenerServidoresDesdeApi(ep);
+    const servidoresApi = await obtenerServidoresDesdeApi(ep, targetId);
+    if (obsoleto()) return;
     debugLog(tSalto(), "API servidores respondió en", Math.round(performance.now() - tApi), "ms");
     if (servidoresApi === null) {
       return ep;
@@ -4378,6 +4439,8 @@ async function iniciarVer() {
 
   cargarEpisodios()
     .then(() => {
+      // Si ya se navegó a otro anime, esta carga quedó obsoleta.
+      if (animeVerActual !== nuevoId) return;
       episodiosCargaTerminada = true;
       // Refresca SEO con el título/portada reales ya cargados.
       aplicarSEOVer();
@@ -4389,6 +4452,7 @@ async function iniciarVer() {
       actualizarTextoBotonesNavegacion();
     })
     .catch(error => {
+      if (animeVerActual !== nuevoId) return;
       episodiosCargaTerminada = true;
       console.error("Error al cargar episodios inicialmente:", error);
       // Si la lista nunca llega, la navegación queda desactivada con

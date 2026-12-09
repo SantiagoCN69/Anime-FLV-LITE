@@ -428,7 +428,13 @@ async function aplicarFondoAnime(anime) {
   const banner = anime.banner;
   const manual = anime.manual;
 
+  // Si el usuario navegó a otro anime (o renderAnime() ya muestra una versión
+  // más nueva de este mismo anime) mientras se validaba el banner, no debemos
+  // pisar el fondo con datos viejos.
+  const esVigente = () => animeActual === anime;
+
   const imagenUrl = manual ? banner : (banner && await esBannerValido(banner) ? banner : (cdnUrl || fallbackUrl));
+  if (!esVigente()) return;
 
   document.body.style.setProperty('--background-image', imagenUrl ? `url(${imagenUrl})` : 'none');
   document.body.classList.add('fondo-animado');
@@ -440,6 +446,7 @@ async function aplicarFondoAnime(anime) {
     const imgCheck = new Image();
     imgCheck.src = urlParaVerificar;
     imgCheck.onerror = () => {
+      if (!esVigente()) return;
       document.body.style.setProperty('--background-image', `url(${urlDeRespaldo})`);
     };
   }
@@ -517,7 +524,11 @@ function setAnimePortada(portadaEl, anime) {
 }
 
 const renderAnime = anime => {
-  
+  // Se asigna al inicio (y no al final) para que las guardas de obsolescencia
+  // de aplicarFondoAnime/crearBotonesEpisodios funcionen también en la rama
+  // "Por estrenar", que retorna antes de llegar al final de la función.
+  animeActual = anime;
+
   // Build info1 content dynamically
   const infoParts = [];
   // Transformar categoría según condiciones
@@ -623,7 +634,6 @@ if (anime.estado) {
     mensajeProximoEstrenar.remove();
   }
 
-  animeActual = anime; // Guardar referencia al anime actual
   actualizarMetadatosSEO(anime);
   crearBotonesEpisodios(anime);
   renderRelacionados(anime);
@@ -1837,10 +1847,10 @@ async function obtenerEstadosAnimes() {
   };
 }
 
-async function obtenerEstadosConAnime() {
+async function obtenerEstadosConAnime(idObjetivo = id) {
   const mapa = await obtenerEstadosAnimes();
   if (!mapa) return [];
-  return Object.keys(mapa).filter(estado => mapa[estado].includes(id));
+  return Object.keys(mapa).filter(estado => mapa[estado].includes(idObjetivo));
 }
 
 async function actualizarEstadoFirebase(estado) {
@@ -1850,12 +1860,15 @@ async function actualizarEstadoFirebase(estado) {
   }
 
   estadoToggleInProgress = true;
+  // Congelar el id: si el usuario navega a otro anime mientras se leían los
+  // estados, el cambio debe aplicarse al anime sobre el que se hizo clic.
+  const targetId = id;
 
   try {
     const user = localStorage.getItem("userID");
     if (!user) return;
 
-    const estadosActuales = await obtenerEstadosConAnime();
+    const estadosActuales = await obtenerEstadosConAnime(targetId);
     const estadoLower = estado ? estado.toLowerCase() : null;
 
     const yaTieneEstado = estadoLower &&
@@ -1867,7 +1880,7 @@ async function actualizarEstadoFirebase(estado) {
 
     // El store actualiza memoria+espejo de forma optimista y escribe en
     // Firestore en segundo plano; el evento refresca la sección Lista.
-    await fijarEstado(id, estadoLower);
+    await fijarEstado(targetId, estadoLower);
 
     mostrarPildora(estadoLower, true, document.getElementById('titulo')?.textContent || '');
   } catch (error) {
@@ -2364,8 +2377,11 @@ async function iniciarAnimeSPA(nuevoId) {
   const tituloFmt = tituloLocal.charAt(0).toUpperCase() + tituloLocal.slice(1);
   document.title = "AniZen - " + tituloFmt;
 
+  const navId = id;
   cargaEstadoInicial = obtenerEstadoActual();
   cargaEstadoInicial.then(estado => {
+    // Si el usuario ya navegó a otro anime, este estado pertenece al anterior.
+    if (slugAnimeSPA !== navId) return;
     if (estado) {
       const btnSeleccionado = document.getElementById(`btn-${estado.toLowerCase()}`);
       if (btnSeleccionado) btnSeleccionado.classList.add('active');
