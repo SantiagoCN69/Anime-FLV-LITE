@@ -732,6 +732,7 @@ function registrarChatVivo(convId, amigoUid) {
       chatLeidoPorOtro = leido;
       els.mensajes.querySelectorAll('.visto-checks').forEach(el => {
         el.classList.toggle('visto-leido', leido);
+        el.textContent = leido ? 'Leído' : 'Enviado';
       });
     }
   });
@@ -1058,6 +1059,40 @@ let scrollBloqueadoMensajes = false;
 // baja al fondo aunque estuviera leyendo arriba (como WhatsApp).
 let forzarScrollFondo = false;
 
+// Un mensaje muestra hora/estado solo si es el último de su ráfaga:
+// el siguiente no es del mismo emisor o pasó más de 5 minutos.
+const RAFAGA_MS = 5 * 60 * 1000;
+function mostrarMetaMensaje(mensajes, i) {
+  const m = mensajes[i];
+  const sig = mensajes[i + 1];
+  if (sig && sig.de === m.de) {
+    const t1 = Number(m.creado);
+    const t2 = Number(sig.creado);
+    if (Number.isFinite(t1) && Number.isFinite(t2) && Math.abs(t2 - t1) <= RAFAGA_MS) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Hora + estado de lectura debajo de la burbuja, sin fondo.
+// Devuelve null si no hay nada que mostrar.
+function crearMetaMensaje(m, mioUid) {
+  const hora = formatoHora(m.creado);
+  const esMio = m.de === mioUid;
+  if (!hora && !esMio) return null;
+  const meta = document.createElement('div');
+  meta.className = `mensaje-meta ${esMio ? 'mio' : 'suyo'}`;
+  meta.innerHTML = hora ? `<span class="mensaje-hora">${escaparHtml(hora)}</span>` : '';
+  if (esMio) {
+    const visto = document.createElement('span');
+    visto.className = `visto-checks${chatLeidoPorOtro ? ' visto-leido' : ''}`;
+    visto.textContent = chatLeidoPorOtro ? 'Leído' : 'Enviado';
+    meta.appendChild(visto);
+  }
+  return meta;
+}
+
 function crearBurbujaMensaje(m, mioUid) {
   const burbuja = document.createElement('div');
   const esMio = m.de === mioUid;
@@ -1104,19 +1139,6 @@ function crearBurbujaMensaje(m, mioUid) {
     p.textContent = m.texto;
     burbuja.appendChild(p);
   }
-  const hora = formatoHora(m.creado);
-  if (hora) {
-    const elHora = document.createElement('span');
-    elHora.className = 'mensaje-hora';
-    elHora.textContent = hora;
-    burbuja.appendChild(elHora);
-  }
-  if (esMio) {
-    const visto = document.createElement('span');
-    visto.className = `visto-checks${chatLeidoPorOtro ? ' visto-leido' : ''}`;
-    visto.innerHTML = '<svg viewBox="0 0 18 12" width="18" height="12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 6.5L4.5 10L11 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 6.5L10.5 10L17 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    burbuja.appendChild(visto);
-  }
   return burbuja;
 }
 
@@ -1142,117 +1164,54 @@ function renderMensajes(mensajes) {
     ? mensajes.some(m => m.de !== mioUid && m.id && !idsMensajesVistos.has(m.id))
     : false;
 
-  const estado = { diaPrevio: null };
-  const agregarRango = (desde, fin, antesDe) => {
-    for (let i = desde; i < fin; i++) {
-      const m = mensajes[i];
-      const dia = etiquetaDia(m.creado);
-      if (dia && dia.clave !== estado.diaPrevio) {
-        estado.diaPrevio = dia.clave;
-        const sep = document.createElement('div');
-        sep.className = 'chat-fecha-sep';
-        sep.innerHTML = `<span class="chat-fecha">${escaparHtml(dia.texto)}</span>`;
-        if (antesDe) antesDe.parentNode.insertBefore(sep, antesDe);
-        else contenedor.appendChild(sep);
-      }
-      const burbuja = crearBurbujaMensaje(m, mioUid);
-      if (antesDe) antesDe.parentNode.insertBefore(burbuja, antesDe);
-      else contenedor.appendChild(burbuja);
+  // Ancla de scroll: el primer mensaje visible y su offset respecto al
+  // tope. Tras re-renderizar se restaura por id, así prepend (scroll
+  // infinito), append (mensajes nuevos) y drop (ventana de 50) no mueven
+  // lo que el usuario está viendo.
+  const bordeSuperior = contenedor.getBoundingClientRect().top;
+  let ancla = null;
+  for (const el of contenedor.querySelectorAll('.mensaje')) {
+    if (el.getBoundingClientRect().bottom > bordeSuperior) {
+      ancla = el;
+      break;
     }
-  };
+  }
+  const anclaId = ancla?.dataset.id || null;
+  const anclaOffset = ancla ? ancla.getBoundingClientRect().top - bordeSuperior : 0;
 
-  // Mayor bloque común contiguo entre lo ya pintado y el nuevo array.
-  // Todo lo que quede fuera del bloque son mensajes agregados arriba
-  // (scroll infinito), abajo (llegaron mensajes) o expulsados por la
-  // ventana de 50 — se tocan solo esos extremos, no todo el DOM.
-  const idsDOM = [...contenedor.querySelectorAll('.mensaje')].map(el => el.dataset.id);
-  let mejor = null;
-  if (chatInicializado && idsDOM.length && mensajes.length) {
-    const posNuevos = new Map();
-    mensajes.forEach((m, i) => { if (m?.id && !posNuevos.has(m.id)) posNuevos.set(m.id, i); });
-    for (let a = 0; a < idsDOM.length; a++) {
-      const b0 = posNuevos.get(idsDOM[a]);
-      if (b0 === undefined) continue;
-      let len = 0;
-      while (a + len < idsDOM.length && mensajes[b0 + len]?.id === idsDOM[a + len]) len++;
-      if (!mejor || len > mejor.len) mejor = { a, b: b0, len };
+  contenedor.innerHTML = '';
+  let diaPrevio = null;
+  for (let i = 0; i < mensajes.length; i++) {
+    const m = mensajes[i];
+    const dia = etiquetaDia(m.creado);
+    if (dia && dia.clave !== diaPrevio) {
+      diaPrevio = dia.clave;
+      const sep = document.createElement('div');
+      sep.className = 'chat-fecha-sep';
+      sep.innerHTML = `<span class="chat-fecha">${escaparHtml(dia.texto)}</span>`;
+      contenedor.appendChild(sep);
+    }
+    contenedor.appendChild(crearBurbujaMensaje(m, mioUid));
+    if (mostrarMetaMensaje(mensajes, i)) {
+      const meta = crearMetaMensaje(m, mioUid);
+      if (meta) contenedor.appendChild(meta);
     }
   }
 
-  if (mejor && mejor.len > 0) {
-    const nodos = [...contenedor.querySelectorAll('.mensaje')];
-    const primero = nodos[mejor.a] || null;
-    const ultimo = nodos[mejor.a + mejor.len - 1] || null;
-    const rectAntes = primero ? primero.getBoundingClientRect().top : 0;
-    let refPrepend = null;
-
-    if (primero) {
-      // Quitar lo anterior al bloque. Si el primer conservado abre un
-      // día nuevo, su separador de fecha se preserva como referencia.
-      let nodo = primero.previousElementSibling;
-      if (nodo?.classList.contains('chat-fecha-sep')) {
-        refPrepend = nodo;
-        nodo = nodo.previousElementSibling;
-      }
-      while (nodo) {
-        const prev = nodo.previousElementSibling;
-        contenedor.removeChild(nodo);
-        nodo = prev;
-      }
+  requestAnimationFrame(() => {
+    if (cercaFondo) {
+      contenedor.scrollTop = contenedor.scrollHeight;
+    } else if (anclaId) {
+      const el = contenedor.querySelector(`.mensaje[data-id="${CSS.escape(anclaId)}"]`);
+      contenedor.scrollTop = el
+        ? contenedor.scrollTop + el.getBoundingClientRect().top - bordeSuperior - anclaOffset
+        : scrollPrevio;
+    } else {
+      contenedor.scrollTop = scrollPrevio;
     }
-    if (ultimo) {
-      let nodo = ultimo.nextElementSibling;
-      while (nodo) {
-        const next = nodo.nextElementSibling;
-        contenedor.removeChild(nodo);
-        nodo = next;
-      }
-    }
-
-    // Nuevos mensajes ANTES del bloque (scroll infinito hacia arriba).
-    if (mejor.b > 0) {
-      estado.diaPrevio = null;
-      agregarRango(0, mejor.b, refPrepend || primero);
-      // Si el último antepuesto es del mismo día que el primero
-      // conservado, el separador que ya tenía queda duplicado.
-      const sepPrevio = primero?.previousElementSibling;
-      if (sepPrevio?.classList.contains('chat-fecha-sep')
-          && etiquetaDia(mensajes[mejor.b - 1]?.creado)?.clave
-             === etiquetaDia(mensajes[mejor.b]?.creado)?.clave) {
-        contenedor.removeChild(sepPrevio);
-      }
-    }
-
-    // Nuevos mensajes DESPUÉS del bloque (llegaron mensajes).
-    estado.diaPrevio = etiquetaDia(mensajes[mejor.b + mejor.len - 1]?.creado)?.clave || null;
-    agregarRango(mejor.b + mejor.len, mensajes.length, null);
-
-    if (primero) {
-      // Lo que se agregó/quitó encima del primer mensaje visible se
-      // compensa en scrollTop: el mensaje en pantalla no se mueve.
-      const rectDespues = primero.getBoundingClientRect().top;
-      contenedor.scrollTop += rectDespues - rectAntes;
-    }
-    requestAnimationFrame(() => {
-      if (cercaFondo) contenedor.scrollTop = contenedor.scrollHeight;
-      actualizarVisibilidadBtnBajar();
-      liberarScroll();
-    });
-  } else {
-    contenedor.innerHTML = '';
-    if (mensajes.length === 0) {
-      chatInicializado = true;
-      liberarScroll();
-      return;
-    }
-    estado.diaPrevio = null;
-    agregarRango(0, mensajes.length, null);
-    requestAnimationFrame(() => {
-      contenedor.scrollTop = cercaFondo ? contenedor.scrollHeight : scrollPrevio;
-      actualizarVisibilidadBtnBajar();
-      liberarScroll();
-    });
-  }
+    actualizarVisibilidadBtnBajar();
+    liberarScroll();
+  });
   chatInicializado = true;
 
   if (amigoActivo?.convId && mioUid && seccionAmigosVisible()) {

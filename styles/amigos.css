@@ -749,15 +749,30 @@ body.no-user .amigos-buscador input {
   min-height: fit-content;
 }
 
-.mensaje-hora {
-  position: absolute;
-  bottom: 0.25rem;
-  right: 0.45rem;
+/* Meta (hora + estado) debajo de la burbuja, sin fondo */
+.mensaje-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 80%;
+  margin-top: -0.4rem;
   font-size: 0.68rem;
   font-weight: 500;
-  opacity: 0.6;
-  pointer-events: none;
+  opacity: 0.55;
   user-select: none;
+}
+
+.mensaje-meta.mio {
+  align-self: flex-end;
+}
+
+.mensaje-meta.suyo {
+  align-self: flex-start;
+}
+
+.mensaje-hora {
+  font-size: 0.68rem;
+  font-weight: 500;
 }
 
 .mensaje p {
@@ -772,37 +787,21 @@ body.no-user .amigos-buscador input {
   color: #fff;
   border-bottom-right-radius: 4px;
 }
-.mensaje.mio p {
-  margin-inline-end: 56px;
-}
 .mensaje.suyo {
   align-self: flex-start;
   background: color-mix(in srgb, var(--t1) 10%, transparent);
   color: var(--t1);
   border-bottom-left-radius: 4px;
 }
-.mensaje.suyo p {
-  margin-inline-end: 2.4rem;
-}
-
 .visto-checks {
-  position: absolute;
-  bottom: 0.3rem;
-  right: 0.4rem;
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 0.2rem;
-  opacity: 0.65;
-}
-
-.mensaje.mio .mensaje-hora {
-  right: 1.9rem;
-  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.68rem;
+  font-weight: 500;
+  opacity: 0.85;
 }
 
 .visto-checks.visto-leido {
-  opacity: 1;
   color: #53bdeb;
+  opacity: 1;
 }
 
 .mensaje-anime {
