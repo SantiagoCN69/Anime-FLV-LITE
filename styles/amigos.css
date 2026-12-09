@@ -652,14 +652,14 @@ body.no-user .amigos-buscador input {
 }
 
 .mensajes::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.28);
+  background-color: rgba(255, 255, 255, 0.1);
   border-radius: 999px;
   border: 3px solid transparent;
   background-clip: content-box;
 }
 
 .mensajes::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(255, 255, 255, 0.45);
+  background-color: rgba(255, 255, 255, 0.2);
 }
 
 @media (hover: none) {
