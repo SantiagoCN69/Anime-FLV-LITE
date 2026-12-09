@@ -2380,9 +2380,8 @@ footer ul {
     padding: 0;
     margin: 0;
     margin-left: 0;
-    display: flex;
-    justify-content: space-around;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1.5rem;
 }
 
@@ -2391,6 +2390,7 @@ footer ul li {
     color: #d4d4d8;
     cursor: pointer;
     transition: color 0.2s ease;
+    text-align: center;
 }
 
 footer ul a {
@@ -2435,6 +2435,17 @@ footer button::after {
   mask: url('../icons/arrow-left-solid.svg') no-repeat center / contain;
   background-color: #f4f4f5;
   rotate:90deg;
+}
+
+/* Tablets / pantallas medianas: los 4 links pasan a una cuadrícula 2x2 pareja */
+@media (max-width: 860px) {
+  footer ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-items: stretch;
+  }
+  footer ul li {
+    text-align: left;
+  }
 }
 
 /* -------------------------------------------------------------------------
@@ -2498,25 +2509,40 @@ textarea {
     width: 100%;
   }
   footer ul {
-    flex-direction: column;
-    border-top: 1px solid var(--br);
-    border-bottom: 1px solid var(--br);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
     width: 100%;
-    padding-block: 2rem;
+    padding-block: 1.75rem;
   }
   footer ul li {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    font-weight: 600;
+    padding: 1rem;
+    border-radius: 8px;
   }
-  footer ul li::after {
+  footer ul a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+  }
+  footer ul a::after {
     content: "";
     display: inline-block;
+    flex-shrink: 0;
     width: 14px;
     height: 14px;
-    mask: url(../icons/arrow-down-svgrepo-com.svg) no-repeat center / contain;
-    background-color: #f4f4f5;
-    rotate:270deg;
+    background: var(--t1);
+    -webkit-mask: url('../icons/arrow-up-right.svg') no-repeat center / contain;
+    mask: url('../icons/arrow-up-right.svg') no-repeat center / contain;
+    transition: transform .2s ease;
+  }
+  footer ul a:hover::after,
+  footer ul a:focus-visible::after {
+    background-color: var(--btn);
+    transform: translate(2px, -2px);
   }
   footer button {
     width: 100%;
