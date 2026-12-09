@@ -589,12 +589,40 @@ export async function listarAmigos() {
 
     // Las solicitudes guardan nombre/foto como snapshot del momento del
     // envío; si el otro usuario cambió su nombre después, el perfil
-    // público tiene el valor actual y lo pisamos aquí.
+    // público tiene el valor actual y lo pisamos aquí. Para no pagar un
+    // getDoc por amigo en cada refresco, el perfil se cachea en
+    // localStorage 24h por uid (los nombres cambian muy raramente).
+    const CLAVE_PERFIL = 'azPerfilAmigo';
+    const PERFIL_TTL = 24 * 60 * 60 * 1000;
+    const leerPerfilCache = (uid) => {
+      try {
+        const d = JSON.parse(localStorage.getItem(`${CLAVE_PERFIL}:${uid}`) || 'null');
+        return d && Date.now() - (d.ts || 0) < PERFIL_TTL ? d : null;
+      } catch { return null; }
+    };
     await Promise.all([...amigos.values()].map(async (a) => {
+      const cacheado = leerPerfilCache(a.uid);
+      if (cacheado) {
+        if (cacheado.nombre) a.nombre = cacheado.nombre;
+        if (cacheado.foto) a.foto = cacheado.foto;
+      }
+      // Las entradas viejas de la caché no tienen codigo: en ese caso se
+      // refetchea el perfil una vez para completarlo y poder generar las
+      // URLs ?amigos=AZ-XXXXXX.
+      if (cacheado?.codigo) {
+        a.codigo = cacheado.codigo;
+        return;
+      }
       try {
         const perfil = await obtenerPerfilPublico(a.uid);
-        if (perfil?.nombre) a.nombre = perfil.nombre;
-        if (perfil?.foto) a.foto = perfil.foto;
+        if (perfil) {
+          if (perfil.nombre) a.nombre = perfil.nombre;
+          if (perfil.foto) a.foto = perfil.foto;
+          if (perfil.codigo) a.codigo = perfil.codigo;
+          localStorage.setItem(`${CLAVE_PERFIL}:${a.uid}`, JSON.stringify({
+            nombre: perfil.nombre, foto: perfil.foto, codigo: perfil.codigo, ts: Date.now()
+          }));
+        }
       } catch {}
     }));
 
@@ -608,6 +636,14 @@ export async function listarAmigos() {
 
 export function idConversacion(uidA, uidB) {
   return JSON.stringify([uidA, uidB].sort());
+}
+
+// URL del chat con un amigo: usa su código AZ-XXXXXX cuando existe
+// (?amigos=AZ-XXXXXX) y cae al formato antiguo ?amigo=<uid> si no.
+export function rutaChatAmigo(amigo) {
+  const codigo = (amigo?.codigo || '').trim().toUpperCase();
+  if (/^AZ-[A-Z0-9]{6}$/.test(codigo)) return `/?amigos=${codigo}`;
+  return `/?amigos&amigo=${encodeURIComponent(amigo?.uid || '')}`;
 }
 
 function participantesConversacion(convId) {
@@ -706,7 +742,14 @@ export async function enviarMensaje(convId, { texto = '', anime = null } = {}) {
       [`bandeja/${user.uid}/${otroUid}/actualizado`]: rtServerTimestamp()
     });
 
-    user.getIdToken().then((idToken) => {
+    user.getIdToken().then(async (idToken) => {
+      // La URL abre el chat del destinatario con el remitente: el código
+      // que va en ?amigos= es el del propio usuario que envía.
+      let codigoPropio = '';
+      try { codigoPropio = localStorage.getItem('azFriendCode') || ''; } catch {}
+      if (!codigoPropio) {
+        codigoPropio = (await obtenerPerfilPublico(user.uid).catch(() => null))?.codigo || '';
+      }
       fetch(ENDPOINT_PUSH, {
         method: 'POST',
         keepalive: true,
@@ -726,7 +769,7 @@ export async function enviarMensaje(convId, { texto = '', anime = null } = {}) {
                 ? `Te recomendó ${mensaje.anime.titulo}`
                 : 'Te envió un mensaje',
           convId,
-          url: `/?amigos&amigo=${encodeURIComponent(user.uid)}`,
+          url: rutaChatAmigo({ uid: user.uid, codigo: codigoPropio }),
           animeId: mensaje.anime?.id || '',
           animeTitulo: mensaje.anime?.titulo || '',
           animeCapitulo: mensaje.anime?.capitulo ?? '',
@@ -877,12 +920,20 @@ export function suscribirEstado(uid, cb) {
   // presencia no despierte a quien solo quiere la actividad.
   let snapEstado = null;
   let snapPresencia = null;
+  // Firma de lo último emitido: los latidos de presencia actualizan ts
+  // (y por tanto ultimaVez) cada 180s sin que la UI muestre nada nuevo
+  // mientras el amigo siga en línea. Solo se re-emite si cambia online,
+  // la actividad "viendo" o —ya desconectado— la ultimaVez visible.
+  let ultimaFirma = null;
   const emitir = () => {
     if (!snapEstado || !snapPresencia) return;
     const data = snapEstado.val() || {};
     const pres = snapPresencia.val() || {};
     if (!snapEstado.exists() && !snapPresencia.exists()) {
-      cb(null);
+      if (ultimaFirma !== 'vacio') {
+        ultimaFirma = 'vacio';
+        cb(null);
+      }
       return;
     }
     // Esquema por conexión: online = queda al menos una pestaña activa.
@@ -901,6 +952,10 @@ export function suscribirEstado(uid, cb) {
         if (ts) ultimaVez = ts;
       }
     }
+    const act = resto.actividad;
+    const firma = `${online ? 1 : 0}|${act ? JSON.stringify(act) : ''}|${online ? '' : ultimaVez || ''}`;
+    if (firma === ultimaFirma) return;
+    ultimaFirma = firma;
     cb({ ...resto, online, ultimaVez });
   };
   const unsubEstado = onValue(ref(dbRt, `estado/${uid}`), snap => {

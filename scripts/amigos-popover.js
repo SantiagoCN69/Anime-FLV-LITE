@@ -13,7 +13,8 @@ import {
   obtenerPerfilPublico,
   asegurarPerfilPublico,
   resolverUidPorCodigoAmigo,
-  enviarSolicitudAMigo
+  enviarSolicitudAMigo,
+  rutaChatAmigo
 } from './amigos-api.js';
 import { mostrarPildora } from './utils.js';
 import { loginConGoogle } from './firebase-login.js';
@@ -407,7 +408,7 @@ async function urlConInvitacion() {
   const user = usuarioActual();
   const params = new URLSearchParams();
   for (const [k, v] of url.searchParams) {
-    if (k === 'amigo' || k === 'invita' || k === 'invitaNombre' || k === 'invitaFoto') continue;
+    if (k === 'amigo' || k === 'amigos' || k === 'invita' || k === 'invitaNombre' || k === 'invitaFoto') continue;
     params.append(k, v);
   }
   if (user) {
@@ -460,7 +461,8 @@ function resolverRemitente(miUid, item) {
   return {
     uid: item.otroUid,
     nombre: amigo?.nombre || item.deNombre || 'Nuevo mensaje',
-    foto: amigo?.foto || item.deFoto || 'icons/user.svg'
+    foto: amigo?.foto || item.deFoto || 'icons/user.svg',
+    codigo: amigo?.codigo || ''
   };
 }
 
@@ -557,7 +559,7 @@ function mostrarNotificacionMensaje(miUid, item) {
 
   const abrirChatDesdeNotif = () => {
     cerrarNotificacion();
-    const destino = `/?amigos&amigo=${encodeURIComponent(remitente.uid)}`;
+    const destino = rutaChatAmigo(remitente);
     if (window.__spaNav) window.__spaNav(destino);
     else location.href = destino;
   };
@@ -907,7 +909,7 @@ function pintarContenido(pendientes) {
       ${hayAnime ? `<button type="button" class="amigos-popover-enviar">${textoEnviar}</button>` : ''}`;
 
     const entrarAlChat = () => {
-      const destino = `/?amigos&amigo=${encodeURIComponent(amigo.uid)}`;
+      const destino = rutaChatAmigo(amigo);
       if (window.__spaNav) window.__spaNav(destino);
       else location.href = destino;
     };

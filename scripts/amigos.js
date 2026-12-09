@@ -16,7 +16,9 @@ import {
   marcarMensajesLeidos,
   vaciarConversacion,
   idConversacion,
-  activarNotificacionesPush
+  activarNotificacionesPush,
+  obtenerPerfilPublico,
+  resolverUidPorCodigoAmigo
 } from './amigos-api.js';
 import { mostrarPildora } from './utils.js';
 import {
@@ -200,6 +202,7 @@ async function cargarAmigos() {
   try {
     const lista = await listarAmigos();
     amigosCache = lista;
+    recordarCodigosAmigos(lista);
     if (uid) guardarCacheAmigos(uid, lista);
     sincronizarEstadosAmigos(lista.map(a => a.uid));
   } catch (e) {
@@ -675,15 +678,88 @@ function cerrarTodosChatsVivos() {
 // lista de amigos o a otra sección.
 const CLAVE_ESTADO_CHAT = 'azChatAmigo';
 
-function urlSeccionAmigos(uidAmigo) {
+// La sección de amigos se marca con el flag ?amigos; un chat abierto usa
+// ?amigos=AZ-XXXXXX (o el formato antiguo ?amigo=<uid> si aún no se
+// conoce el código). Nunca hay que dejar el chat sin identificador en
+// la URL o una recarga perdería la conversación.
+function urlSeccionAmigos(amigo = null) {
   const params = new URLSearchParams(location.search);
-  if (uidAmigo) params.set('amigo', uidAmigo); else params.delete('amigo');
+  params.delete('amigo');
+  params.delete('amigos');
+  const codigo = codigoAmigoDeValor(amigo?.codigo);
+  if (codigo) {
+    params.set('amigos', codigo);
+  } else {
+    params.set('amigos', '');
+    if (amigo?.uid) params.set('amigo', amigo.uid);
+  }
   const extras = [];
   for (const [k, v] of params) {
-    if (k === 'amigos' && v === '') continue;
     extras.push(v === '' ? k : `${k}=${encodeURIComponent(v)}`);
   }
-  return `?amigos${extras.length ? '&' + extras.join('&') : ''}`;
+  return `?${extras.join('&')}`;
+}
+
+// Mismo breakpoint que el CSS: por debajo de 730px el chat ocupa toda la
+// pantalla y necesita entrada propia en el historial; en PC lista y chat
+// se ven a la vez, así que abrir/cerrar chat no debe crear entradas.
+function esMovilChat() {
+  return window.matchMedia('(max-width: 730px)').matches;
+}
+
+function codigoAmigoActivo() {
+  const params = new URLSearchParams(location.search);
+  return codigoAmigoDeValor(params.get('amigos'));
+}
+
+function codigoAmigoDeValor(valor) {
+  const codigo = (valor || '').trim().toUpperCase();
+  return /^AZ-[A-Z0-9]{6}$/.test(codigo) ? codigo : '';
+}
+
+function urlTieneAmigo(query) {
+  const params = new URLSearchParams(query || '');
+  return Boolean(params.get('amigo') || codigoAmigoDeValor(params.get('amigos')));
+}
+
+// Mapa código AZ-XXXXXX → uid persistido en localStorage: una vez
+// conocido un par no vuelve a hacer falta leer codigosAmigo en
+// Firestore para abrir el chat por URL.
+const CLAVE_MAPA_CODIGOS = 'azMapaCodigosAmigo';
+
+function mapaCodigosAmigos() {
+  try {
+    const data = JSON.parse(localStorage.getItem(CLAVE_MAPA_CODIGOS) || '{}');
+    return data && typeof data === 'object' ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+function recordarCodigoAmigo(codigo, uid) {
+  try {
+    const mapa = mapaCodigosAmigos();
+    mapa[codigo] = uid;
+    const claves = Object.keys(mapa);
+    if (claves.length > 500) {
+      for (const k of claves.slice(0, claves.length - 500)) delete mapa[k];
+    }
+    localStorage.setItem(CLAVE_MAPA_CODIGOS, JSON.stringify(mapa));
+  } catch {}
+}
+
+function recordarCodigosAmigos(lista) {
+  const pares = (lista || []).filter(a => a?.codigo && a?.uid);
+  if (!pares.length) return;
+  try {
+    const mapa = mapaCodigosAmigos();
+    pares.forEach(a => { mapa[String(a.codigo).toUpperCase()] = a.uid; });
+    const claves = Object.keys(mapa);
+    if (claves.length > 500) {
+      for (const k of claves.slice(0, claves.length - 500)) delete mapa[k];
+    }
+    localStorage.setItem(CLAVE_MAPA_CODIGOS, JSON.stringify(mapa));
+  } catch {}
 }
 
 async function abrirChat(amigo) {
@@ -694,17 +770,38 @@ async function abrirChat(amigo) {
   }
   amigoActivo = amigo;
 
-  // La URL refleja el chat abierto: en móvil, "atrás" vuelve a la lista.
-  // Viene de la lista => pushState (entrada nueva); cambio de chat o
-  // deep link ?amigo= => replaceState (misma entrada).
+  // La URL refleja el chat abierto con el código AZ-XXXXXX. En móvil el
+  // chat es una vista aparte: venir de la lista crea una entrada nueva
+  // para que "atrás" vuelva; cambiar de chat o deep link reemplaza.
+  // En PC lista y chat conviven, así que solo se sincroniza la URL sin
+  // ensuciar el historial.
   const paramsUrl = new URLSearchParams(location.search);
-  const destinoChat = urlSeccionAmigos(amigo.uid);
+  // Código del amigo sin lecturas extra: primero el que ya trae la lista,
+  // luego el mapa local uid→código, y solo como último recurso el perfil.
+  let codigoChat = amigo.codigo || '';
+  if (!codigoChat) {
+    const mapa = mapaCodigosAmigos();
+    codigoChat = Object.keys(mapa).find(c => mapa[c] === amigo.uid) || '';
+  }
+  if (!codigoChat) {
+    codigoChat = (await obtenerPerfilPublico(amigo.uid).catch(() => null))?.codigo || '';
+  }
+  const codigoEfectivo = codigoAmigoDeValor(codigoChat);
+  if (codigoEfectivo) recordarCodigoAmigo(codigoEfectivo, amigo.uid);
+  const amigoUrl = codigoEfectivo ? { ...amigo, codigo: codigoEfectivo } : amigo;
+  const destinoChat = urlSeccionAmigos(amigoUrl);
   const stateChat = { ...(history.state || {}), [CLAVE_ESTADO_CHAT]: amigo.uid };
-  if (paramsUrl.get('amigo') === amigo.uid) {
+  const yaEsEsteChat = paramsUrl.get('amigo') === amigo.uid
+    || (codigoEfectivo && paramsUrl.get('amigos')?.toUpperCase() === codigoEfectivo.toUpperCase());
+  if (!esMovilChat()) {
+    if (location.search !== destinoChat || history.state?.[CLAVE_ESTADO_CHAT] !== amigo.uid) {
+      history.replaceState(stateChat, '', destinoChat);
+    }
+  } else if (yaEsEsteChat) {
     if (history.state?.[CLAVE_ESTADO_CHAT] !== amigo.uid) {
       history.replaceState(stateChat, '', destinoChat);
     }
-  } else if (paramsUrl.has('amigo')) {
+  } else if (paramsUrl.has('amigo') || codigoAmigoActivo()) {
     history.replaceState(stateChat, '', destinoChat);
   } else {
     stateChat.desde = location.search || '?amigos';
@@ -773,15 +870,16 @@ function cerrarChat() {
   els.chatActivo.classList.add('hidden');
 
   // Si la URL todavía apunta a este chat (cierre por botón, no por
-  // popstate), volver a ?amigos. Si la entrada la creamos nosotros y
-  // veníamos de la lista, un history.back() deja el historial limpio;
-  // si no (deep link, popover), se reemplaza la entrada actual.
+  // popstate), volver a ?amigos. En móvil, si la entrada la creamos
+  // nosotros y veníamos de la lista, un history.back() deja el historial
+  // limpio; en PC no se navega (lista y chat siempre están visibles) y
+  // en deep links se reemplaza la entrada actual.
   if (uidCerrado) {
     const paramsUrl = new URLSearchParams(location.search);
-    if (paramsUrl.get('amigo') === uidCerrado) {
+    if (paramsUrl.get('amigo') === uidCerrado || codigoAmigoActivo()) {
       const state = history.state || {};
-      const desdeSinAmigo = state.desde && !new URLSearchParams(state.desde).get('amigo');
-      if (state[CLAVE_ESTADO_CHAT] === uidCerrado && desdeSinAmigo) {
+      const desdeSinAmigo = state.desde && !urlTieneAmigo(state.desde);
+      if (esMovilChat() && state[CLAVE_ESTADO_CHAT] === uidCerrado && desdeSinAmigo) {
         history.back();
       } else {
         history.replaceState(null, '', urlSeccionAmigos(null));
@@ -1450,12 +1548,15 @@ let amigosNavEnCurso = null;
 function quitarParamUrl(clave) {
   const params = new URLSearchParams(location.search);
   params.delete(clave);
+  // La sección se marca con el flag ?amigos (sin valor) o con el código
+  // del chat abierto ?amigos=AZ-XXXXXX; nunca deben quedar ambos.
+  if (!params.has('amigos')) params.set('amigos', '');
   const extras = [];
   for (const [k, v] of params) {
-    if (k === 'amigos' && v === '') continue;
-    extras.push(`${k}=${encodeURIComponent(v)}`);
+    if (k === 'amigo' && !v) continue;
+    extras.push(v === '' ? k : `${k}=${encodeURIComponent(v)}`);
   }
-  history.replaceState(null, '', `${location.pathname}?amigos${extras.length ? '&' + extras.join('&') : ''}`);
+  history.replaceState(null, '', `${location.pathname}?${extras.join('&')}`);
 }
 
 async function iniciarAmigos() {
@@ -1499,19 +1600,36 @@ async function iniciarAmigos() {
     }
 
     const uidAmigo = params.get('amigo');
+    const codigoUrl = codigoAmigoDeValor(params.get('amigos'));
+    const hayChatEnUrl = Boolean(uidAmigo || codigoUrl);
+    let amigo = null;
     if (uidAmigo) {
-      const amigo = amigosCache.find(a => a.uid === uidAmigo);
-      if (amigo) {
-        // El param se mantiene en la URL mientras el chat está abierto;
-        // solo se reabre si el chat activo es otro (popstate/adelante).
-        if (amigoActivo?.uid !== uidAmigo) abrirChat(amigo);
-      } else {
-        mostrarPildora('Ese amigo ya no está en tu lista', 'error');
-        quitarParamUrl('amigo');
+      amigo = amigosCache.find(a => a.uid === uidAmigo);
+    } else if (codigoUrl) {
+      amigo = amigosCache.find(a => (a.codigo || '').toUpperCase() === codigoUrl);
+      if (!amigo) {
+        // Primero el mapa local código→uid (0 lecturas); solo si el código
+        // nunca se vio se consulta codigosAmigo una vez y se recuerda.
+        // Solo se abre si resuelve a alguien de tu lista de amigos.
+        let uidPorCodigo = mapaCodigosAmigos()[codigoUrl] || null;
+        if (!uidPorCodigo) {
+          uidPorCodigo = await resolverUidPorCodigoAmigo(codigoUrl).catch(() => null);
+          if (uidPorCodigo) recordarCodigoAmigo(codigoUrl, uidPorCodigo);
+        }
+        const enLista = uidPorCodigo && amigosCache.find(a => a.uid === uidPorCodigo);
+        if (enLista) amigo = { ...enLista, codigo: codigoUrl };
       }
-    } else if (amigoActivo) {
-      // Se volvió a ?amigos sin amigo (atrás/adelante del navegador).
-      cerrarChat();
+    }
+    if (!hayChatEnUrl) {
+      if (amigoActivo) cerrarChat();
+    } else if (amigo) {
+      // El param se mantiene en la URL mientras el chat está abierto;
+      // solo se reabre si el chat activo es otro (popstate/adelante).
+      if (amigoActivo?.uid !== amigo.uid) abrirChat(amigo);
+    } else {
+      mostrarPildora('Ese amigo ya no está en tu lista', 'error');
+      quitarParamUrl('amigo');
+      quitarParamUrl('amigos');
     }
   })().finally(() => { amigosNavEnCurso = null; });
   return amigosNavEnCurso;

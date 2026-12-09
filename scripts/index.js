@@ -568,11 +568,13 @@ document.addEventListener('click', (e) => {
   if (esAmigos) {
     e.preventDefault();
     const extras = [];
+    const codigoChat = params.get('amigos');
+    if (codigoChat) extras.push(`amigos=${encodeURIComponent(codigoChat)}`);
     for (const clave of ['amigo', 'tab']) {
       const valor = params.get(clave);
       if (valor) extras.push(`${clave}=${encodeURIComponent(valor)}`);
     }
-    history.pushState({}, '', `/?amigos${extras.length ? '&' + extras.join('&') : ''}`);
+    history.pushState({}, '', `/?${extras.length ? extras.join('&') : 'amigos'}`);
     mostrarSeccionDesdesearch();
     return;
   }
