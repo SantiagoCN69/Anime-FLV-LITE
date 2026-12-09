@@ -1504,7 +1504,7 @@ function quitarParamUrl(clave) {
     if (k === 'amigo' && !v) continue;
     extras.push(v === '' ? k : `${k}=${encodeURIComponent(v)}`);
   }
-  history.replaceState(null, '', `${location.pathname}?${extras.join('&')}`);
+  history.replaceState(history.state, '', `${location.pathname}?${extras.join('&')}`);
 }
 
 async function iniciarAmigos() {
@@ -1535,6 +1535,33 @@ async function iniciarAmigos() {
       });
     }
 
+    // La caché local de amigos (nombre/foto/codigo por uid) permite abrir
+    // el chat de un enlace directo o del popover al instante, sin esperar
+    // las queries de Firestore; la lista fresca se reconcilia abajo.
+    const uidLocal = usuarioActual()?.uid;
+    const cacheLocal = uidLocal ? leerCacheAmigos(uidLocal) : [];
+    if (cacheLocal.length) {
+      amigosCache = cacheLocal;
+      sincronizarEstadosAmigos(cacheLocal.map(a => a.uid));
+    }
+
+    const buscarAmigoEnUrl = (lista) => {
+      const uid = new URLSearchParams(location.search).get('amigo');
+      const codigo = codigoAmigoDeValor(new URLSearchParams(location.search).get('amigos'));
+      if (!uid && !codigo) return { hayChat: false, amigo: null };
+      const amigo = uid
+        ? lista.find(a => a.uid === uid)
+        : lista.find(a => (a.codigo || '').toUpperCase() === codigo);
+      return { hayChat: true, amigo: amigo || null };
+    };
+
+    // Pintado instantáneo con la caché local; si el amigo no está ahí,
+    // se reintenta cuando cargue la lista fresca.
+    const temprano = buscarAmigoEnUrl(amigosCache);
+    if (temprano.hayChat && temprano.amigo && amigoActivo?.uid !== temprano.amigo.uid) {
+      abrirChat(temprano.amigo);
+    }
+
     await Promise.all([
       iniciarPerfil(),
       Promise.all([cargarAmigos(), actualizarBadgeSolicitudes()])
@@ -1547,24 +1574,20 @@ async function iniciarAmigos() {
       quitarParamUrl('tab');
     }
 
-    const uidAmigo = params.get('amigo');
-    const codigoUrl = codigoAmigoDeValor(params.get('amigos'));
-    const hayChatEnUrl = Boolean(uidAmigo || codigoUrl);
-    let amigo = null;
-    if (uidAmigo) {
-      amigo = amigosCache.find(a => a.uid === uidAmigo);
-    } else if (codigoUrl) {
-      // La lista ya trae el codigo de cada amigo: búsqueda directa, sin
-      // lecturas extra. Si no está, el link no corresponde a un amigo.
-      amigo = amigosCache.find(a => (a.codigo || '').toUpperCase() === codigoUrl);
-    }
+    // Releer la URL: abrirChat pudo reescribirla (?amigo=<uid> →
+    // ?amigos=AZ-XXXXXX) y la lista fresca puede traer al amigo que la
+    // caché local no tenía (o confirmar que ya no es amigo).
+    const { hayChat: hayChatEnUrl, amigo } = buscarAmigoEnUrl(amigosCache);
     if (!hayChatEnUrl) {
       if (amigoActivo) cerrarChat();
-    } else if (amigo) {
+    } else if (amigo && amigoActivo?.uid !== amigo.uid) {
       // El param se mantiene en la URL mientras el chat está abierto;
       // solo se reabre si el chat activo es otro (popstate/adelante).
-      if (amigoActivo?.uid !== amigo.uid) abrirChat(amigo);
-    } else {
+      abrirChat(amigo);
+    } else if (!amigo) {
+      // Si se abrió de forma optimista desde la caché y la lista fresca
+      // dice que ya no es amigo, se cierra; si nunca se abrió, solo aviso.
+      if (amigoActivo) cerrarChat();
       mostrarPildora('Ese amigo ya no está en tu lista', 'error');
       quitarParamUrl('amigo');
       quitarParamUrl('amigos');
