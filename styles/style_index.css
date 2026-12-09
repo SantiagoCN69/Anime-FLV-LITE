@@ -239,8 +239,8 @@
 /* ================= LAYOUT ================= */
 
 @media (max-width: 600px) {
-  .pagina-index #indexpagination.floating ~ footer { margin-bottom: 6rem; }
-  .pagina-index #indexpagination.bottom ~ footer { margin-bottom: 70px; }
+  .pagina-index #indexpagination.floating ~ footer { padding-bottom: calc(6rem + 1rem); }
+  .pagina-index #indexpagination.bottom ~ footer { padding-bottom: calc(70px + 1rem); }
   .pagina-index #indexpagination.top ~ main {padding-top: calc(90px - 2rem);}
   .pagina-index #indexpagination.bottom ~ .sidebar {height: calc(100vh - 80px - 68px);}
   .pagina-index #indexpagination.floating ~ .sidebar {padding-bottom: 6rem;}

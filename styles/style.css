@@ -2332,6 +2332,7 @@ h4 {
 
 footer {
   margin-top: auto;
+  background: var(--b);
   color: #a1a1aa;
   padding: 2rem;
   min-height: 116px;
