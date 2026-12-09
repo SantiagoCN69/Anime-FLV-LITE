@@ -542,12 +542,6 @@ body.no-user .amigos-buscador input {
   padding: 0.8rem 1rem;
   border-bottom: 1px solid var(--br);
   height: 64px;
-  position: absolute;
-  left: 0;
-  right: 0;
-  background-color: color-mix(in srgb, var(--b) 50%, transparent);
-  z-index: 1;
-  backdrop-filter: blur(10px);
 }
 .animaciones-off .chat-header {
   background: var(--b);
@@ -701,7 +695,6 @@ body.no-user .amigos-buscador input {
   flex-direction: column;
   gap: 0.6rem;
   padding-bottom: calc(54.8px + 1rem);
-  padding-top: calc(64px + 1rem)
 }
 
 .mensajes::-webkit-scrollbar {
@@ -1218,7 +1211,7 @@ color-mix(in srgb, var(--br) 40%, var(--p));
   display: flex;
   align-items: center;
   padding: 0.2rem;
-  box-shadow: 0 20px 20px -4px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 20px 20px -4px color-mix(in srgb, var(--p) 60%, transparent);
 }
 
 .chat-form input,
@@ -1303,6 +1296,7 @@ color-mix(in srgb, var(--br) 40%, var(--p));
   }
     .chat-form {
     background: var(--p);
+    box-shadow: 0 20px 20px -4px color-mix(in srgb, var(--p) 60%, transparent);
   }
 
   .amigos-layout:not(.chat-abierto) .chat-panel {

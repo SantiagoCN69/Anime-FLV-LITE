@@ -3074,7 +3074,7 @@ textarea {
     bottom: -45px !important;
     padding-bottom: 45px !important;
     width: 100%;
-    max-height: 55vh;
+    max-height: 60vh;
     border-radius: 20px 20px 0 0;
     border: none;
     animation: amigos-popover-hoja 0.28s cubic-bezier(0.32, 0.72, 0, 1);
