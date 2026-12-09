@@ -85,6 +85,9 @@ let amigoActivo = null;
 let chatInicializado = false;
 let chatLeidoPorOtro = false;
 let idsMensajesVistos = new Set();
+// Ids de mensajes propios cuya lectura el otro ya confirmó. Sobrevive a
+// envíos nuevos: una ráfaga leída no vuelve a "Enviado" al mandar otra.
+let idsMensajesLeidos = new Set();
 let timerBusqueda = null;
 let versionBusqueda = 0;
 let timerBusquedaAnime = null;
@@ -617,6 +620,24 @@ function guardarCacheMensajes(convId, msgs) {
   } catch {}
 }
 
+// Ids de mensajes propios ya leídos por el otro, persistidos por chat:
+// sin esto, tras recargar todos los checks vuelven a "sin leer" porque
+// el servidor solo guarda un contador por conversación.
+function leerCacheLeidos(convId) {
+  try {
+    const data = JSON.parse(localStorage.getItem(`azLeidos:${convId}`) || 'null');
+    return new Set(Array.isArray(data) ? data : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function guardarCacheLeidos(convId, set) {
+  try {
+    localStorage.setItem(`azLeidos:${convId}`, JSON.stringify([...set].slice(-300)));
+  } catch {}
+}
+
 function ultimoIdMensaje(mensajes) {
   return mensajes
     .map(mensaje => mensaje?.id)
@@ -707,7 +728,8 @@ function registrarChatVivo(convId, amigoUid) {
     sinMasAnteriores: false,
     ultimoIntentoAnteriores: 0,
     leido: false,
-    vistos: null
+    vistos: null,
+    leidos: null
   };
   let timerGuardar = null;
   entrada.unsubMensajes = suscribirMensajes(convId, msgs => {
@@ -728,11 +750,29 @@ function registrarChatVivo(convId, amigoUid) {
   });
   entrada.unsubLeido = suscribirLeidoPorOtro(amigoUid, leido => {
     entrada.leido = leido;
+    if (leido) {
+      // Confirmación del servidor: todos los mensajes propios actuales
+      // quedan leídos para siempre (aunque luego se envíen más).
+      const setLeidos = chatEntradaActiva === entrada
+        ? idsMensajesLeidos
+        : (entrada.leidos ||= new Set());
+      const mio = usuarioActual()?.uid;
+      for (const m of entrada.mensajes || []) {
+        if (m.de === mio && m.id) setLeidos.add(m.id);
+      }
+      guardarCacheLeidos(convId, setLeidos);
+    }
     if (amigoActivo?.convId === convId) {
       chatLeidoPorOtro = leido;
-      els.mensajes.querySelectorAll('.visto-checks').forEach(el => {
-        el.classList.toggle('visto-leido', leido);
-        el.textContent = leido ? 'Leído' : 'Enviado';
+      // El estado es por mensaje: solo se reescribe el texto de cada
+      // meta según su propio id, no un toggle global.
+      els.mensajes.querySelectorAll('.mensaje-meta').forEach(meta => {
+        const burbuja = meta.previousElementSibling;
+        const id = burbuja?.dataset?.id;
+        const visto = meta.querySelector('.visto-checks');
+        if (!visto) return;
+        const leidoMsg = leido || (id && idsMensajesLeidos.has(id));
+        visto.classList.toggle('visto-leido', leidoMsg);
       });
     }
   });
@@ -807,6 +847,7 @@ async function abrirChat(amigo) {
   cerrarMenuChat();
   if (chatEntradaActiva) {
     chatEntradaActiva.vistos = idsMensajesVistos;
+    chatEntradaActiva.leidos = idsMensajesLeidos;
     chatEntradaActiva = null;
   }
   amigoActivo = amigo;
@@ -872,6 +913,9 @@ async function abrirChat(amigo) {
     actualizarBadgeNuevos();
     establecerChatAbierto(convId);
     idsMensajesVistos = entrada.vistos || new Set();
+    // Une lo confirmado en esta sesión con lo persistido de recargas
+    // anteriores: así una ráfaga vieja leída no vuelve a "Enviado".
+    idsMensajesLeidos = new Set([...(entrada.leidos || []), ...leerCacheLeidos(convId)]);
     chatLeidoPorOtro = entrada.leido || false;
 
     // Con caché se pinta al instante; la suscripción ya viva emite los
@@ -898,6 +942,7 @@ function cerrarChat() {
   // instantáneo y los mensajes nuevos actualizan el caché igual.
   if (chatEntradaActiva) {
     chatEntradaActiva.vistos = idsMensajesVistos;
+    chatEntradaActiva.leidos = idsMensajesLeidos;
     chatEntradaActiva = null;
   }
   const uidCerrado = amigoActivo?.uid;
@@ -1059,21 +1104,24 @@ let scrollBloqueadoMensajes = false;
 // baja al fondo aunque estuviera leyendo arriba (como WhatsApp).
 let forzarScrollFondo = false;
 
-// Un mensaje muestra hora/estado solo si es el último de su ráfaga:
-// el siguiente no es del mismo emisor o pasó más de 5 minutos.
-const RAFAGA_MS = 5 * 60 * 1000;
+// Un mensaje muestra hora/estado solo si cierra su ráfaga: el siguiente
+// no es del mismo emisor o cayó en otro minuto (así una hilera larga
+// muestra la hora de cada tramo, no solo la del final).
 function mostrarMetaMensaje(mensajes, i) {
   const m = mensajes[i];
   const sig = mensajes[i + 1];
   if (sig && sig.de === m.de) {
     const t1 = Number(m.creado);
     const t2 = Number(sig.creado);
-    if (Number.isFinite(t1) && Number.isFinite(t2) && Math.abs(t2 - t1) <= RAFAGA_MS) {
+    if (Number.isFinite(t1) && Number.isFinite(t2)
+        && Math.floor(t1 / 60000) === Math.floor(t2 / 60000)) {
       return false;
     }
   }
   return true;
 }
+
+const SVG_VISTO_LEIDO = '<svg viewBox="0 0 18 12" width="17" height="12" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 6.5L4.5 10L11 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 6.5L10.5 10L17 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // Hora + estado de lectura debajo de la burbuja, sin fondo.
 // Devuelve null si no hay nada que mostrar.
@@ -1085,9 +1133,14 @@ function crearMetaMensaje(m, mioUid) {
   meta.className = `mensaje-meta ${esMio ? 'mio' : 'suyo'}`;
   meta.innerHTML = hora ? `<span class="mensaje-hora">${escaparHtml(hora)}</span>` : '';
   if (esMio) {
+    // Leído por mensaje: el flag global marca todo lo renderizado mientras
+    // estuvo activo (y lo registra); los ids confirmados persisten aunque
+    // luego se envíen mensajes nuevos.
+    if (chatLeidoPorOtro && m.id) idsMensajesLeidos.add(m.id);
+    const leido = chatLeidoPorOtro || (m.id ? idsMensajesLeidos.has(m.id) : false);
     const visto = document.createElement('span');
-    visto.className = `visto-checks${chatLeidoPorOtro ? ' visto-leido' : ''}`;
-    visto.textContent = chatLeidoPorOtro ? 'Leído' : 'Enviado';
+    visto.className = `visto-checks${leido ? ' visto-leido' : ''}`;
+    visto.innerHTML = SVG_VISTO_LEIDO;
     meta.appendChild(visto);
   }
   return meta;
@@ -1894,6 +1947,7 @@ observarSesion(async (user) => {
     cerrarTodosChatsVivos();
     chatEntradaActiva = null;
     idsMensajesVistos = new Set();
+    idsMensajesLeidos = new Set();
     noLeidosMapa = new Map();
     bandejaMapa = new Map();
     estadosMapa = new Map();

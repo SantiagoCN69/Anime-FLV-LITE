@@ -794,9 +794,13 @@ body.no-user .amigos-buscador input {
   border-bottom-left-radius: 4px;
 }
 .visto-checks {
-  font-size: 0.68rem;
-  font-weight: 500;
-  opacity: 0.85;
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.6;
+}
+
+.visto-checks svg {
+  display: block;
 }
 
 .visto-checks.visto-leido {
@@ -1192,7 +1196,6 @@ body.no-user .amigos-buscador input {
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-bottom: 13px;
 }
 
 .mensaje.mio .mensaje-ver-cap {
