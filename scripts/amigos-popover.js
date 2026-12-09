@@ -1595,6 +1595,15 @@ document.addEventListener('focusout', (e) => {
   if (e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]')) ocultarPreviewActividad();
 });
 
+// Al hacer click en el preview o en el enlace "Viendo" se oculta.
+// En táctil el primer tap solo muestra la tarjeta (el listener de abajo
+// hace stopPropagation), así que este no interfiere.
+document.addEventListener('click', (e) => {
+  if (e.target.closest?.('.actividad-preview, .amigo-actividad.viendo')) {
+    ocultarPreviewActividad();
+  }
+});
+
 // En táctil no hay hover: el primer tap muestra la tarjeta y no navega;
 // el segundo tap (o tocar la tarjeta) sí va a /ver.
 const esTactil = window.matchMedia('(hover: none), (pointer: coarse)').matches;
