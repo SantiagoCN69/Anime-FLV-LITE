@@ -2828,7 +2828,9 @@ textarea {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
+.actividad-preview .ap-titulo::first-letter {
+  text-transform: uppercase;
+}
 .actividad-preview .ap-cap {
   font-size: 0.72rem;
   opacity: 0.65;
