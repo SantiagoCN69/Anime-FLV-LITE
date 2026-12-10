@@ -773,6 +773,7 @@ body.sin-transicion :is(#mini-reproductor, #PaginaVer.mini-reproductor-activo #v
 }
 
 .mini-reproductor__titulo { font-size: .92rem; }
+.mini-reproductor__titulo::first-letter { text-transform: uppercase; }
 .mini-reproductor__episodio { color: var(--t2); font-size: .8rem; }
 
 .mini-reproductor__acciones {

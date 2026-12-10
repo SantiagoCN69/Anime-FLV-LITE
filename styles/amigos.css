@@ -846,6 +846,10 @@ body.no-user .amigos-buscador input {
   max-width: 100%;
 }
 
+.mensaje-anime-titulo::first-letter {
+  text-transform: uppercase;
+}
+
 .mensaje-anime .mensaje-generos {
   display: flex;
   flex-wrap: nowrap;
