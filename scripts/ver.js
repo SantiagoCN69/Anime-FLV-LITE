@@ -1404,6 +1404,9 @@ let loadingTimeout = null;
 // anterior no cambie el servidor que el usuario ya seleccionó.
 let reproduccionActualId = 0;
 let limpiarPreferenciaSubtitulos = null;
+// Remueve el listener vidrift:wont-play/progress de la reproducción activa;
+// se limpia junto a limpiarPreferenciaSubtitulos al cambiar de servidor.
+let limpiarVigilanteFallosVidrift = null;
 let ventanaVidriftActiva = null;
 // Estado real de pausa del embed de Vidrift (null = desconocido). El botón
 // play/pausa del mini lo usa porque en cross-origin no se puede leer
@@ -3758,17 +3761,6 @@ function esFuenteVideoDirecta(url) {
   return /\.(?:mp4|m3u8)(?:\?|$)/i.test(url);
 }
 
-// Vidrift marca cada fuente interna como "failed" cuando no tiene nada que
-// reproducir. Si todas quedan en ese estado el embed muestra "This one won't
-// play right now" y ninguna guarda de carga lo detecta: el iframe ya cargó
-// bien y el timeout de 12 s se canceló en su evento load.
-function vidriftAgotoSusFuentes(data) {
-  const servidores = data?.servers;
-  return Array.isArray(servidores)
-    && servidores.length > 0
-    && servidores.every(servidor => servidor?.state === "failed");
-}
-
 function crearVideoDirecto(url, reproduccionId) {
   const video = document.createElement("video");
   video.src = url;
@@ -3831,6 +3823,8 @@ async function mostrarVideo(link, botonSeleccionado) {
   vidriftPausado = null;
   limpiarPreferenciaSubtitulos?.();
   limpiarPreferenciaSubtitulos = null;
+  limpiarVigilanteFallosVidrift?.();
+  limpiarVigilanteFallosVidrift = null;
 
   const botones = document.querySelectorAll("#controles button");
   botones.forEach(btn => btn.classList.remove("servidor-activo"));
@@ -3937,9 +3931,6 @@ async function mostrarVideo(link, botonSeleccionado) {
       // interno no lo respeta, se corrige al recibir las pistas reales.
       const preferirAudioEspanol = preferenciaDoblado;
       const preferirSubtitulosEspanol = true;
-      const inicioCargaFuentesVidrift = Date.now();
-      let firmaEstadoVidrift = null;
-      let sondeosEstadoSinCambio = 0;
       let vidriftEstaReproduciendo = false;
       let estadoVidriftActual = null;
       let subtituloEspanolPendiente = null;
@@ -4242,87 +4233,16 @@ async function mostrarVideo(link, botonSeleccionado) {
       window.addEventListener("message", recibirEstadoVidrift);
       limpiarPreferenciaSubtitulos = limpiarListenerVidrift;
 
-      // Vigilancia de fallos internos de Vidrift, independiente del listener
-      // de idiomas: aunque este se limpie al resolver pistas o a los 30 s,
-      // este sondeo sigue pidiendo vidrift:state para detectar que todas las
-      // fuentes del embed fallaron y pasar al siguiente servidor de la página.
-      // Se limpia solo cuando esta reproducción deja de ser la activa.
-      const sondeoEstadoFallosVidrift = setInterval(() => {
-        if (reproduccionId !== reproduccionActualId) {
-          clearInterval(sondeoEstadoFallosVidrift);
-          window.removeEventListener("message", vigilarFallosVidrift);
-          return;
-        }
-        solicitarEstadoVidrift();
-      }, 8000);
-      const vigilarFallosVidrift = (event) => {
-        if (
-          event.origin !== "https://embed.vidrift.net" ||
-          event.source !== iframe.contentWindow
-        ) return;
-
-        // vidrift:progress llega cada ~5 s solo cuando hay reproducción
-        // real: una vez visto, el embed está vivo aunque el estado se
-        // repita (pausa, buffering largo, etc.).
-        if (event.data?.type === "vidrift:progress") {
-          vidriftEstaReproduciendo = true;
-          return;
-        }
-        if (event.data?.type !== "vidrift:state") return;
-
-        // Vidrift marca todos como "failed" de forma transitoria entre
-        // rondas de reintento y a veces aparca el último en "ready" aunque
-        // nada reproduce (pantalla "won't play"). Por eso ambas señales
-        // exigen las mismas guardas: nunca hubo vidrift:progress, ningún
-        // servidor tiene duración, el estado se estabilizó varios sondeos
-        // y ya pasó el tiempo mínimo de carga.
-        const servidoresVidrift = event.data.servers;
-        const todosDefinitivos = Array.isArray(servidoresVidrift)
-          && servidoresVidrift.length > 0
-          && servidoresVidrift.every(s => s.state === "failed" || s.state === "ready");
-        const firma = JSON.stringify([
-          event.data.server,
-          servidoresVidrift?.map(s => s.state) ?? null,
-          event.data.duration
-        ]);
-        if (firma !== firmaEstadoVidrift) {
-          debugLog("[Vidrift] Estado reportado por el embed", {
-            animeId,
-            tituloAnime,
-            server: event.data.server,
-            duration: event.data.duration,
-            title: event.data.title ?? event.data.name ?? null,
-            season: event.data.season ?? event.data.seasonNumber ?? null,
-            episode: event.data.episode ?? event.data.episodeNumber ?? null,
-            subtitles: event.data.subtitles?.length ?? null,
-            servers: servidoresVidrift?.map(s => ({ name: s.name, state: s.state }))
-          });
-        }
-        if (firma === firmaEstadoVidrift) {
-          sondeosEstadoSinCambio++;
-        } else {
-          firmaEstadoVidrift = firma;
-          sondeosEstadoSinCambio = 0;
-        }
-        const senalFallos = vidriftAgotoSusFuentes(event.data) || (
-          todosDefinitivos
-          && servidoresVidrift.some(s => s.state === "failed")
-        );
-        const agotadas = senalFallos
-          && !vidriftEstaReproduciendo
-          && !(Number(event.data.duration) > 0)
-          && sondeosEstadoSinCambio >= 2
-          && Date.now() - inicioCargaFuentesVidrift >= 20000;
-        if (!agotadas) return;
-
-        clearInterval(sondeoEstadoFallosVidrift);
+      // Flujo de agotamiento disparado por el mensaje oficial
+      // vidrift:wont-play. IDs compartidos entre serie y película en TMDB:
+      // si /tv/ no tiene fuentes pero /movie/ existe con el mismo título,
+      // se reintenta como película antes de saltar al siguiente servidor
+      // externo. La corrección queda solo en memoria: una caída temporal de
+      // Vidrift no debe quedar fijada en la caché persistida como película.
+      const manejarAgotamientoVidrift = () => {
+        if (reproduccionId !== reproduccionActualId) return;
         window.removeEventListener("message", vigilarFallosVidrift);
 
-        // IDs compartidos entre serie y película en TMDB: si /tv/ no tiene
-        // fuentes pero /movie/ existe con el mismo título, se reintenta como
-        // película antes de saltar al siguiente servidor externo. La
-        // corrección queda solo en memoria: una caída temporal de Vidrift no
-        // debe quedar fijada en la caché persistida como película.
         if (!esPelicula) {
           obtenerPeliculaTmdbCoincidente(tmdbId).then(peliculaAlternativa => {
             if (reproduccionId !== reproduccionActualId) return;
@@ -4348,6 +4268,43 @@ async function mostrarVideo(link, botonSeleccionado) {
 
         intentarSiguienteServidor(reproduccionId, "Vidrift agotó todas sus fuentes para este título");
       };
+
+      // Vigilancia de fallos internos de Vidrift, independiente del listener
+      // de idiomas: el player avisa una sola vez con vidrift:wont-play
+      // cuando todas sus fuentes fallaron y muestra su pantalla "This one
+      // won't play right now" (documentación oficial del embed). El mismo
+      // listener sigue marcando vidriftEstaReproduciendo con vidrift:progress.
+      const vigilarFallosVidrift = (event) => {
+        if (
+          event.origin !== "https://embed.vidrift.net" ||
+          event.source !== iframe.contentWindow
+        ) return;
+
+        // vidrift:progress llega cada ~5 s solo cuando hay reproducción
+        // real: una vez visto, el embed está vivo aunque el estado se
+        // repita (pausa, buffering largo, etc.).
+        if (event.data?.type === "vidrift:progress") {
+          vidriftEstaReproduciendo = true;
+          return;
+        }
+
+        const datosMensaje = event.data;
+        if (datosMensaje?.type !== "vidrift:wont-play") return;
+        if (reproduccionId !== reproduccionActualId) return;
+
+        debugLog("[Vidrift] El player avisó vidrift:wont-play", {
+          animeId,
+          tituloAnime,
+          reason: datosMensaje.reason ?? null
+        });
+        manejarAgotamientoVidrift();
+      };
+
+      // El listener sobrevive a la limpieza de pistas/30 s, pero se retira
+      // al cambiar de servidor o episodio vía limpiarVigilanteFallosVidrift.
+      limpiarVigilanteFallosVidrift?.();
+      limpiarVigilanteFallosVidrift = () =>
+        window.removeEventListener("message", vigilarFallosVidrift);
       window.addEventListener("message", vigilarFallosVidrift);
 
       setTimeout(() => {
@@ -4458,6 +4415,8 @@ function intentarSiguienteServidor(reproduccionId = reproduccionActualId, motivo
   if (siguienteIndice === -1) {
     limpiarPreferenciaSubtitulos?.();
     limpiarPreferenciaSubtitulos = null;
+    limpiarVigilanteFallosVidrift?.();
+    limpiarVigilanteFallosVidrift = null;
 
     // El propio iframe de Vidrift ya muestra su estado cuando todas sus
     // fuentes internas fallan. Si no hay un servidor externo al cual saltar,
@@ -4634,6 +4593,8 @@ function reiniciarEstadoVer() {
   cancelarFallbackDeCarga();
   limpiarPreferenciaSubtitulos?.();
   limpiarPreferenciaSubtitulos = null;
+  limpiarVigilanteFallosVidrift?.();
+  limpiarVigilanteFallosVidrift = null;
   ventanaVidriftActiva = null;
   vidriftPausado = null;
   cambioEpisodioVidriftEnCurso = false;
