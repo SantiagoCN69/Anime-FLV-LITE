@@ -23,6 +23,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
+  document.querySelector('#install-app')?.remove();
 });
 
 function esDispositivoIOS() {
@@ -246,10 +247,10 @@ function crearmodal(user = false) {
     modal.innerHTML = `<button id='confirm-login' class="modal-btn-b">Iniciar sesión</button>` + modal.innerHTML;
   }
 
-  // Botón "Instalar app" debajo del botón principal. Solo aparece si el
-  // navegador puede instalarla (prompt disponible) o en iOS, donde la
-  // instalación es manual desde Compartir → "Añadir a pantalla de inicio".
-  if (!appYaInstalada() && (deferredInstallPrompt || esDispositivoIOS())) {
+  // Botón "Instalar app" debajo del botón principal. Siempre visible
+  // mientras la app no esté instalada. Si el navegador no tiene el prompt
+  // listo, al pulsarlo se muestra la instrucción manual correspondiente.
+  if (!appYaInstalada()) {
     const botonInstall = `<button id="install-app" type="button">Instalar app</button>`;
     const botonLogout = modal.querySelector('#confirm-logout');
     if (botonLogout) {
@@ -324,8 +325,10 @@ function crearmodal(user = false) {
         const { outcome } = await deferredInstallPrompt.userChoice.catch(() => ({}));
         deferredInstallPrompt = null;
         if (outcome === 'accepted') installBtn.remove();
-      } else {
+      } else if (esDispositivoIOS()) {
         mostrarPildora('En Safari: botón Compartir → "Añadir a pantalla de inicio"');
+      } else {
+        mostrarPildora('Abre el menú del navegador y elige "Instalar app" o "Añadir a pantalla de inicio"');
       }
     });
   }
