@@ -723,7 +723,7 @@ export async function enviarMensaje(convId, { texto = '', anime = null } = {}) {
         }
       : null;
     const preview = textoPreview || (animePreview
-      ? `🎬 ${animePreview.titulo || animePreview.id || 'Anime'}${animePreview.capitulo != null ? ` · Cap ${animePreview.capitulo}` : ''}`
+      ? `🎬 ${animePreview.titulo || animePreview.id || 'Anime'}${animePreview.capitulo != null ? ` · Ep ${animePreview.capitulo}` : ''}`
       : '');
 
     await update(ref(dbRt), {

@@ -190,7 +190,7 @@ export function formatearUltimoMensaje(item, miUid) {
 
   const anime = item.anime || item.ultimoAnime;
   if (anime) {
-    const cap = anime.capitulo != null ? ` · Cap ${anime.capitulo}` : '';
+    const cap = anime.capitulo != null ? ` · Ep ${anime.capitulo}` : '';
     const titulo = anime.titulo || leerAnimeCacheLocal(anime.id)?.titulo || anime.id || '';
     return `${prefijo}🎬 ${titulo}${cap}`;
   }
@@ -261,7 +261,7 @@ export function textoEstadoAmigo(estado, corto = false) {
   if (!estado) return '';
   const act = estado.actividad;
   if (estado.online && act?.tipo === 'viendo' && act.titulo) {
-    return `Viendo ${act.titulo}${act.capitulo != null ? ` · EP ${act.capitulo}` : ''}`;
+    return `Viendo ${act.titulo}${act.capitulo != null ? ` · Ep ${act.capitulo}` : ''}`;
   }
   if (!estado.online && estado.ultimaVez) {
     if (corto) {
@@ -568,7 +568,7 @@ function mostrarNotificacionMensaje(miUid, item) {
         ${portadaNotif ? `<img src="${escaparHtml(portadaNotif)}" alt="" loading="lazy">` : '<span class="amigos-notif-sin-portada"></span>'}
         <div class="amigos-notif-anime-info">
           <strong>${escaparHtml(tituloNotif)}</strong>
-          ${anime.capitulo != null ? `<small>CAPÍTULO ${escaparHtml(anime.capitulo)}</small>` : ''}
+          ${anime.capitulo != null ? `<small>EP ${escaparHtml(anime.capitulo)}</small>` : ''}
           ${metaNotif}
           ${generosNotif.length ? `<span class="amigos-notif-generos">${generosNotif.map(g => `<i>${escaparHtml(g)}</i>`).join('')}</span>` : ''}
         </div>
@@ -903,7 +903,9 @@ function pintarContenido(pendientes) {
   }
 
   const hayAnime = !!animeContexto;
-  const textoEnviar = animeContexto?.esVer ? 'Enviar EP' : 'Enviar anime';
+  const esCapitulo = animeContexto?.capitulo != null;
+  const textoEnviar = esCapitulo ? 'Enviar Ep' : 'Enviar anime';
+  const textoEnviado = esCapitulo ? 'Episodio' : 'Anime';
   const uid = usuarioActual()?.uid;
   const ordenados = ordenarAmigosPorReciente(amigosCache);
   cuerpo.innerHTML = `<div class="amigos-popover-lista"></div>`;
@@ -952,7 +954,7 @@ function pintarContenido(pendientes) {
         let animeEnviar = animeContexto;
         try { animeEnviar = await obtenerAnimeContextual() || animeContexto; } catch {}
         await enviarMensaje(convId, { anime: animeEnviar });
-        mostrarPildora(`${textoEnviar} enviado a ${amigo.nombre}`, 'success');
+        mostrarPildora(`${textoEnviado} enviado a ${amigo.nombre}`, 'success');
         btn.textContent = 'Enviado';
         setTimeout(cerrarPopover, 600);
       } catch (err) {
@@ -1360,12 +1362,12 @@ function mostrarModalInvitacion(uidRemitente, perfil, anime, logueado) {
         ${anime.portada ? `<img src="${escaparHtml(anime.portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
         <div class="invita-anime-info">
           <strong>${escaparHtml(anime.titulo)}</strong>
-          ${anime.capitulo != null ? `<small>CAPÍTULO ${escaparHtml(anime.capitulo)}</small>` : ''}
+          ${anime.capitulo != null ? `<small>EP ${escaparHtml(anime.capitulo)}</small>` : ''}
         </div>
       </a>` : ''}
       <p>${anime
-        ? `${escaparHtml(nombre)} te ha sugerido este anime. ${logueado ? 'Añádel@ como amigo para compartir capítulos, recomendaciones y chatear.' : 'Inicia sesión y añádel@ para compartir capítulos, recomendaciones y chatear.'}`
-        : `${escaparHtml(nombre)} quiere agregarte como amigo para que compartan animes, capítulos y recomendaciones.`}</p>
+        ? `${escaparHtml(nombre)} te ha sugerido este anime. ${logueado ? 'Añádel@ como amigo para compartir episodios, recomendaciones y chatear.' : 'Inicia sesión y añádel@ para compartir episodios, recomendaciones y chatear.'}`
+        : `${escaparHtml(nombre)} quiere agregarte como amigo para que compartan animes, episodios y recomendaciones.`}</p>
       <div class="invita-botones">
         <button type="button" class="invita-ignorar">Ignorar</button>
         <button type="button" class="invita-agregar">${logueado ? 'Agregar' : 'Iniciar sesión y añadir'}</button>
@@ -1552,7 +1554,7 @@ function mostrarPreviewActividad(ancla) {
   card.querySelector('img').src = ancla.dataset.previewPortada || '';
   card.querySelector('.ap-titulo').textContent = ancla.dataset.previewTitulo || '';
   const cap = ancla.dataset.previewCap;
-  card.querySelector('.ap-cap').textContent = cap !== '' && cap != null ? `EP ${cap}` : '';
+  card.querySelector('.ap-cap').textContent = cap !== '' && cap != null ? `Ep ${cap}` : '';
   card.classList.add('visible');
 
   const rect = ancla.getBoundingClientRect();

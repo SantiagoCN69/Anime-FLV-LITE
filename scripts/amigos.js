@@ -1182,7 +1182,7 @@ function crearBurbujaMensaje(m, mioUid) {
       const verCap = document.createElement('a');
       verCap.className = 'mensaje-ver-cap';
       verCap.href = `/ver?id=${encodeURIComponent(m.anime.id)}&episode=${encodeURIComponent(m.anime.capitulo)}`;
-      verCap.textContent = `Ver cap ${m.anime.capitulo}`;
+      verCap.textContent = `Ver Ep ${m.anime.capitulo}`;
       burbuja.appendChild(verCap);
     }
   }
@@ -1720,7 +1720,7 @@ function crearPanelCaps(anime) {
       btn.textContent = num;
       btn.addEventListener('click', async () => {
         try { await enviarAnimeChat(anime, num, btn); }
-        catch (e) { console.error('Error enviando cap:', e); mostrarPildora('No se pudo enviar', 'error'); }
+        catch (e) { console.error('Error enviando episodio:', e); mostrarPildora('No se pudo enviar', 'error'); }
       });
       grid.appendChild(btn);
     });
@@ -1729,18 +1729,18 @@ function crearPanelCaps(anime) {
 
   const fila = document.createElement('div');
   fila.className = 'acp-cap-fila';
-  fila.innerHTML = `<input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Nº de capítulo" autocomplete="off">`;
+  fila.innerHTML = `<input type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Nº de episodio" autocomplete="off">`;
   const btnIr = document.createElement('button');
   btnIr.type = 'button';
   btnIr.className = 'acp-cap-ir';
-  btnIr.title = 'Enviar capítulo';
-  btnIr.setAttribute('aria-label', 'Enviar capítulo');
+  btnIr.title = 'Enviar episodio';
+  btnIr.setAttribute('aria-label', 'Enviar episodio');
   btnIr.innerHTML = '<svg viewBox="4.75 3.25 15.5 16.5" width="15" height="15" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19.5 11.5L6.5 4C5.8 3.6 5.2 4.2 5.5 5L7.8 11.5L5.5 18C5.2 18.8 5.8 19.4 6.5 19L19.5 11.5ZM7.8 11.5H19.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   btnIr.addEventListener('click', async () => {
     const n = parseInt(fila.querySelector('input').value, 10);
     if (!Number.isFinite(n) || n < 0) return;
     try { await enviarAnimeChat(anime, n, btnIr); }
-    catch (e) { console.error('Error enviando cap:', e); mostrarPildora('No se pudo enviar', 'error'); }
+    catch (e) { console.error('Error enviando episodio:', e); mostrarPildora('No se pudo enviar', 'error'); }
   });
   fila.querySelector('input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); btnIr.click(); }
@@ -1766,7 +1766,7 @@ function renderTarjetasAnime(lista) {
         ${anime.type ? `<span class="acp-tipo">${escaparHtml(anime.type)}</span>` : ''}
         <div class="acp-botones">
           <button type="button" class="acp-btn acp-enviar">Enviar</button>
-          <button type="button" class="acp-btn acp-elegir">Elegir cap</button>
+          <button type="button" class="acp-btn acp-elegir">Elegir Ep</button>
         </div>
       </div>`;
 
