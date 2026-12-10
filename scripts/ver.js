@@ -850,14 +850,19 @@ function aplicarPosicionMini() {
   estilo.setProperty("--mini-shift-factor", posMini.esquina[0] === "b" ? "1" : "0");
 }
 
+function esquinaDesdeCentro(cx, cy) {
+  const vw = document.documentElement.clientWidth;
+  const vh = window.innerHeight;
+  return (cy < vh / 2 ? "t" : "b") + (cx < vw / 2 ? "l" : "r");
+}
+
 function detectarEsquina() {
   const el = miniReproductor;
   if (!el) return "br";
-  const vw = document.documentElement.clientWidth;
-  const vh = window.innerHeight;
-  const cx = el.offsetLeft + el.offsetWidth / 2;
-  const cy = el.offsetTop + el.offsetHeight / 2;
-  return (cy < vh / 2 ? "t" : "b") + (cx < vw / 2 ? "l" : "r");
+  return esquinaDesdeCentro(
+    el.offsetLeft + el.offsetWidth / 2,
+    el.offsetTop + el.offsetHeight / 2
+  );
 }
 
 function guardarPosicionMini() {
@@ -875,15 +880,23 @@ function animarTransicionVideo(modo) {
   const esMinimizar = modo === "minimizar";
   const movil = mqMovil.matches;
 
-  const offsetInicial = esMinimizar
-    ? (movil ? "translate3d(14px, -18px, 0) scale(.96)" : "translate3d(-24px, -18px, 0) scale(.96)")
-    : (movil ? "translate3d(0, 14px, 0) scale(.97)" : "translate3d(18px, 14px, 0) scale(.97)");
+  // El translate apunta hacia la esquina activa del mini (4 variantes:
+  // tl/tr/bl/br). Al minimizar el video VIAJA hacia la esquina (el
+  // offset inicial queda del lado contrario, como si saliera del
+  // reproductor grande); al expandirse viene DESDE la esquina hacia el
+  // reproductor, manteniendo la continuidad entre ambos estados.
+  // En móvil el horizontal está bloqueado (la tarjeta va centrada).
+  const esquina = posMini?.esquina || "br";
+  const signo = esMinimizar ? -1 : 1;
+  const distX = movil ? 0 : (esquina[1] === "r" ? 14 : -14) * signo;
+  const distY = (esquina[0] === "b" ? 10 : -10) * signo;
+  const offsetInicial = `translate3d(${distX}px, ${distY}px, 0)`;
 
-  const opciones = { duration: esMinimizar ? 240 : 220, easing: EASING_SUAVE };
+  const opciones = { duration: 160, easing: EASING_SUAVE };
 
   animacionesActivas = [
     video.animate(
-      [{ transform: offsetInicial }, { transform: "translate3d(0, 0, 0) scale(1)" }],
+      [{ transform: offsetInicial }, { transform: "translate3d(0, 0, 0)" }],
       { ...opciones, composite: "add" }
     ),
     video.animate([{ opacity: esMinimizar ? 0 : 0.35 }, { opacity: 1 }], opciones)
@@ -903,7 +916,7 @@ function cerrarMiniReproductorConDesliz(direccion, inicioX = 0) {
   cancelarAnimacionMini();
   const ancho = miniReproductor?.offsetWidth || video?.offsetWidth || 400;
   const desplazamiento = `${direccion < 0 ? -(ancho + 40) : ancho + 40}px`;
-  const opciones = { duration: 200, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" };
+  const opciones = { duration: 160, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" };
 
   animacionesActivas = objetivos.flatMap((el) => {
     el.style.setProperty("transition", "none", "important");
@@ -1230,10 +1243,6 @@ function restaurarMiniReproductor() {
 
   const estabaEnMini = videoContenedorGlobal.classList.contains("video--mini");
   const puedeAnimar = estabaEnMini && document.body.classList.contains("pagina-ver");
-  // FLIP simple: se guarda el rect del video en mini y, tras devolverlo
-  // al flujo, se anima solo un translate de la diferencia. Sin escalas
-  // ni cálculos de relación de aspecto.
-  const rectMini = estabaEnMini ? videoContenedorGlobal.getBoundingClientRect() : null;
 
   cancelarAnimacionMini();
   document.getElementById("PaginaVer")?.classList.remove("mini-reproductor-activo");
@@ -1242,24 +1251,9 @@ function restaurarMiniReproductor() {
   videoContenedorGlobal.classList.remove("video--mini");
   miniReproductor.hidden = true;
 
-  if (!puedeAnimar) return;
-
-  const rectNuevo = videoContenedorGlobal.getBoundingClientRect();
-  if (rectMini?.width && rectNuevo.width) {
-    const dx = rectMini.left - rectNuevo.left;
-    const dy = rectMini.top - rectNuevo.top;
-    animacionesActivas = [
-      videoContenedorGlobal.animate(
-        [
-          { transform: `translate3d(${dx}px, ${dy}px, 0)`, opacity: 0.35 },
-          { transform: "translate3d(0, 0, 0)", opacity: 1 }
-        ],
-        { duration: 240, easing: EASING_SUAVE }
-      )
-    ];
-  } else {
-    animarTransicionVideo("expandir");
-  }
+  // Sin FLIP: el video ya está en su sitio final; solo un translate
+  // corto + fade (unos px) para que la salida del mini no sea brusca.
+  if (puedeAnimar) animarTransicionVideo("expandir");
 }
 
 function cerrarMiniReproductor() {
@@ -1282,9 +1276,19 @@ function minimizarReproductor() {
   if (pantallaCompletaSimulada) quitarPantallaCompletaSimulada();
   const contenedor = crearMiniReproductor();
 
-  // Rect del reproductor grande ANTES de moverlo al mini: es el punto
-  // de partida del "encogido" hacia la esquina.
   const rectAntes = video.getBoundingClientRect();
+
+  // Primera vez sin posición guardada: la esquina se elige por la zona
+  // donde está el reproductor (las mismas 4 opciones del arrastre).
+  if (!posMini?.esquina) {
+    posMini = {
+      esquina: esquinaDesdeCentro(
+        rectAntes.left + rectAntes.width / 2,
+        rectAntes.top + rectAntes.height / 2
+      )
+    };
+    guardarPosicionMini();
+  }
 
   document.getElementById("PaginaVer")?.classList.add("mini-reproductor-activo");
   video.classList.add("video--mini");
@@ -1305,43 +1309,26 @@ function minimizarReproductor() {
     tituloAnime || btnVolverAnime?.textContent || "Reproduciendo";
   contenedor.querySelector(".mini-reproductor__episodio").textContent =
     `Episodio ${episodioActualIndex || episodeNumber || 1}`;
+
+  // Posición de esquina ANTES de mostrar la tarjeta: el primer frame ya
+  // sale en su esquina guardada, sin un deslizamiento visible desde la
+  // posición por defecto (bottom-right). Con la tarjeta oculta las
+  // métricas usan el fallback de limitesPosicionMini; se repite abajo
+  // con el ancho real una vez visible.
+  aplicarPosicionMini();
   contenedor.hidden = false;
-  // Posición de esquina ANTES de medir el destino: la animación
-  // encoge hacia donde el mini va a quedar realmente. Las transiciones
-  // de left/right/bottom se pausan para que el FLIP sea el único
-  // movimiento visible.
+  // El video ya aparece en su esquina final: en vez del "encogido"
+  // grande→mini (FLIP con escala) solo hace un translate corto + fade.
+  // Las transiciones de posición se pausan para que el WAAPI sea el
+  // único movimiento visible.
   const sinTransicionPos = (el) => {
     if (el) el.style.setProperty("transition", "none", "important");
   };
   sinTransicionPos(contenedor);
   sinTransicionPos(video);
   aplicarPosicionMini();
-
-  const rectDespues = video.getBoundingClientRect();
   [contenedor, video].forEach((el) => el?.style.removeProperty("transition"));
-  if (rectAntes.width > 0 && rectDespues.width > 0) {
-    cancelarAnimacionMini();
-    // FLIP: el video ya está en su sitio final (esquina); se dibuja
-    // momentáneamente en el rect grande y se anima hasta el mini.
-    const sx = rectAntes.width / rectDespues.width;
-    const sy = rectAntes.height / rectDespues.height;
-    const dx = rectAntes.left - rectDespues.left;
-    const dy = rectAntes.top - rectDespues.top;
-    const previoOrigin = video.style.transformOrigin;
-    video.style.transformOrigin = "0 0";
-    const anim = video.animate([
-      {
-        transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`,
-        opacity: 0.35
-      },
-      { transform: "none", opacity: 1 }
-    ], { duration: 240, easing: EASING_SUAVE });
-    anim.finished.then(() => {
-      video.style.transformOrigin = previoOrigin;
-    }).catch(() => {
-      video.style.transformOrigin = previoOrigin;
-    });
-  }
+  animarTransicionVideo("minimizar");
   return true;
 }
 
