@@ -3650,8 +3650,10 @@ async function mostrarVideo(link, botonSeleccionado) {
       iframe.frameBorder = "0";
       iframe.allow = "autoplay; fullscreen";
       iframe.style.border = "0";
-      // Sin sandbox: la documentación de Vidrift indica que un iframe
-      // sandboxed no puede reproducir ni cambiar de episodio.
+      // Con AdBlock activo el iframe va en sandbox para bloquear anuncios.
+      if (bloquearAnuncios) {
+        iframe.sandbox = "allow-scripts allow-same-origin allow-presentation";
+      }
 
       // `sub=es` intenta preseleccionarlo al cargar. Cuando algún proveedor
       // interno no lo respeta, se corrige al recibir las pistas reales.
