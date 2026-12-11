@@ -24,6 +24,12 @@ window.addEventListener('beforeinstallprompt', (e) => {
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
   document.querySelector('#install-app')?.remove();
+  // Reintentar abrir la app automáticamente: en Android/Chrome la navegación
+  // a una URL dentro del scope de la PWA instalada se abre en la ventana de
+  // la app en vez de en una pestaña del navegador. En escritorio solo recarga
+  // la página. El retardo da tiempo a que el sistema termine de registrar la
+  // instalación antes de navegar.
+  setTimeout(() => window.location.reload(), 800);
 });
 
 function esDispositivoIOS() {
