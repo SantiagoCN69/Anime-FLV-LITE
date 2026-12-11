@@ -3182,13 +3182,11 @@ textarea {
   max-width: min(92vw, 420px);
   padding: 0.7rem 1.1rem;
   border-radius: 14px;
-  background: rgba(var(--bgti), 0.92);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  background: var(--t1);
+  color: var(--b);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--t1);
   animation: menu-quitar-toast-entrar 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
