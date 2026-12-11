@@ -235,7 +235,8 @@ body.pagina-ver .title {
   right: 10px;
   text-wrap-mode: wrap;
   height: fit-content;
-  font-family: initial;
+  font-family: 'Oxanium', sans-serif;
+  font-weight: 400;
 }
 
 .noticia-fecha {
