@@ -1416,7 +1416,7 @@ async function cargarUltimosCapitulos() {
     }
 }
 
-async function cargarhistorial() {
+export async function cargarhistorial() {
 
   const historialContainer = document.getElementById('historial');
   const historialheader = document.getElementById('header-section-historial');

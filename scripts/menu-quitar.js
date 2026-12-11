@@ -2,23 +2,28 @@
 // MENÚ CONTEXTUAL DE TARJETAS (.menu-quitar)
 // ============================================================================
 // Clic derecho (ratón/trackpad) o pulsación larga (táctil) sobre las
-// tarjetas de "Continuar viendo" (grid del inicio y sidebar) y de las
-// listas del usuario (Viendo/Visto/Pendiente/Favoritos) abre una hoja
+// tarjetas de "Continuar viendo" (grid del inicio y sidebar), de
+// "Historial" y de las listas del usuario (Viendo/Visto/Pendiente/
+// Favoritos) abre una hoja
 // inferior (.hoja) con el título del anime y la acción correspondiente.
 //
 // - Continuar viendo: "Eliminar episodios vistos" borra todo el progreso
 //   del anime (progreso.js), así deja de aparecer en la sección.
+// - Historial: "Quitar del historial" borra la clave anime_<id> de
+//   localStorage (la caché de visitas) y recarga la sección.
 // - Listas: "Quitar de X" saca el anime de ese estado/favoritos
 //   (estados.js), que es donde viven esas pestañas.
 //
-// Ambas acciones muestran un aviso "Quitado de …" con Deshacer que
-// revierte la operación (restaurarProgreso / fijarEstado / fijarFavorito).
-// Los eventos progreso-vistos-cambio y estados-listas-cambio que ya
-// escuchan index.js y lista.js se encargan de repintar las secciones.
+// Todas las acciones muestran un aviso "Quitado de …" con Deshacer que
+// revierte la operación (restaurarProgreso / restaurar la clave /
+// fijarEstado / fijarFavorito). Los eventos progreso-vistos-cambio y
+// estados-listas-cambio que ya escuchan index.js y lista.js se encargan
+// de repintar las secciones.
 
 import { limpiarProgreso, restaurarProgreso } from './progreso.js';
 import { fijarEstado, fijarFavorito } from './estados.js';
 import { mostrarFondoHoja, ocultarFondoHoja } from './utils.js';
+import { cargarhistorial } from './index.js';
 
 const NOMBRES_LISTA = {
   viendo: 'Viendo',
@@ -41,6 +46,12 @@ function contextoDe(target) {
 
   if (card.closest('#section-ultimos-caps-viendo') || card.closest('#ultimos-caps-viendo')) {
     return { tipo: 'continuar', card, id: card.dataset.id };
+  }
+
+  // Historial: las tarjetas salen de las claves anime_<id> de
+  // localStorage (caché de visitas que escribe anime.js).
+  if (card.closest('#historial')) {
+    return { tipo: 'historial', card, id: card.dataset.id };
   }
 
   const panel = card.closest('.lista-panel');
@@ -130,6 +141,9 @@ function abrirMenu(ctx, x = 0, y = 0) {
     subEl.textContent = sub;
     subEl.classList.toggle('hidden', !sub);
     accionEl.textContent = 'Eliminar episodios vistos';
+  } else if (ctx.tipo === 'historial') {
+    subEl.classList.add('hidden');
+    accionEl.textContent = 'Quitar del historial';
   } else {
     subEl.classList.add('hidden');
     accionEl.textContent = `Quitar de ${ctx.nombre}`;
@@ -213,6 +227,19 @@ async function ejecutarAccion() {
       cerrarMenu();
       mostrarToastQuitar('Quitado de Continuar viendo', () =>
         restaurarProgreso(id, antes, { titulo, portada }));
+    } else if (ctx.tipo === 'historial') {
+      // La clave se reconstruye desde el id de la tarjeta: es la misma
+      // que escribió anime.js al visitar el anime (anime_<id>).
+      const clave = `anime_${id}`;
+      const respaldo = localStorage.getItem(clave);
+      localStorage.removeItem(clave);
+      cerrarMenu();
+      mostrarToastQuitar('Quitado del historial', async () => {
+        if (respaldo !== null) localStorage.setItem(clave, respaldo);
+        await cargarhistorial();
+      });
+      cargarhistorial().catch((error) =>
+        console.error('[menu-quitar] No se pudo recargar el historial:', error));
     } else {
       if (ctx.clave === 'favoritos') {
         await fijarFavorito(id, false);
