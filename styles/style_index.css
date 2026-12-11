@@ -69,7 +69,7 @@
 }
 }
 #indexpagination button:active { transform: scale(.95); }
-#indexpagination button svg { width: 19px; height: 19px; }
+#indexpagination button svg { width: 21px; height: 21px; }
 #indexpagination button svg.svg-lista { width: 17px; height: 17px; }
 
 /* ACTIVO BASE */
