@@ -2032,6 +2032,7 @@ h4 {
   gap: 1rem;
   min-height: 176px;
   height: fit-content;
+  padding-bottom: 1px;
 }
 
 #anime-grid-ia-busqueda .container-img,
@@ -2922,6 +2923,122 @@ textarea {
 
 
 
+/* ===== Bottom sheet: panel que sube desde abajo =====
+   Superficie común de los paneles deslizantes (popover de amigos en
+   móvil, picker de anime del chat y futuros paneles).
+   - .hoja: superficie (flex column, fondo glass, borde, sombra).
+   - .hoja-cabeza: cabecera del panel.
+   - .hoja-cerrar: botón circular de cierre.
+   - .hoja-asa: asa de arrastre, solo visible en móvil.
+   - .hoja-entrar / .hoja-salir: animación de entrada/salida. El
+     popover de amigos usa `animation: hoja-subir` en su media query
+     móvil y .picker-anime la lleva permanente en su propia regla. */
+
+.hoja {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--b);
+  background-color: rgba(var(--bgti), .8);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
+  border: 1px solid var(--br);
+  border-radius: 16px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  touch-action: pan-y;
+}
+
+.animaciones-off .hoja {
+  background: var(--b);
+}
+
+.hoja-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.hoja-cabeza strong {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.hoja-cerrar {
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--t1) 8%, transparent);
+  color: var(--t1);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+
+.hoja-cerrar:hover {
+  background: color-mix(in srgb, var(--t1) 15%, transparent);
+}
+
+/* En móvil la hoja va a todo lo ancho pegada abajo, con asa de
+   arrastre y solo borde superior. La cabecera reserva el alto del asa. */
+@media (max-width: 720px) {
+  .hoja.hoja-asa {
+    border: none;
+    border-top: 1px solid var(--br);
+    border-radius: 16px 16px 0 0;
+  }
+
+  .hoja.hoja-asa::after {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 50px;
+    height: 5px;
+    border-radius: 24px;
+    background: color-mix(in srgb, var(--br) 70%, white);
+    pointer-events: none;
+  }
+
+  .hoja.hoja-asa > .hoja-cabeza:first-child {
+    margin-top: 10px;
+  }
+}
+
+@keyframes hoja-subir {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes hoja-bajar {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+
+/* Entrada/salida estándar de las hojas. Van con .hoja delante para
+   ganar en especificidad a la `animation` propia de cada panel
+   (p. ej. .picker-anime en amigos.css carga después que style.css). */
+.hoja.hoja-entrar {
+  animation: hoja-subir 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* El transform directo cubre el caso de .animaciones-off (la animación
+   queda anulada y el panel se va de inmediato). */
+.hoja.hoja-salir {
+  animation: hoja-bajar 0.3s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  transform: translateY(100%);
+  pointer-events: none;
+}
+
 /* ===== Popover de amigos (header) ===== */
 
 .amigos-popover {
@@ -2929,21 +3046,7 @@ textarea {
   z-index: 1001;
   width: min(340px, calc(100vw - 16px));
   max-height: min(70vh, 560px);
-  display: flex;
-  flex-direction: column;
-  background: var(--b);
-  background-color: rgba(var(--bgti), .8);
-  backdrop-filter: blur(30px);
-  /* border: 1px solid var(--br); */
-  border-radius: 16px;
-  border: 1px solid var(--br);
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
-  overflow: hidden;
   animation: amigos-popover-entrar 0.22s ease;
-}
-
-.animaciones-off .amigos-popover {
-  background: var(--b);
 }
 @keyframes amigos-popover-entrar {
   from { opacity: 0; transform: translateY(-8px) scale(0.98); }
@@ -2961,32 +3064,9 @@ textarea {
 }
 
 .amigos-popover-cabeza {
-  display: flex;
-  align-items: center;
   padding: 0.8rem 1rem;
-  gap: .5rem;
   border-bottom: 1px solid var(--br);
   color: var(--t1);
-}
-
-#amigos-popover-cerrar {
-  background: color-mix(in srgb, var(--t1) 8%, transparent);
-  border: none;
-  color: var(--t1);
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  font-size: 1.2rem;
-  line-height: 1;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: auto;
-}
-
-#amigos-popover-cerrar:hover {
-  background: color-mix(in srgb, var(--t1) 16%, transparent);
 }
 
 .amigos-popover-ver {
@@ -3044,11 +3124,6 @@ textarea {
 @keyframes amigos-loading-bar {
   from { transform: translateX(-100%); }
   to { transform: translateX(350%); }
-}
-
-/* Permite el gesto de swipe-to-close sin pelear con el scroll interno */
-.amigos-popover {
-  touch-action: pan-y;
 }
 
 .amigos-popover-pie {
@@ -3153,7 +3228,8 @@ textarea {
   opacity: 0.7;
 }
 
-/* Móvil: el popover se convierte en hoja inferior a media pantalla */
+/* Móvil: el popover se convierte en hoja inferior a media pantalla.
+   La superficie, el asa y las animaciones vienen de .hoja/.hoja-asa. */
 @media (max-width: 720px) {
   .amigos-popover {
     top: auto !important;
@@ -3163,35 +3239,11 @@ textarea {
     padding-bottom: 45px !important;
     width: 100%;
     max-height: 60vh;
-    border-radius: 20px 20px 0 0;
-    border: none;
-    animation: amigos-popover-hoja 0.28s cubic-bezier(0.32, 0.72, 0, 1);
-    padding-top: 10px;
-    border-top: 1px solid var(--br);
-  }
-.amigos-popover::after {
-  content: "";
-  position: absolute;
-  width: 50px;
-  height: 5px;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: color-mix(in srgb, var(--br) 70%, white);
-  border-radius: 24px;
-}
-  @keyframes amigos-popover-hoja {
-    from { transform: translateY(100%); }
-    to { transform: translateY(0); }
+    animation: hoja-subir 0.3s cubic-bezier(0.32, 0.72, 0, 1);
   }
 
   .amigos-popover.cerrando {
-    animation: amigos-popover-hoja-salir 0.28s cubic-bezier(0.32, 0.72, 0, 1) forwards;
-  }
-
-  @keyframes amigos-popover-hoja-salir {
-    from { transform: translateY(0); }
-    to { transform: translateY(100%); }
+    animation: hoja-bajar 0.3s cubic-bezier(0.32, 0.72, 0, 1) forwards;
   }
 }
 

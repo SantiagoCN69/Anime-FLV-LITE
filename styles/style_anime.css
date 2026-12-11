@@ -1307,7 +1307,9 @@ svg.cta__play {
     visibility 0.45s ease, 
     transform 0.45s cubic-bezier(0.2, 0.9, 0.2, 1);
 }
-
+.animaciones-off .caps-completados-card {
+  background: var(--br);
+}
 /* Estado Activo */
 .caps-completados-card.show {
   opacity: 1;
@@ -1333,7 +1335,10 @@ svg.cta__play {
   transform: scale(0.35) rotate(-20deg);
   animation: popSuccess 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s forwards;
 }
-
+.animaciones-off .caps-completados-icono  {
+  transform: scale(1) rotate(0deg);
+  opacity: 1;
+}
 /* Tipografías */
 .caps-completados-card h3 {
   margin: 0;

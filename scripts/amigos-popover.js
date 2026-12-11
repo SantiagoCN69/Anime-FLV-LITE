@@ -621,12 +621,12 @@ function mostrarNotificacionMensaje(miUid, item) {
 function construirPopover() {
   popover = document.createElement('div');
   popover.id = 'amigos-popover';
-  popover.className = 'amigos-popover hidden';
+  popover.className = 'amigos-popover hoja hoja-asa hidden';
   popover.innerHTML = `
-    <div class="amigos-popover-cabeza">
+    <div class="amigos-popover-cabeza hoja-cabeza">
       <a href="/?amigos" title="Ver amigos" aria-label="Ver amigos">Tus amigos</a>
       <a href="/?amigos" class="amigos-popover-ver" title="Ver amigos" aria-label="Ver amigos"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 12H18M18 12L13 7M18 12L13 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-      <button type="button" id="amigos-popover-cerrar" aria-label="Cerrar">×</button>
+      <button type="button" id="amigos-popover-cerrar" class="hoja-cerrar" aria-label="Cerrar">×</button>
     </div>
     <div class="amigos-popover-cuerpo" id="amigos-popover-cuerpo"></div>
     <div class="amigos-popover-pie" id="amigos-popover-pie">

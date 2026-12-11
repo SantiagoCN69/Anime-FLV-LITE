@@ -773,6 +773,7 @@ if (indexpagination) {
                 </svg>
               </button>
               <textarea id="input-mensaje" name="chat_msg_x7k2" rows="1" placeholder="Escribe un mensaje..." autocorrect="off" spellcheck="false" maxlength="500" enterkeyhint="send"></textarea>
+              <button type="submit" hidden>Enviar</button>
             </form>
             <button type="button" id="btn-enviar-mensaje" title="Enviar" aria-label="Enviar mensaje">
               <svg viewBox="4.75 3.25 15.5 16.5" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -780,10 +781,10 @@ if (indexpagination) {
               </svg>
             </button>
             </div>
-            <div id="picker-anime" class="picker-anime hidden">
-              <div class="picker-cabeza">
+            <div id="picker-anime" class="picker-anime hoja hoja-asa hidden">
+              <div class="hoja-cabeza">
                 <strong>¿Qué quieres enviar?</strong>
-                <button type="button" id="btn-cerrar-picker" aria-label="Cerrar">×</button>
+                <button type="button" id="btn-cerrar-picker" class="hoja-cerrar" aria-label="Cerrar">×</button>
               </div>
               <input type="text" id="input-buscar-anime-chat" placeholder="Buscar anime..." autocomplete="off">
               <div id="resultados-anime-chat"></div>

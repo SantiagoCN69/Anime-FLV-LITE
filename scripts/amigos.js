@@ -1445,9 +1445,9 @@ els.inputBuscarAnime?.addEventListener('blur', ajustarAlturaTeclado);
 function alternarPickerAnime() {
   const abriendo = els.pickerAnime.classList.contains('hidden');
   if (abriendo) {
-    els.pickerAnime.classList.remove('hidden');
-    requestAnimationFrame(() => requestAnimationFrame(() =>
-      els.pickerAnime.classList.add('picker-abierto')));
+    // La entrada la da la animación hoja-subir de .picker-anime, que se
+    // reproduce sola al quitar .hidden; no hace falta forzar un frame.
+    els.pickerAnime.classList.remove('hidden', 'hoja-salir');
     if (window.matchMedia('(min-width: 601px)').matches) {
       els.inputBuscarAnime?.focus({ preventScroll: true });
     }
@@ -1487,13 +1487,17 @@ function cerrarPickerAnime() {
   const picker = els.pickerAnime;
   if (pickerCierreTimer) { clearTimeout(pickerCierreTimer); pickerCierreTimer = null; }
   if (picker && !picker.classList.contains('hidden')) {
-    picker.classList.remove('picker-abierto');
+    picker.classList.add('hoja-salir');
     pickerCierreTimer = setTimeout(() => {
       pickerCierreTimer = null;
-      if (!picker.classList.contains('picker-abierto')) picker.classList.add('hidden');
+      if (picker.classList.contains('hoja-salir')) {
+        picker.classList.add('hidden');
+        picker.classList.remove('hoja-salir');
+      }
     }, 320);
   } else {
     picker?.classList.add('hidden');
+    picker?.classList.remove('hoja-salir');
   }
   if (els.inputBuscarAnime) els.inputBuscarAnime.value = '';
   if (els.resultadosAnime) els.resultadosAnime.innerHTML = '';

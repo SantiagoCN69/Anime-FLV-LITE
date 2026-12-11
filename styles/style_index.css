@@ -262,6 +262,12 @@ html.anime-directo #indexpagination.floating ~ #overlay {
   opacity: 0;
   pointer-events: none;
 }
+
+/* La barra inferior solo existe en index: en anime/ver/amigos (y su chat)
+   queda display:none en todos los tamaños, no solo opacity 0. */
+body:not(.pagina-index) #indexpagination {
+  display: none !important;
+}
 /* ================= ANIMACIONES ================= */
 @keyframes aparecer2 {
   from {
