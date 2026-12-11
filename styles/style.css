@@ -2837,10 +2837,6 @@ textarea {
   opacity: 0.65;
 }
 
-.actividad-preview:hover .ap-cover img {
-  transform: scale(1.04);
-}
-
 .amigo-ultimo-msg {
   width: 100%;
   font-size: 0.78rem;
