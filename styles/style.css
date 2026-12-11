@@ -1699,7 +1699,6 @@ h4 {
 /* Overlay */
 .logout-modal {
   position: fixed;
-  transform: scale(0.63);
   background: var(--b);
   border: 1px solid var(--br);
   box-shadow: rgba(0, 0, 0, 0.55) 0px 18px 50px;
@@ -1712,15 +1711,15 @@ h4 {
   transform-origin: top right;
   transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   z-index: 30;
+  padding: 8px;
+  transform: translateY(-8px) scale(0.98);
 }
 .logout-modal.show {
   /* overflow: hidden; */
+  transform: none;
   opacity: 1;
-  transform: scale(1);
   pointer-events: auto;
-  transform: scale(1);
   height: unset;
-  padding: 8px;
 }
 
 .logout-modal button,
