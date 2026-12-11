@@ -1964,8 +1964,11 @@ async function refrescarUIEstadoCapitulo() {
     return;
   }
 
-  if (!episodios || episodios.length === 0 || episodioActualIndex < 0 ) {
-    debugLog("Lista de episodios no disponible o índice inválido.");
+  // Marcar visto no necesita la lista de episodios: basta el índice actual.
+  // Exigirla aquí hacía fallar el guardado cuando Vidrift arrancaba antes
+  // de que cargarEpisodios() terminara (o si la lista nunca llegaba).
+  if (!Number.isFinite(episodioActualIndex) || episodioActualIndex < 0) {
+    debugLog("Índice de episodio inválido.");
     return;
   }
 
@@ -1994,8 +1997,10 @@ async function toggleYGuardarEstadoCapitulo() {
   const indiceCapitulo = episodioActualIndex;
 
   try {
-    if (!episodios || episodios.length === 0 || indiceCapitulo < 0) {
-      debugLog("Lista de episodios no disponible o índice inválido.");
+    // Igual que en refrescarUIEstadoCapitulo: la lista de episodios no es
+    // requisito para guardar el visto; solo se usa para detectar finalizado.
+    if (!Number.isFinite(indiceCapitulo) || indiceCapitulo < 0) {
+      debugLog("Índice de episodio inválido.");
       return;
     }
 
@@ -2011,7 +2016,8 @@ async function toggleYGuardarEstadoCapitulo() {
     const statusElement = document.getElementById('statuscargado');
     const estadoTexto = statusElement ? statusElement.textContent : '';
     const esFinalizadoPorEstado = (estadoTexto === 'Finalizado' || estadoTexto === 'Concluido');
-    const totalEpisodios = episodios.length;
+    // Puede ser 0 si la lista aún no cargó: extrasVistos ya exige > 0.
+    const totalEpisodios = episodios?.length || 0;
 
     try {
       // El store hace la escritura atómica (arrayUnion al marcar,
