@@ -3213,10 +3213,6 @@ textarea {
   border-radius: 8px;
 }
 
-.menu-quitar-toast-deshacer:hover {
-  background: color-mix(in srgb, var(--btn) 15%, transparent);
-}
-
 .menu-quitar-toast-deshacer:disabled {
   opacity: 0.6;
   cursor: default;
