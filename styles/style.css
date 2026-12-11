@@ -2536,14 +2536,15 @@ textarea {
     grid-template-columns: 1fr;
     gap: .4rem;
     width: 100%;
-    padding-block: 1.75rem;
+    padding-block: 1rem;
   }
   footer ul li {
     display: flex;
     justify-content: space-between;
     align-items: center;
     font-weight: 600;
-    padding: 1rem;
+    opacity: 0.8;
+    padding-block: 1rem;
     border-radius: 8px;
   }
   footer ul a {
