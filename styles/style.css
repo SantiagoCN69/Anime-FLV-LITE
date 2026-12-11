@@ -3090,7 +3090,6 @@ textarea {
 .menu-quitar {
   position: fixed;
   z-index: 1300;
-  padding: 0.4rem 0.9rem 0.9rem;
 }
 
 /* Móvil: la posición de hoja inferior (hoja-abajo) y la entrada
@@ -3149,7 +3148,7 @@ textarea {
 
 .menu-quitar-sub {
   margin: 0;
-  padding: 0 1rem 1rem 1rem;
+  padding-inline: 1rem;
   font-size: 0.8rem;
   color: color-mix(in srgb, var(--t1) 60%, transparent);
 }
