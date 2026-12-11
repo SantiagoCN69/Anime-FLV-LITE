@@ -3143,7 +3143,7 @@ textarea {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--btn);
+  color: var(--t1);
 }
 
 .menu-quitar-sub {
