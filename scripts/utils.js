@@ -107,6 +107,7 @@ export function crearAnimeCard(anime, opciones = {}) {
 
   const card = document.createElement('a');
   card.className = `anime-card ${variant === 'schedule' ? 'anime-card-schedule' : ''} ${variant === 'jk' ? 'anime-card-jk' : ''}`.trim();
+  card.dataset.id = String(id);
   if (anime.day) card.dataset.day = anime.day;
 
   if (!esProximamente) {
@@ -236,6 +237,39 @@ export function mostrarPildora(mensaje, tipo = 'default', onClick = null, duraci
     pill.classList.add('saliendo');
     pillRemoveTimer = setTimeout(() => pill.remove(), 400);
   }, duracion);
+}
+
+// Fondo tenue compartido por las hojas (.hoja): popover de amigos,
+// picker del chat y menú contextual de tarjetas. Es un solo elemento;
+// cada panel lo muestra al abrirse (mostrando su callback de cierre) y
+// lo oculta al cerrarse. Con `contenedor` se ancla dentro de ese
+// elemento (position:absolute) en vez de fixed en body — lo usa el
+// picker, que vive dentro de .chat-activo.
+let fondoHojaEl = null;
+let fondoHojaTimer = null;
+
+export function mostrarFondoHoja(onCerrar, contenedor = null) {
+  if (!fondoHojaEl) {
+    fondoHojaEl = document.createElement('div');
+    fondoHojaEl.className = 'hoja-fondo hidden';
+    document.body.appendChild(fondoHojaEl);
+  }
+  const destino = contenedor || document.body;
+  if (fondoHojaEl.parentElement !== destino) destino.appendChild(fondoHojaEl);
+  fondoHojaEl.classList.toggle('hoja-fondo-anclada', !!contenedor);
+
+  clearTimeout(fondoHojaTimer);
+  fondoHojaEl.onclick = typeof onCerrar === 'function' ? onCerrar : null;
+  fondoHojaEl.classList.remove('hidden');
+  requestAnimationFrame(() => fondoHojaEl.classList.add('visible'));
+}
+
+export function ocultarFondoHoja() {
+  if (!fondoHojaEl) return;
+  fondoHojaEl.classList.remove('visible');
+  fondoHojaEl.onclick = null;
+  clearTimeout(fondoHojaTimer);
+  fondoHojaTimer = setTimeout(() => fondoHojaEl.classList.add('hidden'), 260);
 }
 
 let pillSwipeStart = null;

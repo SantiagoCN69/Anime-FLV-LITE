@@ -19,7 +19,7 @@ import {
   idConversacion,
   activarNotificacionesPush
 } from './amigos-api.js';
-import { mostrarPildora } from './utils.js';
+import { mostrarPildora, mostrarFondoHoja, ocultarFondoHoja } from './utils.js';
 import {
   refrescarBadgeAmigos,
   suscribirNoLeidos,
@@ -66,7 +66,6 @@ const els = {
   btnPickerAnime: $('#btn-picker-anime'),
   pickerAnime: $('#picker-anime'),
   inputBuscarAnime: $('#input-buscar-anime-chat'),
-  btnCerrarPicker: $('#btn-cerrar-picker'),
   resultadosAnime: $('#resultados-anime-chat'),
   modalConfirmar: $('#modal-confirmar'),
   modalConfirmarTitulo: $('#modal-confirmar-titulo'),
@@ -1448,6 +1447,9 @@ function alternarPickerAnime() {
     // La entrada la da la animación hoja-subir de .picker-anime, que se
     // reproduce sola al quitar .hidden; no hace falta forzar un frame.
     els.pickerAnime.classList.remove('hidden', 'hoja-salir');
+    // Fondo tenue anclado al área del chat (el picker es absolute
+    // dentro de .chat-activo, no un panel fijo del viewport).
+    mostrarFondoHoja(cerrarPickerAnime, els.pickerAnime.closest('.chat-activo'));
     if (window.matchMedia('(min-width: 601px)').matches) {
       els.inputBuscarAnime?.focus({ preventScroll: true });
     }
@@ -1479,26 +1481,26 @@ els.btnPickerAnime?.addEventListener('pointerup', (e) => {
 els.btnPickerAnime?.addEventListener('touchend', alternarPickerDedup, { passive: true });
 els.btnPickerAnime?.addEventListener('click', alternarPickerDedup);
 
-els.btnCerrarPicker?.addEventListener('click', cerrarPickerAnime);
-
-let pickerCierreTimer = null;
+// Al hacer scroll fuera del área del chat se cierra el picker. El
+// contenedor .chat-activo agrupa picker + mensajes + input: cualquier
+// scroll dentro de él (resultados del picker, mensajes, etc.) no debe
+// tumbar ni el picker ni su fondo.
+window.addEventListener('scroll', (e) => {
+  const picker = els.pickerAnime;
+  if (!picker || picker.classList.contains('hidden')) return;
+  const zonaChat = picker.closest('.chat-activo');
+  if (e.target instanceof Element && zonaChat?.contains(e.target)) return;
+  cerrarPickerAnime();
+}, { capture: true, passive: true });
 
 function cerrarPickerAnime() {
   const picker = els.pickerAnime;
-  if (pickerCierreTimer) { clearTimeout(pickerCierreTimer); pickerCierreTimer = null; }
-  if (picker && !picker.classList.contains('hidden')) {
-    picker.classList.add('hoja-salir');
-    pickerCierreTimer = setTimeout(() => {
-      pickerCierreTimer = null;
-      if (picker.classList.contains('hoja-salir')) {
-        picker.classList.add('hidden');
-        picker.classList.remove('hoja-salir');
-      }
-    }, 320);
-  } else {
-    picker?.classList.add('hidden');
-    picker?.classList.remove('hoja-salir');
-  }
+  // El fondo es compartido: solo se oculta si el picker estaba abierto;
+  // si no, se quedarían sin overlay otros paneles .hoja.
+  if (picker && !picker.classList.contains('hidden')) ocultarFondoHoja();
+  // Cierre instantáneo, como el popover: sin animación de salida.
+  picker?.classList.add('hidden');
+  picker?.classList.remove('hoja-salir');
   if (els.inputBuscarAnime) els.inputBuscarAnime.value = '';
   if (els.resultadosAnime) els.resultadosAnime.innerHTML = '';
 }

@@ -767,6 +767,9 @@ function crearElementoSiguienteCapitulo(itemData) {
   const btn = document.createElement('a');
  // ✅ CORRECTO
   btn.dataset.title = `ver ${itemData.titulo} EP ${itemData.siguienteCapitulo}`;
+  btn.dataset.id = itemData.id;
+  btn.dataset.vistos = itemData.vistosCount ?? Math.max((itemData.siguienteCapitulo || 1) - 1, 1);
+  btn.dataset.total = itemData.totalCapitulos || '';
   btn.className = 'btn-siguiente-episodio';
   btn.href = `/?ver=${itemData.id}&episode=${itemData.siguienteCapitulo}`;
   
@@ -810,6 +813,8 @@ function crearTarjetaContinuarViendo(data) {
   card.href = `/?ver=${data.id}&episode=${data.siguienteCapitulo}`;
   card.dataset.id = data.id;
   card.dataset.episode = data.siguienteCapitulo;
+  card.dataset.vistos = capsVistos;
+  card.dataset.total = total;
 
   card.innerHTML = `
     <div class="card-thumbnail container-img">
@@ -836,6 +841,8 @@ function actualizarTarjetaContinuarViendo(card, data) {
 
   card.href = `/?ver=${data.id}&episode=${data.siguienteCapitulo}`;
   card.dataset.episode = data.siguienteCapitulo;
+  card.dataset.vistos = capsVistos;
+  card.dataset.total = total;
 
   const img = card.querySelector('.container-img img');
   if (img && img.getAttribute('src') !== data.portada) {

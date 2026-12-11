@@ -64,6 +64,7 @@
     <script type="module" src="scripts/index.js" defer></script>
     <script type="module" src="scripts/header.js" defer></script>
     <script type="module" src="scripts/amigos-popover.js" defer></script>
+    <script type="module" src="scripts/menu-quitar.js" defer></script>
     <!-- anime.js y ver.js NO se cargan aquí: index.js los importa
          dinámicamente la primera vez que se entra a ?anime= / ?ver=.
          En anime.html/ver.html standalone se siguen cargando normal. -->
@@ -781,10 +782,9 @@ if (indexpagination) {
               </svg>
             </button>
             </div>
-            <div id="picker-anime" class="picker-anime hoja hoja-asa hidden">
+            <div id="picker-anime" class="picker-anime hoja hoja-asa hoja-abajo hidden">
               <div class="hoja-cabeza">
                 <strong>¿Qué quieres enviar?</strong>
-                <button type="button" id="btn-cerrar-picker" class="hoja-cerrar" aria-label="Cerrar">×</button>
               </div>
               <input type="text" id="input-buscar-anime-chat" placeholder="Buscar anime..." autocomplete="off">
               <div id="resultados-anime-chat"></div>

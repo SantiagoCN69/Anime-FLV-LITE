@@ -16,7 +16,7 @@ import {
   enviarSolicitudAMigo,
   rutaChatAmigo
 } from './amigos-api.js';
-import { mostrarPildora } from './utils.js';
+import { mostrarPildora, mostrarFondoHoja, ocultarFondoHoja } from './utils.js';
 import { loginConGoogle } from './firebase-login.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -458,7 +458,7 @@ let notifTimer = null;
 let notifCerrarTimer = null;
 
 function popoverAbierto() {
-  return !!popover && !popover.classList.contains('hidden') && !popover.classList.contains('cerrando');
+  return !!popover && !popover.classList.contains('hidden');
 }
 
 function chatConAmigoAbierto(otroUid) {
@@ -621,12 +621,11 @@ function mostrarNotificacionMensaje(miUid, item) {
 function construirPopover() {
   popover = document.createElement('div');
   popover.id = 'amigos-popover';
-  popover.className = 'amigos-popover hoja hoja-asa hidden';
+  popover.className = 'amigos-popover hoja hoja-asa hoja-abajo hidden';
   popover.innerHTML = `
     <div class="amigos-popover-cabeza hoja-cabeza">
       <a href="/?amigos" title="Ver amigos" aria-label="Ver amigos">Tus amigos</a>
       <a href="/?amigos" class="amigos-popover-ver" title="Ver amigos" aria-label="Ver amigos"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 12H18M18 12L13 7M18 12L13 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-      <button type="button" id="amigos-popover-cerrar" class="hoja-cerrar" aria-label="Cerrar">×</button>
     </div>
     <div class="amigos-popover-cuerpo" id="amigos-popover-cuerpo"></div>
     <div class="amigos-popover-pie" id="amigos-popover-pie">
@@ -635,7 +634,6 @@ function construirPopover() {
     </div>`;
   document.body.appendChild(popover);
 
-  popover.querySelector('#amigos-popover-cerrar').addEventListener('click', cerrarPopover);
 
   const esMovil = () => window.matchMedia('(max-width: 720px) and (pointer: coarse)').matches;
   const UMBRAL_SWIPE = 90;
@@ -725,11 +723,13 @@ function construirPopover() {
       popover.style.transform = 'translate3d(0, 100%, 0)';
       swipeTimeoutGlobal = setTimeout(() => {
         swipeTimeoutGlobal = null;
+        ocultarFondoHoja();
         popover.classList.add('hidden');
         popover.style.transition = '';
         popover.style.transform = '';
       }, 260);
     } else if (direccion === 'arriba' && Math.abs(delta) >= UMBRAL_SWIPE) {
+      ocultarFondoHoja();
       popover.classList.add('hidden');
       popover.style.transition = '';
       popover.style.transform = '';
@@ -773,6 +773,15 @@ function construirPopover() {
 function posicionarPopover() {
   const btn = $('#btn-amigos');
   if (!btn) return;
+  // En móvil el popover es hoja inferior (hoja-abajo): las posiciones
+  // inline del dropdown no aplican y se limpian para que mande el CSS.
+  if (window.matchMedia('(max-width: 720px)').matches) {
+    popover.style.top = '';
+    popover.style.right = '';
+    popover.style.left = '';
+    popover.style.bottom = '';
+    return;
+  }
   const rect = btn.getBoundingClientRect();
   popover.style.top = `${rect.bottom + 10}px`;
   popover.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
@@ -780,17 +789,12 @@ function posicionarPopover() {
   popover.style.bottom = 'auto';
 }
 
-let cerrarTimeout = null;
-
 function cerrarPopover() {
   if (!popover || popover.classList.contains('hidden')) return;
-  if (cerrarTimeout) clearTimeout(cerrarTimeout);
-  popover.classList.add('cerrando');
-  cerrarTimeout = setTimeout(() => {
-    popover.classList.add('hidden');
-    popover.classList.remove('cerrando');
-    cerrarTimeout = null;
-  }, 300);
+  // El fondo es compartido: solo se oculta si el popover lo estaba
+  // usando; si no, se quedarían sin overlay otros paneles .hoja.
+  ocultarFondoHoja();
+  popover.classList.add('hidden');
 }
 
 function avatarHtml(foto) {
@@ -1223,11 +1227,8 @@ export function abrirPopoverAmigos() {
   if (swipeTimeoutGlobal) { clearTimeout(swipeTimeoutGlobal); swipeTimeoutGlobal = null; }
   popover.style.transition = '';
   popover.style.transform = '';
-  if (cerrarTimeout) {
-    clearTimeout(cerrarTimeout);
-    cerrarTimeout = null;
-  }
   popover.classList.remove('hidden', 'cerrando');
+  mostrarFondoHoja(cerrarPopover);
   posicionarPopover();
   renderContenido();
   if (usuarioActual() && 'Notification' in window && Notification.permission === 'default') {
@@ -1237,7 +1238,7 @@ export function abrirPopoverAmigos() {
 
 export function alternarPopoverAmigos() {
   if (!popover) construirPopover();
-  const abierto = !popover.classList.contains('hidden') && !popover.classList.contains('cerrando');
+  const abierto = !popover.classList.contains('hidden');
   if (abierto) {
     cerrarPopover();
   } else {

@@ -136,6 +136,7 @@ const STATIC_ASSETS = [
   '/scripts/progreso.js',
   '/scripts/estados.js',
   '/scripts/continuar-viendo.js',
+  '/scripts/menu-quitar.js',
 
   '/banners-slides.json',
 

@@ -2983,12 +2983,22 @@ textarea {
 }
 
 /* En móvil la hoja va a todo lo ancho pegada abajo, con asa de
-   arrastre y solo borde superior. La cabecera reserva el alto del asa. */
+   arrastre. La entrada (hoja-subir) y la posición (hoja-abajo) también
+   son compartidas: los paneles .hoja no repiten estas reglas. */
 @media (max-width: 720px) {
   .hoja.hoja-asa {
     border: none;
-    border-top: 1px solid var(--br);
     border-radius: 16px 16px 0 0;
+    animation: hoja-subir 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .hoja.hoja-abajo {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
   }
 
   .hoja.hoja-asa::after {
@@ -3034,33 +3044,228 @@ textarea {
   pointer-events: none;
 }
 
+/* ===== Menú contextual de tarjetas (.menu-quitar) =====
+   Hoja inferior global: clic derecho (ratón) o pulsación larga (táctil)
+   sobre tarjetas de "Continuar viendo" y de las listas del usuario.
+   El fondo tenue es el .hoja-fondo compartido (también lo usan el
+   popover de amigos y el picker del chat); .menu-quitar-toast es el
+   aviso "Quitado de …" con Deshacer tras confirmar. */
+
+/* Fondo tenue compartido por las hojas (.hoja): un solo elemento que
+   usan el popover de amigos, el picker del chat y el menú contextual
+   de tarjetas (utils.js: mostrarFondoHoja/ocultarFondoHoja).
+   z-index 1000: queda bajo el popover (1001) y el menú (1300); para
+   el picker, que vive dentro de .chat-activo, se usa la variante
+   .hoja-fondo-anclada (absolute, z-index 30 bajo el picker z-40). */
+.hoja-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.28);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.hoja-fondo.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.hoja-fondo.hoja-fondo-anclada {
+  position: absolute;
+  z-index: 30;
+}
+
+/* En PC las hojas son ventanas flotantes: no llevan overlay. El cierre
+   por clic fuera lo hacen los propios módulos (listener en document). */
+@media (min-width: 721px) {
+  .hoja-fondo {
+    display: none;
+  }
+}
+
+.menu-quitar {
+  position: fixed;
+  z-index: 1300;
+  padding: 0.4rem 0.9rem 0.9rem;
+}
+
+/* Móvil: la posición de hoja inferior (hoja-abajo) y la entrada
+   (hoja-subir vía .hoja-asa) son compartidas; aquí solo queda el
+   padding extra por el safe-area. */
+@media (max-width: 720px) {
+  .menu-quitar {
+    padding-bottom: calc(0.9rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* PC: menús contextual junto a la tarjeta, como el popover de amigos.
+   La posición exacta (top/left) la calcula menu-quitar.js. */
+@media (min-width: 721px) {
+  .menu-quitar {
+    width: fit-content;
+    max-width: 421px;
+    animation: menu-quitar-aparecer 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .hoja.menu-quitar.hoja-salir {
+    animation: menu-quitar-desaparecer 0.22s ease forwards;
+    transform: none;
+  }
+}
+
+@keyframes menu-quitar-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes menu-quitar-desaparecer {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.menu-quitar-titulo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--btn);
+}
+
+.menu-quitar-sub {
+  margin: 0;
+  padding: 0 1rem 1rem 1rem;
+  font-size: 0.8rem;
+  color: color-mix(in srgb, var(--t1) 60%, transparent);
+}
+
+/* El pie y sus botones neutros vienen de .amigos-popover-pie (mismo
+   estilo que el popover de amigos); aquí solo va el color de acción. */
+.menu-quitar-botones .menu-quitar-accion {
+  background: #e5484d;
+  color: #fff;
+}
+
+.menu-quitar-botones .menu-quitar-accion:hover {
+  background: #c93a3f;
+}
+
+.menu-quitar-botones .menu-quitar-accion:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.menu-quitar-toast {
+  position: fixed;
+  left: 50%;
+  width: max-content;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 1400;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  max-width: min(92vw, 420px);
+  padding: 0.7rem 1.1rem;
+  border-radius: 14px;
+  background: rgba(var(--bgti), 0.92);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--t1);
+  animation: menu-quitar-toast-entrar 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes menu-quitar-toast-entrar {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.menu-quitar-toast-deshacer {
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  padding: 0.15rem 0.3rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--btn);
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.menu-quitar-toast-deshacer:hover {
+  background: color-mix(in srgb, var(--btn) 15%, transparent);
+}
+
+.menu-quitar-toast-deshacer:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* En iOS la pulsación larga sobre un <a> muestra la vista previa del
+   enlace si no se desactiva el callout; solo en las tarjetas gestionables. */
+#section-ultimos-caps-viendo .anime-card,
+#ultimos-caps-viendo .btn-siguiente-episodio,
+.lista-panel .anime-card {
+  -webkit-touch-callout: none;
+}
+
 /* ===== Popover de amigos (header) ===== */
 
+/* El popover queda siempre montado (como .logout-modal): .hidden lo
+   deja invisible con opacity/transform y sin pointer-events, y la
+   transición CSS hace la entrada y la salida sin timeouts de JS.
+   .hidden es display:none !important, así que hay que anularlo aquí. */
 .amigos-popover {
   position: fixed;
   z-index: 1001;
   width: min(340px, calc(100vw - 16px));
   max-height: min(70vh, 560px);
-  animation: amigos-popover-entrar 0.22s ease;
-}
-@keyframes amigos-popover-entrar {
-  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  overflow: auto;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+  transition: opacity 0.22s ease, transform 0.22s ease;
 }
 
-.amigos-popover.cerrando {
-  animation: amigos-popover-salir 0.22s ease forwards;
+.amigos-popover:not(.hidden) {
+  opacity: 1;
+  transform: none;
+}
+
+.amigos-popover.hidden {
+  display: flex !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  width: min(340px, calc(100vw - 16px)) !important;
   pointer-events: none;
-}
-
-@keyframes amigos-popover-salir {
-  from { opacity: 1; transform: translateY(0) scale(1); }
-  to { opacity: 0; transform: translateY(-8px) scale(0.98); }
 }
 
 .amigos-popover-cabeza {
   padding: 0.8rem 1rem;
-  border-bottom: 1px solid var(--br);
+  /* border-bottom: 1px solid var(--br); */
   color: var(--t1);
 }
 
@@ -3130,6 +3335,8 @@ textarea {
 
 .amigos-popover-pie button {
   flex: 1;
+  height: stretch;
+  text-wrap: nowrap;
   padding: 0.55rem 0.5rem;
   border-radius: 10px;
   /* border: 1px solid var(--br); */
@@ -3224,21 +3431,19 @@ textarea {
 }
 
 /* Móvil: el popover se convierte en hoja inferior a media pantalla.
-   La superficie, el asa y las animaciones vienen de .hoja/.hoja-asa. */
+   La superficie, el asa, la entrada y la posición vienen de
+   .hoja/.hoja-asa/.hoja-abajo; aquí solo quedan sus particularidades. */
 @media (max-width: 720px) {
   .amigos-popover {
-    top: auto !important;
-    right: 0 !important;
-    left: 0 !important;
     bottom: -45px !important;
-    padding-bottom: 45px !important;
-    width: 100%;
     max-height: 60vh;
-    animation: hoja-subir 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    padding-bottom: 45px !important;
   }
 
-  .amigos-popover.cerrando {
-    animation: hoja-bajar 0.3s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  /* Cerrado la hoja baja del todo (sigue la transición de .amigos-popover). */
+  .amigos-popover.hidden {
+    width: 100% !important;
+    transform: translateY(100%);
   }
 }
 

@@ -11,7 +11,7 @@
 // recarga completa (anime.html -> ver.html) y conserva las operaciones
 // que quedaron sin confirmar para reintentarlas en la próxima carga.
 
-import { doc, getDoc, setDoc, serverTimestamp, arrayUnion, runTransaction } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
+import { doc, getDoc, setDoc, deleteDoc, serverTimestamp, arrayUnion, runTransaction } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 import { auth, db } from "./firebase-login.js";
 
 // stores: `${uid}|${animeId}` -> { uid, animeId, vistos:Set, estado, promesa }
@@ -423,6 +423,111 @@ async function ejecutarFijado(uid, animeId, key, ep, visto, opciones) {
       mapaPend.delete(ep);
       if (!mapaPend.size) pendientesMemoria.delete(key);
     }
+    escribirEspejo(entry);
+    notificar(entry);
+    throw error;
+  }
+}
+
+/**
+ * Borra todo el progreso de un anime (todos los caps vistos).
+ * Devuelve el array de episodios que estaban vistos, para poder
+ * restaurarlo con restaurarProgreso (botón "Deshacer" del menú).
+ */
+export async function limpiarProgreso(animeId, opciones = {}) {
+  const uid = uidActual(opciones.user);
+  if (!animeId) return Promise.reject(new Error('limpiarProgreso: falta animeId'));
+
+  // Sin sesión: el progreso anónimo vive en localStorage.
+  if (!uid) {
+    const { lista } = leerVistosAnonimos(animeId);
+    try { localStorage.removeItem(`${PREFIJO_ANON}${animeId}`); } catch { /* sin storage */ }
+    notificar({ animeId, vistos: new Set() });
+    return lista;
+  }
+
+  const key = clave(uid, animeId);
+  const entry = asegurarEntrada(uid, animeId);
+
+  // Si la entrada aún no está lista se espera la carga en curso (o se
+  // dispara una): el borrado y la lista devuelta deben reflejar el
+  // estado real, no solo el espejo local.
+  if (entry.estado !== 'listo') {
+    const carga = entry.promesa || iniciarCarga(entry);
+    try { await carga; } catch { /* se sigue con lo que haya */ }
+  }
+
+  const anteriores = [...entry.vistos];
+  entry.vistos = new Set();
+  pendientesMemoria.delete(key);
+  escribirEspejo(entry);
+  notificar(entry);
+
+  try {
+    await deleteDoc(doc(db, 'usuarios', uid, 'caps-vistos', animeId));
+    entry.estado = 'listo';
+    return anteriores;
+  } catch (error) {
+    console.error('[progreso] limpiarProgreso falló:', error);
+    // Revertir la memoria al estado previo al intento.
+    entry.vistos = new Set(anteriores);
+    escribirEspejo(entry);
+    notificar(entry);
+    throw error;
+  }
+}
+
+/**
+ * Restaura una lista completa de episodios vistos (deshacer de
+ * limpiarProgreso). Se fusiona con lo que haya en memoria por si el
+ * usuario marcó algo nuevo mientras el aviso estaba visible.
+ */
+export async function restaurarProgreso(animeId, vistos, opciones = {}) {
+  const uid = uidActual(opciones.user);
+  if (!animeId) return Promise.reject(new Error('restaurarProgreso: falta animeId'));
+
+  const pedidos = [...new Set((vistos || []).map(String).filter(Boolean))];
+
+  if (!uid) {
+    if (!pedidos.length) {
+      try { localStorage.removeItem(`${PREFIJO_ANON}${animeId}`); } catch { /* sin storage */ }
+      notificar({ animeId, vistos: new Set() });
+      return [];
+    }
+    escribirVistosAnonimos(animeId, pedidos, opciones);
+    notificar({ animeId, vistos: new Set(pedidos) });
+    return pedidos;
+  }
+
+  const key = clave(uid, animeId);
+  const entry = asegurarEntrada(uid, animeId);
+  if (entry.estado !== 'listo') {
+    const carga = entry.promesa || iniciarCarga(entry);
+    try { await carga; } catch { /* se sigue con lo que haya */ }
+  }
+
+  const antes = new Set(entry.vistos);
+  const fusion = [...new Set([...pedidos, ...antes])];
+  entry.vistos = new Set(fusion);
+  pendientesMemoria.delete(key);
+  escribirEspejo(entry);
+  notificar(entry);
+
+  const ref = doc(db, 'usuarios', uid, 'caps-vistos', animeId);
+  try {
+    await setDoc(ref, {
+      ...(opciones.titulo !== undefined ? { titulo: opciones.titulo } : {}),
+      ...(opciones.portada !== undefined ? { portada: opciones.portada } : {}),
+      fechaAgregado: serverTimestamp(),
+      episodiosVistos: fusion,
+      esFinalizadoPorVistos: false
+    }, { merge: true });
+    entry.estado = 'listo';
+    escribirEspejo(entry);
+    return fusion;
+  } catch (error) {
+    console.error('[progreso] restaurarProgreso falló:', error);
+    entry.vistos = antes;
     escribirEspejo(entry);
     notificar(entry);
     throw error;

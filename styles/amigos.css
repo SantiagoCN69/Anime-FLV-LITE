@@ -1325,12 +1325,15 @@ color-mix(in srgb, var(--br) 40%, var(--p));
   #resultados-buscar-amigo {
     max-height: 60vh;
   }
+}
 
+/* Hueco 721–730px: el layout del chat ya es móvil pero .hoja-asa y
+   .hoja-abajo (max-width: 720px) aún no aplican, así que el picker
+   repite aquí la hoja inferior que el sistema compartido da en móvil. */
+@media (min-width: 721px) and (max-width: 730px) {
   .picker-anime {
-    max-width: unset;
+    max-width: none;
     width: 100%;
-    /* Entre 720px y 730px .hoja-asa aún no aplica: el borde superior
-       y el radio los repite aquí para que el picker ya sea hoja. */
     border: none;
     border-top: 1px solid var(--br);
     border-radius: 16px 16px 0 0;
