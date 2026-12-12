@@ -74,6 +74,9 @@ const els = {
   btnModalConfirmar: $('#btn-modal-confirmar')
 };
 let amigosCache = [];
+// true cuando listarAmigos ya se resolvió al menos una vez: antes de
+// eso, una lista vacía significa "cargando", no "sin amigos".
+let amigosCargados = false;
 let noLeidosMapa = new Map();
 let bandejaMapa = new Map();
 let estadosMapa = new Map();
@@ -206,10 +209,12 @@ async function cargarAmigos() {
   try {
     const lista = await listarAmigos();
     amigosCache = lista;
+    amigosCargados = true;
     if (uid) guardarCacheAmigos(uid, lista);
     sincronizarEstadosAmigos(lista.map(a => a.uid));
   } catch (e) {
     console.error('Error cargando amigos:', e);
+    amigosCargados = true;
     if (!cache.length) amigosCache = [];
   }
   renderAmigos();
@@ -299,7 +304,11 @@ function actualizarBadgesNoLeidos() {
 
 function renderAmigos() {
   if (amigosCache.length === 0) {
-    els.listaAmigos.innerHTML = '<p class="span-carga amigos-vacio">Aún no tienes amigos. Busca por nombre o código arriba para agregar.</p>';
+    // Vacío real solo si listarAmigos ya respondió; si no, la primera
+    // carga sigue en curso (la bandeja puede repintar antes).
+    els.listaAmigos.innerHTML = amigosCargados
+      ? '<p class="span-carga amigos-vacio">Aún no tienes amigos. Busca por nombre o código arriba para agregar.</p>'
+      : '<p class="span-carga amigos-vacio">Cargando...</p>';
     return;
   }
   const uid = usuarioActual()?.uid;
@@ -1833,6 +1842,16 @@ async function iniciarAmigos() {
   amigosNavEnCurso = (async () => {
     activarFeedAmigos();
 
+    // La caché local se hidrata ANTES de suscribir: los listeners
+    // disparan su callback de forma síncrona y el primer renderAmigos
+    // ya debe pintar los amigos cacheados, no "Cargando...".
+    const uidLocal = usuarioActual()?.uid;
+    const cacheLocal = uidLocal ? leerCacheAmigos(uidLocal) : [];
+    if (cacheLocal.length) {
+      amigosCache = cacheLocal;
+      sincronizarEstadosAmigos(cacheLocal.map(a => a.uid));
+    }
+
     // Listeners síncronos primero: se alimentan del caché de bandeja ya
     // hidratado por activarFeedAmigos y no deben esperar a las queries.
     if (!descartarNoLeidos) {
@@ -1856,16 +1875,9 @@ async function iniciarAmigos() {
       });
     }
 
-    // La caché local de amigos (nombre/foto/codigo por uid) permite abrir
-    // el chat de un enlace directo o del popover al instante, sin esperar
-    // las queries de Firestore; la lista fresca se reconcilia abajo.
-    const uidLocal = usuarioActual()?.uid;
-    const cacheLocal = uidLocal ? leerCacheAmigos(uidLocal) : [];
-    if (cacheLocal.length) {
-      amigosCache = cacheLocal;
-      sincronizarEstadosAmigos(cacheLocal.map(a => a.uid));
-    }
-
+    // La caché local (hidratada arriba) permite abrir el chat de un
+    // enlace directo o del popover al instante, sin esperar las queries
+    // de Firestore; la lista fresca se reconcilia abajo.
     const buscarAmigoEnUrl = (lista) => {
       const uid = new URLSearchParams(location.search).get('amigo');
       const codigo = codigoAmigoDeValor(new URLSearchParams(location.search).get('amigos'));
@@ -1956,6 +1968,8 @@ observarSesion(async (user) => {
     noLeidosMapa = new Map();
     bandejaMapa = new Map();
     estadosMapa = new Map();
+    amigosCache = [];
+    amigosCargados = false;
     if (!seccionAmigosVisible()) return;
     els.miCodigo.innerHTML = 'Tu código: <span class="amigos-codigo-placeholder">AZ-XXXXXX</span>';
     els.listaAmigos.innerHTML = '<p class="span-carga amigos-vacio">Inicia sesión para ver tus amigos.</p>';

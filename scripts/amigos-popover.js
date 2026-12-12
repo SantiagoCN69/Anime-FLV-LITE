@@ -23,6 +23,12 @@ const $ = (sel) => document.querySelector(sel);
 
 let popover = null;
 let amigosCache = [];
+// true cuando listarAmigos ya se resolvió al menos una vez: antes de
+// eso, una lista vacía significa "cargando", no "sin amigos".
+let amigosCargados = false;
+// Firebase confirma la sesión en el primer callback de observarSesion;
+// hasta entonces usuarioActual() puede ser null aunque haya sesión.
+let sesionResuelta = false;
 let noLeidosMapa = new Map();
 let bandejaMapa = new Map();
 let estadosMapa = new Map();
@@ -885,24 +891,41 @@ function guardarCacheAmigos(uid, lista) {
   } catch {}
 }
 
-function mostrarBarraCarga() {
+// La barra vive dentro de #amigos-popover-cuerpo, pero pintarContenido
+// reemplaza ese innerHTML y la eliminaría: el flag decide si se
+// re-agrega tras cada pintado, así el pulso no parpadea a mitad de carga.
+let barraCargaVisible = false;
+
+function pintarBarraCarga() {
   const cuerpo = $('#amigos-popover-cuerpo');
-  if (!cuerpo || cuerpo.querySelector('.amigos-loading-bar')) return;
+  if (!cuerpo) return;
+  cuerpo.querySelector('.amigos-loading-bar')?.remove();
+  if (!barraCargaVisible) return;
   const barra = document.createElement('span');
   barra.className = 'amigos-loading-bar';
   cuerpo.appendChild(barra);
 }
 
+function mostrarBarraCarga() {
+  barraCargaVisible = true;
+  pintarBarraCarga();
+}
+
 function ocultarBarraCarga() {
-  $('#amigos-popover-cuerpo')?.querySelector('.amigos-loading-bar')?.remove();
+  barraCargaVisible = false;
+  pintarBarraCarga();
 }
 
 function pintarContenido(pendientes) {
   const cuerpo = $('#amigos-popover-cuerpo');
 
   if (amigosCache.length === 0 && pendientes === 0) {
-    cuerpo.innerHTML = `
-      <p class="amigos-popover-vacio">Aún no tienes amigos<br><a class="amigos-popover-link" href="/?amigos"><u>Toca aquí para buscar amigos</u></a> y enviarles animes.</p>`;
+    // Vacío real solo si listarAmigos ya respondió; si no, la primera
+    // carga aún está en curso (p. ej. la bandeja repinta antes).
+    cuerpo.innerHTML = amigosCargados
+      ? `<p class="amigos-popover-vacio">Aún no tienes amigos<br><a class="amigos-popover-link" href="/?amigos"><u>Toca aquí para buscar amigos</u></a> y enviarles animes.</p>`
+      : '<span class="span-carga amigos-popover-login">Cargando...</span>';
+    pintarBarraCarga();
     return;
   }
 
@@ -983,6 +1006,7 @@ function pintarContenido(pendientes) {
       <a class="amigos-popover-enviar amigos-popover-ver-sol" href="/?amigos&tab=solicitudes">Ver <svg viewBox="0 0 24 24" width="14" height="14" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 12H18M18 12L13 7M18 12L13 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
     lista.appendChild(itemSol);
   }
+  pintarBarraCarga();
 }
 
 function pintarEstadosPopover() {
@@ -1122,6 +1146,7 @@ export function activarFeedAmigos() {
 }
 
 observarSesion(user => {
+  sesionResuelta = true;
   if (user) {
     hidratarBandejaCache(user.uid);
     // La bandeja queda suscrita siempre: es el canal mínimo para que
@@ -1142,11 +1167,17 @@ observarSesion(user => {
     estadoPrevioBandeja.clear();
     noLeidosMapa = new Map();
     bandejaMapa = new Map();
+    amigosCache = [];
+    amigosCargados = false;
     solicitudesPend = 0;
     cerrarNotificacion();
     pintarBadgeHeader();
     procesarInvitacion();
   }
+  // Si el popover se abrió antes de que Firebase restaurara la sesión
+  // (mostraba "Inicia sesión" o "Cargando"), se repinta con el estado
+  // real: la lista sale al instante desde la caché local.
+  if (popoverAbierto()) renderContenido();
 });
 
 async function renderContenido() {
@@ -1155,6 +1186,14 @@ async function renderContenido() {
   activarFeedAmigos();
 
   if (!usuarioActual()) {
+    if (!sesionResuelta) {
+      // Firebase aún no confirma la sesión (recarga reciente): no
+      // mostrar "Inicia sesión" a quien sí está logueado. La barra de
+      // carga sigue visible; al resolver la sesión se repinta solo.
+      cuerpo.innerHTML = '<span class="span-carga amigos-popover-login">Cargando...</span>';
+      pintarBarraCarga();
+      return;
+    }
     cuerpo.innerHTML = `
       <span class="span-carga amigos-popover-login"><span class="amigos-popover-login-sesion">Inicia sesión</span><span class="amigos-popover-login-resto"> para ver tus amigos y chatear</span></span>`;
     cuerpo.querySelector('.amigos-popover-login')?.addEventListener('click', () => {
@@ -1204,10 +1243,12 @@ async function renderContenido() {
 
     try {
       amigosCache = await pAmigos;
+      amigosCargados = true;
       guardarCacheAmigos(uid, amigosCache);
       sincronizarEstadosAmigos(amigosCache.map(a => a.uid));
     } catch (e) {
       console.error('Error cargando amigos:', e);
+      amigosCargados = true;
       if (!cache.length) {
         cuerpo.innerHTML = '<p class="amigos-popover-vacio">No se pudieron cargar tus amigos.</p>';
         return;
