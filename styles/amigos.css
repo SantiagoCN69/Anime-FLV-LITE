@@ -366,9 +366,22 @@ body.no-user .amigos-buscador input {
   flex-shrink: 0;
 }
 
-.amigo-skeleton .sk-line {
+.amigo-skeleton .sk-info {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.amigo-skeleton .sk-line {
   height: 14px;
+}
+
+.amigo-skeleton .sk-line-msg {
+  height: 11px;
+  width: 72%;
+  opacity: 0.75;
 }
 
 .sk-msg {
