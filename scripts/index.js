@@ -1831,12 +1831,13 @@ export async function cargarPopularesPreview() {
     observerAnimeCards(cards);
 
     // Mismo patrón que "Continuar Viendo": botones que desplazan la fila.
-    ['prev', 'next'].forEach(dir => {
-      const btn = section.querySelector(`.scroll-btn-${dir}`);
-      if (btn) {
-        btn.onclick = () => scrollFilaUnaTarjeta(container, dir);
-      }
-    });
+    const prev = section.querySelector('.scroll-btn-prev');
+    const next = section.querySelector('.scroll-btn-next');
+    const mostrarBotones = container.childElementCount > 0;
+    if (prev) prev.hidden = !mostrarBotones;
+    if (next) next.hidden = !mostrarBotones;
+    if (prev) prev.onclick = () => scrollFilaUnaTarjeta(container, 'prev');
+    if (next) next.onclick = () => scrollFilaUnaTarjeta(container, 'next');
 
     // El título y la tarjeta final navegan a la sección Populares completa.
     const irAPopulares = () => {

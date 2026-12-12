@@ -384,10 +384,18 @@ function bindFilterEvents() {
 
     // Flechas de la paginación: mismo patrón que los botones de "Continuar Viendo"
     const paginacionWrapper = DOM.paginacion?.closest('.pagination-wrapper');
+    const actualizarBotonesPaginacion = () => {
+        const hayPaginas = !!DOM.paginacion?.children.length;
+        paginacionWrapper?.querySelectorAll('.scroll-btn').forEach(btn => {
+            btn.hidden = !hayPaginas;
+        });
+    };
     ['prev', 'next'].forEach(dir => {
         const btn = paginacionWrapper?.querySelector(`.paginacion-scroll-${dir}`);
         if (btn && DOM.paginacion) btn.onclick = () => scrollFilaUnaTarjeta(DOM.paginacion, dir);
     });
+    if (DOM.paginacion) new MutationObserver(actualizarBotonesPaginacion).observe(DOM.paginacion, { childList: true });
+    actualizarBotonesPaginacion();
 }
 
 async function cargarAnimesConCache() {

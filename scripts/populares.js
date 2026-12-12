@@ -176,7 +176,15 @@ attachWheelScrollHorizontal(scrollContainer);
 
 // Flechas de la paginación: mismo patrón que los botones de "Continuar Viendo"
 const paginacionWrapper = scrollContainer?.closest('.pagination-wrapper');
+const actualizarBotonesPaginacion = () => {
+  const hayPaginas = !!scrollContainer?.children.length;
+  paginacionWrapper?.querySelectorAll('.scroll-btn').forEach(btn => {
+    btn.hidden = !hayPaginas;
+  });
+};
 ['prev', 'next'].forEach(dir => {
   const btn = paginacionWrapper?.querySelector(`.paginacion-scroll-${dir}`);
   if (btn && scrollContainer) btn.onclick = () => scrollFilaUnaTarjeta(scrollContainer, dir);
 });
+if (scrollContainer) new MutationObserver(actualizarBotonesPaginacion).observe(scrollContainer, { childList: true });
+actualizarBotonesPaginacion();

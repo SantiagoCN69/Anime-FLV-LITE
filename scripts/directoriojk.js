@@ -374,8 +374,16 @@ document.querySelector('#btnfiltrosjk').addEventListener('click', function() {
 // Flechas de la paginación: mismo patrón que los botones de "Continuar Viendo"
 const paginacionEl = $('pagination-directorio');
 const paginacionWrapper = paginacionEl?.closest('.pagination-wrapper');
+const actualizarBotonesPaginacion = () => {
+  const hayPaginas = !!paginacionEl?.children.length;
+  paginacionWrapper?.querySelectorAll('.scroll-btn').forEach(btn => {
+    btn.hidden = !hayPaginas;
+  });
+};
 ['prev', 'next'].forEach(dir => {
   const btn = paginacionWrapper?.querySelector(`.paginacion-scroll-${dir}`);
   if (btn && paginacionEl) btn.onclick = () => scrollFilaUnaTarjeta(paginacionEl, dir);
 });
+if (paginacionEl) new MutationObserver(actualizarBotonesPaginacion).observe(paginacionEl, { childList: true });
+actualizarBotonesPaginacion();
 attachWheelScrollHorizontal(paginacionEl);
