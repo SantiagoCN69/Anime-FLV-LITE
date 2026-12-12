@@ -675,20 +675,23 @@ svg.cta__play {
   
 .genero a, .genero .genre-link-cargando {
   height: 25.5px;
-  padding: 4px 12px;
-  border-radius: 999px;
+  padding: 4px 0;
   font-size: .8rem;
   white-space: nowrap;
   transition: all .2s ease;
   opacity: .9;
-  &:hover {
-    filter: brightness(1.2);
+  background: none;
+  border-radius: 0;
+  backdrop-filter: none;
+  &:not(:first-child)::before {
+    content: "•";
+    margin-right: 8px;
+    opacity: .5;
   }
-}
-.genero a.cargado {
-  background-color: color-mix(in srgb, var(--btn) 20%, transparent);
-  backdrop-filter: blur(5px);
-  
+  &:hover {
+    color: var(--btn2);
+    opacity: 1;
+  }
 }
 .anime-description {
   position: relative;
