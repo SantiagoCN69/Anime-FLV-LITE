@@ -5,10 +5,10 @@ const themes = {
     p: '#121A2B',
     b: '#0A0F1C',
     t1: '#EEF2F8',
-    t2: '#7FC4D6',
+    t2: '#8B9DB5',
     br: '#243049',
-    btn: '#3F6FD8',
-    btn2: '#2D8CA6',
+    btn: '#5B8CFF',
+    btn2: '#9D6BFF',
     bgt: '238, 242, 248',
     bgti: '10, 15, 28'
     },
@@ -20,7 +20,7 @@ const themes = {
     t2: '#E0A3B5',
     br: '#3A2E34',
     btn: '#B54A6F',
-    btn2: '#C2705F',
+    btn2: '#D470B0',
     bgt: '244, 238, 240',
     bgti: '18, 16, 19'
     },
@@ -31,8 +31,8 @@ const themes = {
     t1: '#F2EEF6',
     t2: '#BFA3DD',
     br: '#302838',
-    btn: '#a970ff',     
-    btn2: '#B8688F',
+    btn: '#a970ff',
+    btn2: '#7C9AFF',
     bgt: '242, 238, 246',
     bgti: '14, 11, 20'
     },
@@ -44,7 +44,7 @@ ambar: {
     t2: '#EF6254',
     br: '#24282A',
     btn: '#EF6254',
-    btn2: '#55A89D',
+    btn2: '#4DC9A8',
     bgt: '241, 240, 236',
     bgti: '12, 14, 15'
     }

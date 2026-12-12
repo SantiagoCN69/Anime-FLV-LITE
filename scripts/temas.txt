@@ -23,11 +23,13 @@ t1 (texto principal):
 // Color de texto de alta prioridad.
 // Debe tener máximo contraste y ser fácil de leer.
 // Se usa para contenido importante.
+// bgt debe coincidir con el valor RGB de t1.
 
 t2 (texto/acento activo):
 // Color para elementos interactivos en estado activo.
 // No es para lectura continua.
 // Se usa para resaltar selección o foco visual.
+// En el tema nocturno es gris azulado (#8B9DB5) para ser sobrio y profesional.
 
 br (border):
 // Color para separaciones visuales.
@@ -38,16 +40,46 @@ btn (color primario de acción):
 // Representa acciones importantes (clic, confirmación, foco).
 
 btn2 (color secundario de acción):
-// Color complementario al principal.
+// Color complementario al principal según teoría del color.
 // Se usa en gradientes o variaciones visuales.
+// Armonías utilizadas:
+//   - Análogo: colores adyacentes en el círculo cromático (nocturno, sakura, anizen)
+//   - Complementario: colores opuestos (ambar: rojo-naranja vs turquesa)
+//
+// Detalle por tema:
+//   - nocturno: btn azul (222°) + btn2 púrpura (270°) - análogo con contraste
+//   - sakura: btn rosa (343°) + btn2 magenta (327°) - análogo
+//   - anizen: btn púrpura (270°) + btn2 azul-púrpura (230°) - análogo
+//   - ambar: btn rojo-naranja (7°) + btn2 turquesa (175°) - complementario (~180°)
 
 bgt (background transparente claro):
 // Valores RGB para generar transparencias claras.
 // Se usa con rgba() para overlays suaves sobre fondos oscuros.
+// Debe coincidir con el valor RGB de t1.
 
 bgti (background transparente oscuro):
 // Valores RGB para transparencias oscuras.
 // Se usa con rgba() para overlays y capas translúcidas sobre el propio fondo del tema.
+// Debe coincidir con el valor RGB de b.
+
+/**
+* 🔄 Sincronización de temas:
+*
+* * localStorage.theme: Tema seleccionado localmente (persiste sin sesión)
+* * Firestore (usuarios/{uid}.theme): Tema guardado en la nube (sincroniza entre dispositivos)
+* * Evento 'themeChanged': Se dispara cuando cambia el tema para actualizar la UI
+* * window.AniZenThemes: Objeto global expuesto por tema.js con themes, applyTheme, DEFAULT_THEME
+*
+* Archivos relacionados:
+* * scripts/tema.js: Define los temas y aplica las variables CSS
+* * scripts/theme-dots.js: Genera el selector visual de temas (círculos de color)
+* * scripts/firebase-login.js: Carga/sincroniza tema desde Firestore
+* * scripts/preferencias.js: Gestión de temas en página de preferencias
+*
+* Ubicaciones del selector:
+* * preferencias.html: Sección "Tema visual"
+* * Modal de login (firebase-login.js): Fila de theme-dots al final
+*/
 
 /**
 
@@ -57,4 +89,5 @@ bgti (background transparente oscuro):
 * * Mantiene consistencia visual en toda la app
 * * Facilita crear temas (dark, light, personalizados)
 * * Mejora la organización del código CSS/JS
+* * Sincronización entre dispositivos vía Firebase
     */

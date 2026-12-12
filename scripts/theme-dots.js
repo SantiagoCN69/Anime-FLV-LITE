@@ -1,9 +1,9 @@
 // Selector de temas con círculos de color. Requiere scripts/tema.js cargado
 // (expone window.AniZenThemes); si no está, usa colores de respaldo.
-const DEFAULT_THEME = 'sakura';
+const DEFAULT_THEME = 'anizen';
 const FALLBACK_ORDER = ['nocturno', 'sakura', 'anizen', 'ambar'];
 const FALLBACK_COLORS = {
-  nocturno: '#3F6FD8',
+  nocturno: '#5B8CFF',
   sakura: '#B54A6F',
   anizen: '#a970ff',
   ambar: '#EF6254',

@@ -42,15 +42,15 @@
   
 }
 html {
-  --p: #181323;
-  --b: #0D0A16; 
-  --t1: #F8FAFC;
-  --t2: #C084FC;
-  --br: #2D2340;
-  --btn: #A855F7;
-  --btn2: #EC4899;
-  --bgt: 255, 255, 255;
-  --bgti: 13, 10, 22;
+  --p: #1A1622;
+  --b: #0E0B14;
+  --t1: #F2EEF6;
+  --t2: #BFA3DD;
+  --br: #302838;
+  --btn: #a970ff;
+  --btn2: #7C9AFF;
+  --bgt: 242, 238, 246;
+  --bgti: 14, 11, 20;
 
   overflow-x: hidden;
   scrollbar-gutter: stable;
