@@ -67,13 +67,14 @@ body {
   position: relative;
 }
 
-.content-section:not(.hidden)::after {
-  content: "";
+#fondo-main {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
   display: block;
   position: fixed;
   inset: 0;
-  background: url('../img/fondo.png') no-repeat center / cover;
-  /* opacity: 0.03; */
   pointer-events: none;
   z-index: -2;
   animation: fondoimagen 1s ease-in-out forwards;
@@ -199,10 +200,12 @@ header {
   width: 100%;
   margin: 0 auto;
   height:70px;
-  background: var(--b);
   gap:1rem;
   border-bottom: 1px solid var(--br);
   transition: background-color .3s ease, border-bottom .3s ease;
+  
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
 
 }
 .scrolled {
@@ -564,7 +567,6 @@ body:has(header.search-active) .logout-modal {
 }
 /* Sidebar (barra lateral izquierda) */
 .sidebar {
-  background: var(--b);
   overscroll-behavior-y: contain;
   display: flex;
   flex-direction: column;

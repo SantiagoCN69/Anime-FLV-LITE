@@ -8,11 +8,11 @@
   color-mix(in srgb, var(--btn) 7%, transparent) 55%,
   transparent 100%
 );
-position: fixed;
-top: 70px;
-left: 0px;
-width: 100%;
-height: 550px;
+position: absolute;
+top: -2rem;
+left: -2rem;
+width: calc(100% + 4rem);
+height: calc(550px + 4rem);
 z-index: -1;
 }
 
