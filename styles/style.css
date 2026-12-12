@@ -1743,7 +1743,7 @@ h4 {
 }
 
 #confirm-login {
-  color: var(--btn);
+  color: var(--btn2);
 }
 
 .logout-modal button::before,
@@ -1761,7 +1761,7 @@ h4 {
   mask-size: contain;
 }
 #confirm-login::before {
-  background-color: var(--btn);
+  background-color: var(--btn2);
     -webkit-mask-image: url("../icons/enter.svg");
   mask-image: url("../icons/enter.svg");
 }
@@ -1799,7 +1799,7 @@ h4 {
   border-radius: 18px;
 }
 #confirm-login:hover {
-  background: color-mix(in srgb, var(--btn) 10%, transparent);
+  background: color-mix(in srgb, var(--btn2) 10%, transparent);
 }
 #confirm-logout {
   color: #ff4d4d;
