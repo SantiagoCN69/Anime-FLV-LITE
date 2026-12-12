@@ -73,7 +73,7 @@ body {
   position: fixed;
   inset: 0;
   background: url('../icons/fondo/fondo.png') no-repeat center / cover;
-  opacity: 0.04;
+  opacity: 0.03;
   pointer-events: none;
   z-index: -2;
 }
