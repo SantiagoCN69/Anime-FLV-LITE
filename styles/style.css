@@ -1994,6 +1994,13 @@ h4 {
   grid-area: container4;
 }
 
+/* Variante que se muestra encima de los resultados de búsqueda cuando la
+   coincidencia es débil: se separa del grid con sombra y margen inferior. */
+.recomendaciones-ia-busqueda--superior {
+  margin-bottom: 1.5rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .35);
+}
+
 /* Keyframes para ejecutar el desplazamiento de coordenadas del fondo */
 @keyframes moverFondoGradient {
   0% {
@@ -3340,10 +3347,6 @@ textarea {
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s;
-}
-
-.amigos-popover-pie button:hover {
-  background: color-mix(in srgb, var(--btn) 18%, transparent);
 }
 
 .amigos-popover-vacio {

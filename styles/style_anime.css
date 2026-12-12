@@ -101,15 +101,15 @@ body.pagina-anime header {
   padding-inline: 2rem;
   display: grid;
   grid-template-columns:
-    minmax(200px, 20%)
-    minmax(0, 1fr);
+    200px
+    1fr;
   /* grid-template-rows: auto auto auto; */
   grid-template-areas: 
     "container1 container2"
     "container3 container3"
     "container4 container4"
     "container5 container5";
-  gap: 55px;
+  gap: 3rem 2rem;
   height: fit-content;
   position: unset;
 }
@@ -482,11 +482,11 @@ svg.cta__play {
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
-  min-height: 22px;
+  min-height: 20px;
   z-index: 1;
 }
 #info1 a {
-  height: 22px;
+  height: 20px;
   font-size: 1rem;
   font-weight: 500;
   opacity: .9;
@@ -496,8 +496,12 @@ svg.cta__play {
   font-family: 'Oxanium', sans-serif;
 }
 @media (max-width: 500px) {
+  #info1 {
+    min-height: 18px;
+  }
   #info1 a {
     font-size: 0.9rem;
+    height: 18px;
   }
 }
 
