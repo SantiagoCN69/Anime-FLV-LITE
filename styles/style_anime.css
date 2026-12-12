@@ -101,7 +101,7 @@ body.pagina-anime header {
   padding-inline: 2rem;
   display: grid;
   grid-template-columns:
-    209px
+    200px
     1fr;
   /* grid-template-rows: auto auto auto; */
   grid-template-areas: 
