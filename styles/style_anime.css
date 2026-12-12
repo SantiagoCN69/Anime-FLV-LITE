@@ -682,7 +682,7 @@ svg.cta__play {
   background: none;
   border-radius: 0;
   backdrop-filter: none;
-  &:not(:first-child)::before {
+  &:not(:first-child):not(.genre-link-cargando)::before {
     content: "•";
     margin-right: 8px;
     opacity: .5;
