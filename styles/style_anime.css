@@ -677,7 +677,7 @@ svg.cta__play {
   font-size: .8rem;
   white-space: nowrap;
   transition: all .2s ease;
-  opacity: .9;
+  opacity: .8;
   background: none;
   border-radius: 0;
   backdrop-filter: none;
@@ -686,10 +686,13 @@ svg.cta__play {
     margin-right: 8px;
     opacity: .5;
     color: var(--t1);
+    text-decoration: none;
   }
   &:hover {
-    color: var(--btn);
     opacity: 1;
+    .genre-texto {
+      text-decoration: underline;
+    }
   }
 }
 .anime-description {

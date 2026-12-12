@@ -111,7 +111,10 @@ const renderGeneros = (container, generos) => {
 
     generosUnicos.slice(0, 5).forEach(g => {
       const a = document.createElement('a');
-      a.textContent = g;
+      const span = document.createElement('span');
+      span.className = 'genre-texto';
+      span.textContent = g;
+      a.appendChild(span);
       a.className = 'genre-link';
       const generoUrl = g.toLowerCase() === 'aventuras' ? 'aventura' : g;
       a.href = `/?DirectorioAV1&genre=${quitarTildesYEspacios(generoUrl)}`;
