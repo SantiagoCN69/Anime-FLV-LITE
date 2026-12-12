@@ -352,6 +352,15 @@ document.addEventListener('pointermove', (e) => {
   }
 }, { passive: true });
 
+// El click a suprimir es el del MISMO gesto de la pulsación larga: se
+// produce tras el pointerup y antes de cualquier pointerdown nuevo. Si
+// el navegador no lo dispara, el flag quedaría activo y se tragaría el
+// siguiente toque real (p. ej. el tap en el overlay): por eso cualquier
+// pointerdown nuevo lo invalida.
+document.addEventListener('pointerdown', () => {
+  clickSuprimido = false;
+}, true);
+
 document.addEventListener('click', (e) => {
   if (!clickSuprimido) return;
   clickSuprimido = false;
