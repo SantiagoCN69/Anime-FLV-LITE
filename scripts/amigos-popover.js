@@ -329,7 +329,11 @@ function detectarAnimeEnUrl() {
   const params = new URLSearchParams(location.search);
   const id = params.get('id') || params.get('ver') || params.get('anime');
   if (!id) return null;
-  const ep = Number(params.get('episode'));
+  // Ojo: Number(null) === 0, así que el parámetro ausente debe ser NaN
+  // antes de validar; si no, capitulo queda en 0 y todo lo que mira
+  // `capitulo != null` (botón "Enviar Ep", "· Ep 0", episode=0) falla.
+  const epParam = params.get('episode');
+  const ep = epParam ? Number(epParam) : NaN;
   return {
     id,
     params,
@@ -357,7 +361,8 @@ function leerAnimeCacheLocal(id) {
 async function obtenerAnimeContextual() {
   const ctx = detectarAnimeEnUrl();
   if (!ctx) return null;
-  if (animeContexto?.id === ctx.id && animeContexto?.capitulo === ctx.capitulo && animeContexto._resuelto) return animeContexto;
+  if (animeContexto?.id === ctx.id && animeContexto?.capitulo === ctx.capitulo
+    && animeContexto.esVer === ctx.esVer && animeContexto._resuelto) return animeContexto;
   if (animeCargando?.id === ctx.id && animeCargando?.capitulo === ctx.capitulo) return animeCargando.promise;
 
   const promise = (async () => {
@@ -1208,7 +1213,8 @@ async function renderContenido() {
   const ctx = detectarAnimeEnUrl();
   if (!ctx) {
     animeContexto = null;
-  } else if (animeContexto?.id !== ctx.id || animeContexto?.capitulo !== ctx.capitulo) {
+  } else if (animeContexto?.id !== ctx.id || animeContexto?.capitulo !== ctx.capitulo
+    || animeContexto?.esVer !== ctx.esVer) {
     const enCache = leerAnimeCacheLocal(ctx.id);
     const slugBonito = ctx.id.replaceAll('-', ' ');
     animeContexto = {
