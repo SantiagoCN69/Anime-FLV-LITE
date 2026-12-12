@@ -646,6 +646,25 @@ function guardarCacheLeidos(convId, set) {
   } catch {}
 }
 
+// Borrador del input por amigo (azBorrador:<uid>): sobrevive a recargas
+// y a cambiar de chat, que es donde se perdía el texto a medio escribir.
+// Se indexa por uid del amigo porque está disponible al instante en
+// abrirChat, antes de que exista el convId.
+function leerBorradorChat(amigoUid) {
+  try {
+    return localStorage.getItem(`azBorrador:${amigoUid}`) || '';
+  } catch {
+    return '';
+  }
+}
+
+function guardarBorradorChat(amigoUid, texto) {
+  try {
+    if (texto) localStorage.setItem(`azBorrador:${amigoUid}`, texto);
+    else localStorage.removeItem(`azBorrador:${amigoUid}`);
+  } catch {}
+}
+
 function ultimoIdMensaje(mensajes) {
   return mensajes
     .map(mensaje => mensaje?.id)
@@ -853,6 +872,14 @@ function urlTieneAmigo(query) {
 
 async function abrirChat(amigo) {
   cerrarMenuChat();
+  // El input es compartido entre chats: guardar el borrador del chat
+  // saliente y restaurar el del entrante, cada uno en su clave.
+  if (amigoActivo && amigoActivo.uid !== amigo.uid && els.inputMensaje) {
+    guardarBorradorChat(amigoActivo.uid, els.inputMensaje.value);
+  }
+  if (els.inputMensaje) {
+    els.inputMensaje.value = leerBorradorChat(amigo.uid);
+  }
   if (chatEntradaActiva) {
     chatEntradaActiva.vistos = idsMensajesVistos;
     chatEntradaActiva.leidos = idsMensajesLeidos;
@@ -1370,6 +1397,10 @@ if (els.inputMensaje) {
   });
 }
 
+els.inputMensaje?.addEventListener('input', () => {
+  if (amigoActivo?.uid) guardarBorradorChat(amigoActivo.uid, els.inputMensaje.value);
+});
+
 els.inputMensaje?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
@@ -1385,6 +1416,7 @@ els.formMensaje?.addEventListener('submit', async (e) => {
   const texto = els.inputMensaje.value.trim();
   if (!texto || !amigoActivo?.convId) return;
   els.inputMensaje.value = '';
+  guardarBorradorChat(amigoActivo.uid, '');
   els.inputMensaje.focus({ preventScroll: true });
   chatLeidoPorOtro = false;
   forzarScrollFondo = true;
