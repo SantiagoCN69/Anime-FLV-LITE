@@ -1,7 +1,6 @@
 @import url('fonts.css');
 
 
-
 /* Aplicamos la animación solo a los elementos que NO tengan la clase .no-animation */
 
 .animaciones-off *, .animaciones-off *::before, .animaciones-off *::after {
@@ -67,6 +66,18 @@ body {
   overflow-y: auto;
   position: relative;
 }
+
+.content-section:not(.hidden)::after {
+  content: "";
+  display: block;
+  position: fixed;
+  inset: 0;
+  background: url('../icons/fondo/fondo.png') no-repeat center / cover;
+  opacity: 0.04;
+  pointer-events: none;
+  z-index: -2;
+}
+
 .animaciones-off #destellosfondo {
   display: none !important;
 }
