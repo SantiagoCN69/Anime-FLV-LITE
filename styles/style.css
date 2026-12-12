@@ -78,6 +78,8 @@ body {
   pointer-events: none;
   z-index: -2;
   animation: fondoimagen 1s ease-in-out forwards;
+  filter: blur(0px);
+  opacity: 0.03;
 }
 @keyframes fondoimagen {
   0% { filter: blur(10px); opacity: 0;}
