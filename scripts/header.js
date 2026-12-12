@@ -500,10 +500,9 @@ function mostrarResultados(data, searchTerm, searchId) {
       observerAnimeCards(cards);
       const hayPocos = hayPocosCoincidencias(resultados, searchTerm);
       if (hayPocos) {
-        agregarBotonBuscarIA(resultadosContainer, searchTerm, 'antes');
-      }
-      if (!hayPocos) {
-        agregarBotonBuscarIA(resultadosContainer, searchTerm, 'despues');
+        mostrarSeccionIAAntesDe(resultadosContainer, searchTerm, searchId);
+      } else {
+        agregarBotonBuscarIA(resultadosContainer, searchTerm);
       }
     } else {
       seccionResultados?.classList.remove('hidden');
@@ -554,10 +553,9 @@ function mostrarResultados(data, searchTerm, searchId) {
     observerAnimeCards(cards);
     const hayPocos = hayPocosCoincidencias(resultados, searchTerm);
     if (hayPocos) {
-      agregarBotonBuscarIA(busquedasContainer, searchTerm, 'antes');
-    }
-    if (!hayPocos) {
-      agregarBotonBuscarIA(busquedasContainer, searchTerm, 'despues');
+      mostrarSeccionIAAntesDe(busquedasContainer, searchTerm, searchId);
+    } else {
+      agregarBotonBuscarIA(busquedasContainer, searchTerm);
     }
   }
 }
@@ -584,30 +582,36 @@ function hayPocosCoincidencias(resultados, searchTerm) {
   return debeMostrarBoton;
 }
 
-function agregarBotonBuscarIA(container, searchTerm, posicion) {
-  if (!container || container.querySelector(`.cta-busqueda-ia[data-posicion="${posicion}"]`)) return;
+// Cuando la búsqueda es débil se muestran las recomendaciones de la IA
+// directamente arriba de los resultados, sin pedir un clic extra.
+function mostrarSeccionIAAntesDe(container, searchTerm, searchId) {
+  if (!container || container.parentElement?.querySelector(':scope > #recomendaciones-ia-busqueda')) return;
+
+  const iaSection = document.createElement('div');
+  iaSection.innerHTML = IA_SECTION_HTML.trim();
+  const iaBlock = iaSection.firstElementChild;
+  iaBlock.classList.add('recomendaciones-ia-busqueda--superior');
+  container.insertAdjacentElement('beforebegin', iaBlock);
+
+  cargarRecomendacionesIA(searchTerm, searchId);
+}
+
+function agregarBotonBuscarIA(container, searchTerm) {
+  if (!container || container.querySelector('.cta-busqueda-ia')) return;
 
   const cta = document.createElement('div');
   cta.className = 'cta-busqueda-ia';
-  cta.dataset.posicion = posicion;
   const boton = document.createElement('a');
   boton.className = 'btn-buscar-ia';
   boton.href = `/?Recomendaciones&q=${encodeURIComponent(searchTerm)}`;
-  boton.innerHTML = `<span>${posicion === 'antes' ? 'Mejorar la búsqueda con IA' : 'Buscar recomendaciones con IA'}</span>`;
+  boton.innerHTML = '<span>Buscar recomendaciones con IA</span>';
 
   const mensaje = document.createElement('p');
   mensaje.className = 'cta-busqueda-ia-mensaje';
-  mensaje.textContent = posicion === 'antes'
-    ? 'Estos resultados no coinciden? Prueba con la IA.'
-    : '¿No encontraste exactamente lo que buscabas? Cuéntale a la IA qué tipo de anime quieres ver.';
+  mensaje.textContent = '¿No encontraste exactamente lo que buscabas? Cuéntale a la IA qué tipo de anime quieres ver.';
   cta.append(mensaje, boton);
 
-  const primeraTarjeta = container.querySelector('.anime-card');
-  if (posicion === 'antes') {
-    container.insertBefore(cta, primeraTarjeta || null);
-  } else {
-    container.appendChild(cta);
-  }
+  container.appendChild(cta);
 }
 
 // === REDIRECCIÓN ===

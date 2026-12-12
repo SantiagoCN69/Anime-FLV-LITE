@@ -77,7 +77,10 @@ export function parseAnimeNamesFromResponse(text, max = 5) {
   );
 
   if (validos.length < MINIMO_TITULOS_VALIDOS) {
-    console.warn('[AI] La IA no devolvió una lista válida de títulos.');
+    console.warn('[AI] La IA no devolvió una lista válida de títulos.', {
+      crudos,
+      respuestaCruda: String(text || '').slice(0, 500)
+    });
     return [];
   }
 
@@ -144,8 +147,13 @@ export async function fetchRecommendationsFromIA(searchTerm, signal) {
 }
 
 export async function fetchRecommendationsFromPrompt(prompt, signal, max = 5) {
-  const respuesta = await fetchIAResponse(prompt, signal);
-  const nombres = parseAnimeNamesFromResponse(respuesta, max);
+  // El modelo a veces devuelve vacío o menos de 3 títulos válidos
+  // (razonamiento que consume los tokens o listas incompletas):
+  // se reintenta una vez antes de rendirse.
+  let nombres = parseAnimeNamesFromResponse(await fetchIAResponse(prompt, signal), max);
+  if (!nombres.length && !signal?.aborted) {
+    nombres = parseAnimeNamesFromResponse(await fetchIAResponse(prompt, signal), max);
+  }
 
   if (!nombres.length) return [];
 
@@ -204,6 +212,13 @@ export async function fetchSugerenciasAnime(cacheKey, prompt, max = 7) {
   return promesa;
 }
 
+// Contenedor visual de cada grid: la sección de sugerencias de anime/ver
+// o el bloque .recomendaciones-ia-busqueda de la búsqueda. Si la carga
+// falla se oculta entero: un bloque roto queda peor que no mostrarlo.
+function contenedorDeGrid(grid) {
+  return grid?.closest('section, .recomendaciones-ia-busqueda') || null;
+}
+
 export async function loadIaRecommendationsIntoGrid({
   searchTerm,
   prompt,
@@ -217,6 +232,9 @@ export async function loadIaRecommendationsIntoGrid({
 }) {
   if (!grid) return;
 
+  const contenedor = contenedorDeGrid(grid);
+  if (contenedor) contenedor.style.display = '';
+
   try {
     const promptFinal = prompt || buildSimilarAnimePrompt(searchTerm);
     const animes = cacheKey
@@ -228,8 +246,7 @@ export async function loadIaRecommendationsIntoGrid({
     grid.innerHTML = '';
 
     if (!animes.length) {
-      grid.innerHTML =
-        '<span class="span-carga">No se pudieron generar recomendaciones</span>';
+      if (contenedor) contenedor.style.display = 'none';
       return;
     }
 
@@ -245,10 +262,8 @@ export async function loadIaRecommendationsIntoGrid({
   } catch (error) {
     if (error.name === 'AbortError' || isStale?.()) return;
 
-    console.error('[AI] Error al cargar recomendaciones:', error);
-
-    grid.innerHTML =
-      '<span class="span-carga">No se pudieron generar recomendaciones</span>';
+    console.warn('[AI] Error al cargar recomendaciones:', error);
+    if (contenedor) contenedor.style.display = 'none';
   }
 }
 
