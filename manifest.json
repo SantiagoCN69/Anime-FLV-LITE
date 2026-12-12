@@ -32,18 +32,6 @@
     "screenshots": [],
     "shortcuts": [
         {
-            "name": "Últimos Episodios",
-            "short_name": "Últimos",
-            "description": "Ver los últimos episodios añadidos",
-            "url": "/index.html?Ultimos-Episodios",
-            "icons": [
-                {
-                    "src": "icons/icon.png",
-                    "sizes": "96x96"
-                }
-            ]
-        },
-        {
             "name": "Directorio",
             "short_name": "Directorio",
             "description": "Explorar el directorio de anime",
@@ -51,7 +39,21 @@
             "icons": [
                 {
                     "src": "icons/icon.png",
-                    "sizes": "96x96"
+                    "sizes": "96x96",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "Listas",
+            "short_name": "Listas",
+            "description": "Ver tus animes guardados, viendo y pendientes",
+            "url": "/index.html?Lista",
+            "icons": [
+                {
+                    "src": "icons/icon.png",
+                    "sizes": "96x96",
+                    "type": "image/png"
                 }
             ]
         },
@@ -63,31 +65,21 @@
             "icons": [
                 {
                     "src": "icons/icon.png",
-                    "sizes": "96x96"
+                    "sizes": "96x96",
+                    "type": "image/png"
                 }
             ]
         },
         {
-            "name": "Populares",
-            "short_name": "Populares",
-            "description": "Ver los animes más populares",
-            "url": "/index.html?Populares",
+            "name": "Amigos",
+            "short_name": "Amigos",
+            "description": "Chatear y compartir anime con tus amigos",
+            "url": "/index.html?amigos",
             "icons": [
                 {
                     "src": "icons/icon.png",
-                    "sizes": "96x96"
-                }
-            ]
-        },
-        {
-            "name": "Horarios",
-            "short_name": "Horarios",
-            "description": "Ver horarios de emisión de anime",
-            "url": "/index.html?Horarios",
-            "icons": [
-                {
-                    "src": "icons/icon.png",
-                    "sizes": "96x96"
+                    "sizes": "96x96",
+                    "type": "image/png"
                 }
             ]
         }

@@ -1,56 +1,54 @@
 (() => {
-const themes = {
+    const themes = {
+        nocturno: {
+            p: '#16171A',
+            b: '#0B0C0E',
+            t1: '#F1F2F4',
+            t2: '#989CA6',
+            br: '#27292E',
+            btn: '#5B8CFF',
+            btn2: '#9D6BFF',
+            bgt: '241, 242, 244',
+            bgti: '11, 12, 14'
+        },
 
-    nocturno: {
-    p: '#121A2B',
-    b: '#0A0F1C',
-    t1: '#EEF2F8',
-    t2: '#8B9DB5',
-    br: '#243049',
-    btn: '#5B8CFF',
-    btn2: '#9D6BFF',
-    bgt: '238, 242, 248',
-    bgti: '10, 15, 28'
-    },
+        sakura: {
+            p: '#171516',
+            b: '#0D0B0C',
+            t1: '#F3F1F2',
+            t2: '#A39A9E',
+            br: '#2B2628',
+            btn: '#B54A6F',
+            btn2: '#D470B0',
+            bgt: '243, 241, 242',
+            bgti: '13, 11, 12'
+        },
 
-    sakura: {
-    p: '#201A1E',
-    b: '#121013',
-    t1: '#F4EEF0',
-    t2: '#E0A3B5',
-    br: '#3A2E34',
-    btn: '#B54A6F',
-    btn2: '#D470B0',
-    bgt: '244, 238, 240',
-    bgti: '18, 16, 19'
-    },
+        anizen: {
+            p: '#151418',
+            b: '#0B0A0D',
+            t1: '#F2F1F4',
+            t2: '#9E9AA6',
+            br: '#27252C',
+            btn: '#a970ff',
+            btn2: '#7C9AFF',
+            bgt: '242, 241, 244',
+            bgti: '11, 10, 13'
+        },
 
-    anizen: {
-    p: '#1A1622',
-    b: '#0E0B14',
-    t1: '#F2EEF6',
-    t2: '#BFA3DD',
-    br: '#302838',
-    btn: '#a970ff',
-    btn2: '#7C9AFF',
-    bgt: '242, 238, 246',
-    bgti: '14, 11, 20'
-    },
+        ambar: {
+            p: '#141718',
+            b: '#0C0E0F',
+            t1: '#F1F0EC',
+            t2: '#A39E98',
+            br: '#24282A',
+            btn: '#EF6254',
+            btn2: '#4DC9A8',
+            bgt: '241, 240, 236',
+            bgti: '12, 14, 15'
+        }
+    };
 
-ambar: {
-    p: '#141718',
-    b: '#0C0E0F',
-    t1: '#F1F0EC',
-    t2: '#EF6254',
-    br: '#24282A',
-    btn: '#EF6254',
-    btn2: '#4DC9A8',
-    bgt: '241, 240, 236',
-    bgti: '12, 14, 15'
-    }
-};
-
-    // CORRECCIÓN CRÍTICA: Cambiado el default a un tema existente
     const DEFAULT_THEME = 'anizen';
 
     const applyTheme = t => {
@@ -64,8 +62,6 @@ ambar: {
             }
         }
 
-        // Favicon según el tema activo (icon-{tema}.png en el worker)
-        // Se reemplaza el <link> y se añade ?v= para forzar la recarga en cada visita
         const urlIcono = `https://ani.zenlite.workers.dev/icons/temas/favicon-${clave}.png?v=${Date.now()}`;
         document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach(icono => {
             const nuevo = icono.cloneNode();

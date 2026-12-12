@@ -73,9 +73,14 @@ body {
   position: fixed;
   inset: 0;
   background: url('../img/fondo.png') no-repeat center / cover;
-  opacity: 0.03;
+  /* opacity: 0.03; */
   pointer-events: none;
   z-index: -2;
+  animation: fondoimagen 1s ease-in-out forwards;
+}
+@keyframes fondoimagen {
+  0% { filter: blur(10px); opacity: 0;}
+  100% { filter: blur(0); opacity: 0.03; }
 }
 
 .animaciones-off #destellosfondo {
@@ -190,7 +195,7 @@ header {
   position: fixed;
   display: flex;
   align-items: center;
-  padding: 2rem;
+  padding-inline: 1.5rem;
   width: 100%;
   margin: 0 auto;
   height:70px;
@@ -231,28 +236,20 @@ header #busqueda{
 
 
 .title {
-  height: 31px;
-  font-family: 'Oxanium', sans-serif;
-  font-weight: 700;
-  letter-spacing: 1px ;
-  font-size: 2rem;
-  white-space: nowrap;
-  color: var(--t1); 
+  height: 42px;
   display: flex;
-  white-space: nowrap;
   margin-right: auto;
   svg {
-    height: 100%;
+    height: 30px;
+    transform: translateY(3px);
+    color: var(--btn);
     filter: drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.2));
-    vertical-align: top;
   }
 }
-@media screen and (max-width: 360px) {
-  .title {
-    font-size: clamp(1.5rem, 4vw, 2rem);
-  }
-}
+
 .title a {
+  display: flex;
+  align-items: center;
   color: var(--t1) !important;
   padding: 0 !important;
   width: fit-content !important;
@@ -712,9 +709,7 @@ body:has(header.search-active) .logout-modal {
 }
 
 @media screen and (max-width: 600px) {
-  .title {
-    height: 28px;
-  }
+
   .sidebar {
     background: var(--b);
     overscroll-behavior: contain;
@@ -1414,7 +1409,6 @@ a.btn-buscar-ia:hover {
     transform: scale(1.1);
     transform-origin: center bottom;
   }
-
   /* .anime-card:hover {
     transform: translate(0, -16px);
   } */
@@ -1423,17 +1417,54 @@ a.btn-buscar-ia:hover {
     background: none;
     box-shadow: none;
   }
-  .anime-card:hover .chapter, .anime-card:hover .estado, .anime-card:hover .rating {opacity: 0;}
-  .anime-card:hover .chapter, .anime-card:hover .estado {transform: translate(-25px, 25px) scale(1.8);}
+  .anime-card:hover .chapter, .anime-card:not(.sin-link):hover .estado, .anime-card:hover .rating {opacity: 0;}
+  .anime-card:hover .chapter, .anime-card:not(.sin-link):hover .estado {transform: translate(-25px, 25px) scale(1.8);}
   .anime-card:hover .rating {transform: translate(25px, -25px) scale(1.8);}
 
   .anime-card:hover:not(.sin-link) .play-icon {transform: translate(50%, 50%);bottom: 50%;right: 50%;width: 50px;height: 50px}
-    .anime-card:hover .type {opacity: 0; transform: translate(-25px, -25px) scale(1.8);}
-    .anime-card:hover .container-img::after {
-      bottom: -50%;
-      height: 60%;
-    }
+  .anime-card:hover .type {opacity: 0; transform: translate(-25px, -25px) scale(1.8);}
+  .anime-card:hover .container-img::after {
+    bottom: -50%;
+    height: 60%;
   }
+
+  /* ===== Tarjetas sin enlace (.anime-card.sin-link) =====
+     Cuando una card no tiene link se desactiva el hover/animaciones
+     y se muestra una animación "no disponible" al interactuar. */
+.anime-card.sin-link {
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .anime-card.sin-link:hover {
+    animation: no-disponible 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+}
+
+.anime-card.sin-link:active {
+  animation: no-disponible 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes no-disponible {
+  0%, 100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translateX(-2px) rotate(-0.6deg);
+  }
+  40% {
+    transform: translateX(2px) rotate(0.6deg);
+  }
+  60% {
+    transform: translateX(-1.5px) rotate(-0.4deg);
+  }
+  80% {
+    transform: translateX(1.5px) rotate(0.4deg);
+  }
+}
+}
+
+
   .anime-card img,
   .anime-card strong {
   position: relative;
