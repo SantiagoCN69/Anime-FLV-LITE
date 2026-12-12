@@ -834,7 +834,7 @@ svg.cta__play {
 }
 
 .btn-filtro-cap.active {
-  background: var(--btn);
+  background: color-mix(in srgb, var(--btn) 30%, var(--br));
 }
 
 @media (max-width: 600px) {
