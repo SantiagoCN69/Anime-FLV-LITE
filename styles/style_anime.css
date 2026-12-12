@@ -341,6 +341,7 @@ svg.cta__play {
   white-space: nowrap;
 }
 .cta__text strong {
+  text-align: center;
   font-size: 15px;
   font-weight: 700;
 }
