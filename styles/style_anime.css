@@ -228,7 +228,7 @@ body.pagina-anime header {
   position: absolute;
   bottom: 100%;
   left: 50%;
-  transform: translateX(-50%) translateY(10px);
+  transform: translateX(-50%) translateY(-5px);
   background: linear-gradient(135deg, var(--btn), rgba(var(--btn2), 0.8));
 
   padding: 6px 12px;
@@ -386,7 +386,6 @@ svg.cta__play {
   .btn-estado:hover::after {
     opacity: 1;
     visibility: visible;
-    transform: translateX(-50%) translateY(-8px);
   }
   .btn-estado:not(#contenedor-barra-progreso):hover {
     transform: translateY(-5px);
