@@ -224,6 +224,7 @@ async function logoutConGoogle() {
     // exigen sesión, y sin esto el dispositivo seguiría recibiendo
     // avisos de la cuenta anterior.
     try { await eliminarTokenPushActual(); } catch {}
+    try { window.google?.accounts?.id?.disableAutoSelect(); } catch {}
     await signOut(auth);
     window.location.reload();
   } catch (error) {
@@ -505,6 +506,17 @@ if (btnLogin) {
 // aviso, no vuelve a aparecer durante un tiempo (de ahí el "a veces").
 
 let oneTapIntentado = false;
+let gisInicializado = false;
+
+// FedCM/One Tap no funciona dentro de WebViews nativos ni en Smart TVs:
+// se omite GIS y queda solo el botón manual con signInWithPopup.
+function esEntornoSinFedCM() {
+  if (window.Capacitor) return true;
+  const ua = navigator.userAgent || '';
+  if (/Tizen|web0S|SmartTV|Smart-TV|Android TV|BRAVIA|Viera|NetCast|aftv|aftm|AFT[BM]/i.test(ua)) return true;
+  if (/; wv\)/.test(ua)) return true;
+  return /Android/i.test(ua) && !/Chrome|Firefox|SamsungBrowser|Edge|Opera/i.test(ua);
+}
 
 async function onOneTapCredential(response) {
   try {
@@ -521,6 +533,7 @@ function iniciarOneTap() {
   if (oneTapIntentado) return;
   oneTapIntentado = true;
 
+  if (esEntornoSinFedCM()) return;
   if (!googleOneTapClientId || !document.getElementById('btn-login')) return;
 
   const script = document.createElement('script');
@@ -528,15 +541,18 @@ function iniciarOneTap() {
   script.async = true;
   script.defer = true;
   script.onload = () => {
+    if (gisInicializado) return;
     try {
       google.accounts.id.initialize({
         client_id: googleOneTapClientId,
         callback: onOneTapCredential,
         auto_select: true,
-        cancel_on_tap_outside: true,
+        use_fedcm_for_prompt: true,
+        cancel_on_tap_outside: false,
         context: 'signin',
         itp_support: true
       });
+      gisInicializado = true;
       google.accounts.id.prompt();
     } catch (error) {
       console.warn('[OneTap] Error al inicializar:', error);
