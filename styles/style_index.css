@@ -1251,7 +1251,7 @@ nav.filtros {
   text-wrap: nowrap;
   font-size: 0.7rem;
   opacity: 0.8;
-  font-weight: 700;
+  /* font-weight: 700; */
   letter-spacing: 0.05em;
 }
 .hero-badge:not(:last-child)::after {

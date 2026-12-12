@@ -689,7 +689,7 @@ svg.cta__play {
     color: var(--t1);
   }
   &:hover {
-    color: var(--btn2);
+    color: var(--btn);
     opacity: 1;
   }
 }
@@ -842,7 +842,7 @@ svg.cta__play {
 }
 
 .btn-filtro-cap.active {
-  background: color-mix(in srgb, var(--btn) 30%, var(--br));
+  background: var(--btn);
 }
 
 @media (max-width: 600px) {
