@@ -251,7 +251,7 @@ body.pagina-anime header {
 
   display: flex;
   align-items: center;
-  justify-content: start;
+  justify-content: center;
   gap: 7px;
   padding: 7.5px;
   padding-right: 14px;
@@ -330,7 +330,6 @@ svg.cta__play {
   line-height: 1.25;
 
   white-space: nowrap;
-  flex: 1;
   min-width: 0;
   overflow: hidden;
 }
