@@ -88,7 +88,7 @@ body.pagina-anime .sidebar.active ~ header {
 body.pagina-anime .title {
   text-shadow: 0 0 5px rgba(255, 255, 255, 0.1);
 }
-@media (min-width: 700px) {
+@media (min-width: 701px) {
 body.pagina-anime header {
     background: rgba(var(--bgti), .7) !important;
     -webkit-backdrop-filter: blur(30px) !important;
@@ -1071,7 +1071,7 @@ svg.cta__play {
   font-family: 'JetBrains Mono', monospace;
 }
 
-@media (min-width: 700px) {
+@media (min-width: 701px) {
   .episode-btn::after {
   content: "";
   position: absolute;
