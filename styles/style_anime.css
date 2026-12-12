@@ -687,6 +687,7 @@ svg.cta__play {
     content: "•";
     margin-right: 8px;
     opacity: .5;
+    color: var(--t1);
   }
   &:hover {
     color: var(--btn2);
