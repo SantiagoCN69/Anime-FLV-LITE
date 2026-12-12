@@ -474,15 +474,15 @@ if (btnLogin) {
     const modal = document.querySelector('.logout-modal');
     if (!modal) return;
 
+    // Reposicionar ANTES de mostrar para evitar el salto horizontal
+    const rect = btnLogin.getBoundingClientRect();
+    modal.style.top = '72.5px';
+    modal.style.left = 'auto';
+    modal.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
+
     const isShowing = modal.classList.toggle('show');
 
     if (isShowing) {
-      requestAnimationFrame(() => {
-        const rect = btnLogin.getBoundingClientRect();
-        modal.style.top = '72.5px';
-        modal.style.left = 'auto';
-        modal.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
-      });
       setTimeout(() => document.addEventListener('click', handleClickOutside), 0);
       
       window.addEventListener('scroll', () => {
