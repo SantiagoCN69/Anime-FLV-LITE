@@ -146,6 +146,7 @@ const STATIC_ASSETS = [
   '/icons/icon2.png',
 
   '/img/loading.png',
+  '/img/fondo.png',
   '/img/cat.png',
   '/icons/eye-solid.svg',
   '/icons/eye-slash-solid.svg',

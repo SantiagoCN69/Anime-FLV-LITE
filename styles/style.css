@@ -72,7 +72,7 @@ body {
   display: block;
   position: fixed;
   inset: 0;
-  background: url('../icons/fondo/fondo.png') no-repeat center / cover;
+  background: url('../img/fondo.png') no-repeat center / cover;
   opacity: 0.03;
   pointer-events: none;
   z-index: -2;
@@ -317,10 +317,9 @@ header #busqueda{
 }
 
 #btn-login img {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  transition: rotate 0.2s;
 }
 #btn-login.nouser::before {
   content: "";
