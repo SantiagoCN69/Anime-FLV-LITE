@@ -206,6 +206,7 @@ header {
   
   -webkit-backdrop-filter: blur(30px);
   backdrop-filter: blur(30px);
+  background: rgba(var(--bgti), .7) !important;
 
 }
 .scrolled {
@@ -567,6 +568,7 @@ body:has(header.search-active) .logout-modal {
 }
 /* Sidebar (barra lateral izquierda) */
 .sidebar {
+  background: rgba(var(--bgti), .7) !important; 
   overscroll-behavior-y: contain;
   display: flex;
   flex-direction: column;

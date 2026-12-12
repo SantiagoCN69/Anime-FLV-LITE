@@ -1164,11 +1164,11 @@ nav.filtros {
   background-size: cover;
   background-position: center center;
   z-index: 0;
-  height: calc(100% + 30px);
+  transform: scale(1.05);
+  transform-origin: bottom center;
 }
 
 .hero-background {
-    overflow: hidden;
     position: absolute;
     inset: 0;
 }
@@ -1460,7 +1460,8 @@ color: var(--p);
 
 .hero-slide.active .hero-slide__bg {
   opacity: 1;
-  transform: scale(1.01);
+  /* transform: scale(1.01); */
+
 }
 
 .hero-slide.active .hero-slide__content > *, .hero-slide.active .hero-slide__content > * a {
