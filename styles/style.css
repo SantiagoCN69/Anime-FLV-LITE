@@ -3001,7 +3001,7 @@ textarea {
     margin: 0;
   }
 
-  .hoja.hoja-asa::after {
+  .hoja.hoja-asa:not(.menu-quitar)::after {
     content: "";
     position: absolute;
     top: 10px;
