@@ -1633,11 +1633,29 @@ grid-template-columns: 1fr;
 
   .episode-text {
     flex: 1;
+    min-width: 0;
     filter: none !important;
     padding: 0 15px;
-    justify-content: start;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 5px;
     position: static;
     background: none;
+  }
+
+  .episode-text::after {
+    content: "No visto";
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1;
+    opacity: 0.55;
+  }
+
+  .episode-btn.ep-visto .episode-text::after {
+    content: "Visto";
+    color: var(--btn2);
+    opacity: 1;
   }
   
   .icon-eye {
