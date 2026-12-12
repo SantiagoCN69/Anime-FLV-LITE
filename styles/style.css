@@ -650,10 +650,13 @@ body:has(header.search-active) .logout-modal {
   transition: transform .2s, padding-inline .3s ease, opacity .2s ease, color .2s ease;
   opacity: .7;
   position: relative;
+  align-items: flex-end;
 }
 
 .sidebar span {
   /* font-weight: 500;  */
+  line-height: 1;
+  height: fit-content;
   font-family: 'Oxanium', sans-serif;
 }
 
