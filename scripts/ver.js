@@ -802,9 +802,9 @@ function cancelarAnimacionMini() {
 const CLAVE_POS_MINI = "azMiniPos";
 const MINI_BORDE = 8;
 const MINI_BORDE_BOTTOM = 9;
-// El header fijo mide 80px: las posiciones superiores (y el arrastre)
+// El header fijo mide 70px: las posiciones superiores (y el arrastre)
 // nunca deben meter la tarjeta debajo de él.
-const MINI_HEADER_H = 80;
+const MINI_HEADER_H = 70;
 const ESQUINAS_MINI = new Set(["tl", "tr", "bl", "br"]);
 let posMini = null;
 

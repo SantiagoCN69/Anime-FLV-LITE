@@ -92,7 +92,7 @@
 /* ================= TOP ================= */
 #indexpagination.top {
   height: 90px;
-  top: 80px;
+  top: 70px;
   transition-duration: 0.1s;
   background: transparent !important;
 
@@ -242,10 +242,10 @@
   .pagina-index #indexpagination.floating ~ footer { padding-bottom: calc(6rem + 1rem); }
   .pagina-index #indexpagination.bottom ~ footer { padding-bottom: calc(70px + 1rem); }
   .pagina-index #indexpagination.top ~ main {padding-top: calc(90px - 2rem);}
-  .pagina-index #indexpagination.bottom ~ .sidebar {height: calc(100vh - 80px - 68px);}
+  .pagina-index #indexpagination.bottom ~ .sidebar {height: calc(100vh - 70px - 68px);}
   .pagina-index #indexpagination.floating ~ .sidebar {padding-bottom: 6rem;}
   .pagina-index #indexpagination.floating, .pagina-index #indexpagination.bottom {z-index: 1000;}
-  .pagina-index #indexpagination.floating ~ #busquedas-recientes-dropdown {max-height: calc(100dvh - 80px - 28px - 80px - 12px);}
+  .pagina-index #indexpagination.floating ~ #busquedas-recientes-dropdown {max-height: calc(100dvh - 70px - 28px - 70px - 12px);}
 }
 #indexpagination.desaparecer, 
 #indexpagination.floating.desaparecer ~ #overlay {
@@ -1821,7 +1821,7 @@ body.pagina-ver #Colapsar-btn-container {
 body.pagina-anime #Busqueda-Resultados,
 body.pagina-ver #Busqueda-Resultados {
   margin-left: 2rem;
-  margin-top: calc(80px + 1.5rem);
+  margin-top: calc(70px + 1.5rem);
 }
 body.pagina-anime footer,
 body.pagina-ver footer {
@@ -1932,7 +1932,7 @@ body.pagina-amigos:has(.sidebar.active) header {
 @media screen and (max-width: 600px) {
   body.pagina-anime #Busqueda-Resultados,
   body.pagina-ver #Busqueda-Resultados {
-    margin-top: calc(80px + 1rem);
+    margin-top: calc(70px + 1rem);
   }
 
   body.pagina-amigos .sidebar {

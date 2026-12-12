@@ -182,7 +182,7 @@ header {
   padding: 2rem;
   width: 100%;
   margin: 0 auto;
-  height:80px;
+  height:70px;
   background: var(--b);
   gap:1rem;
   border-bottom: 1px solid var(--br);
@@ -269,7 +269,7 @@ header #busqueda{
 #busqueda {
   min-width: 50px;
   flex: 1;
-  padding: 12px;
+  padding: 10px;
   padding-left: 40px;
   border: 1px solid var(--br);
   border-radius: 24px;
@@ -287,9 +287,8 @@ header #busqueda{
 }
 
 #btn-login {
-  background-color: color-mix(in srgb, var(--btn) 15%, transparent);
   padding-inline: 12px;
-  height: 46px;
+  height: 42px;
   color: var(--t1);
   border-radius: 24px;
   cursor: pointer;
@@ -298,6 +297,11 @@ header #busqueda{
   align-items: center;
   position: relative;
   font-size: .9rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  #btn-login:hover, #btn-amigos:hover, #btn-search:hover {
+    background-color: color-mix(in srgb, var(--btn) 15%, transparent);
+  }
 }
 
 #btn-login img {
@@ -330,13 +334,9 @@ header #busqueda{
 header div {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: .5rem;
 }
-@media (max-width: 600px) {
-  header div {
-    gap: 0.5rem;
-  }
-}
+
 @media (max-width: 340px) {
   header div {
     gap: 0;
@@ -396,6 +396,9 @@ header div {
   }
 
 #btn-search {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -469,10 +472,9 @@ body:has(header.search-active) .logout-modal {
 
 /* Icono de amigos: enlace al sistema social, visible en todos los tamaños */
 #btn-amigos {
-  width: 46px;
-  height: 46px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  background-color: color-mix(in srgb, var(--btn) 15%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -559,11 +561,11 @@ body:has(header.search-active) .logout-modal {
   flex-direction: column;
   z-index: 9;
   position: fixed;
-  top: 80px;
+  top: 70px;
   transform: translateX(-100%);
   color: var(--t1);
   width: 220px;
-  height: calc(100dvh - 80px);
+  height: calc(100dvh - 70px);
   left: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -706,7 +708,7 @@ body:has(header.search-active) .logout-modal {
     overscroll-behavior: contain;
     position: fixed;
     width: clamp(259px, 60%, 60%);
-    height: calc(100dvh - 80px);
+    height: calc(100dvh - 70px);
     transform: translateX(-120%);
     overflow-y: auto;
     opacity: 0;
@@ -756,7 +758,7 @@ main {
 }
 /* Contenido principal */
 .content-section {
-  margin-top:calc(80px + 2rem);
+  margin-top:calc(70px + 2rem);
   margin-inline: 2rem;
   margin-bottom: 2.5rem;
   flex-grow: 1;
@@ -1204,13 +1206,13 @@ body.pagina-ver #continuar-viendo-sidebar.cv-oculto {
 }
 #busquedas {
   width: calc(100% - 4rem);
-  margin: calc(80px + 35px + 3.5rem) auto 1.5rem;
+  margin: calc(70px + 35px + 3.5rem) auto 1.5rem;
   display: none;
 }
 .titulo-busquedas {
   color: var(--t1);
   position: absolute;
-  top: calc(80px + 2rem);
+  top: calc(70px + 2rem);
 }
 @media screen and (max-width: 600px) {
   #busquedas {
@@ -1476,7 +1478,7 @@ a.btn-buscar-ia:hover {
   padding: 10px;
   z-index: 100;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  max-height: calc(100vh - 80px - 28px);
+  max-height: calc(100vh - 70px - 28px);
   overflow-y: auto;
   animation: aparece 0.3s ease;
   transition: all 0.3s ease;
@@ -2504,7 +2506,6 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
   outline-offset: 2px;
-  border-color: var(--btn) !important;
   /* box-shadow: 0 0 0 4px color-mix(in srgb, var(--btn) 18%, transparent); */
 }
 

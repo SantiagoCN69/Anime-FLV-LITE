@@ -8,11 +8,11 @@ body.pagina-anime::before,
 body.pagina-anime::after {
   content: '';
   position: absolute;
-  top: 80px;
+  top: 70px;
   left: -2.5vw;
   width: 105vw;
   min-height: 400px;
-  height: calc(68vh - 80px);
+  height: calc(68vh - 70px);
   max-height: 600px;
   pointer-events: none;
 }
@@ -49,8 +49,8 @@ body.pagina-anime.fondo-animado::before {
 body.pagina-anime::after {
   top: 7px;
   height: 68vh;
-  min-height: calc(400px + 80px);
-  max-height: calc(600px + 80px);
+  min-height: calc(400px + 70px);
+  max-height: calc(600px + 70px);
   transform-origin: left bottom;
   background:
     /* Capa 1: Gradiente horizontal */
@@ -97,7 +97,7 @@ body.pagina-anime header {
 }
 .anime-details {
   width: 100vw;
-  padding-top: calc(80px + 6rem);
+  padding-top: calc(70px + 6rem);
   padding-inline: 2rem;
   display: grid;
   grid-template-columns:
@@ -1520,7 +1520,7 @@ margin-bottom: 2.5rem;
 }
 .anime-details {
   padding-inline: 1rem;
-  padding-top: calc(80px + 2rem);
+  padding-top: calc(70px + 2rem);
   grid-template-columns: minmax(150px, 1fr);
   grid-template-rows: auto auto auto auto auto;
   grid-template-areas: 

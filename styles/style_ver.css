@@ -52,7 +52,7 @@ body.pagina-ver .title {
   flex-direction: row;
   flex-wrap: wrap;
   gap: 2rem 1.5rem;
-  padding-top: calc(80px + 2rem);
+  padding-top: calc(70px + 2rem);
   padding-bottom: 1.5rem;
   padding-inline: 2rem;
   width: 100vw;
@@ -1323,7 +1323,7 @@ mask: url('/icons/check-svgrepo-com.svg') no-repeat center / contain;
 }
 @media screen and (max-width:600px){
    #main-ver {
-    padding-top: calc(80px + 1rem);
+    padding-top: calc(70px + 1rem);
    }
 
 
