@@ -665,7 +665,7 @@ svg.cta__play {
   gap: 5px;
   flex-wrap: nowrap;
   overflow-x: auto;
-  min-height: 25.5px;
+  min-height: 17.5px;
   z-index: 1;
   width: 100%;
   scroll-behavior: none;
@@ -674,8 +674,7 @@ svg.cta__play {
 }
   
 .genero a, .genero .genre-link-cargando {
-  height: 25.5px;
-  padding: 4px 0;
+  height: 17.5px;
   font-size: .8rem;
   white-space: nowrap;
   transition: all .2s ease;
