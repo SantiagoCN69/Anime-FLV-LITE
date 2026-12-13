@@ -1520,6 +1520,8 @@ color: #fff;
   z-index: 3;
 }
 .hero-slider__dot {
+  position: relative;
+  overflow: hidden;
   width: 22px;
   height: 3px;
   padding: 0;
@@ -1531,7 +1533,24 @@ color: #fff;
 }
 .hero-slider__dot.active {
   width: 36px;
+}
+/* La línea activa se "llena" durante la duración del slide (5.5s de
+   autoplay). El ::after se recrea al alternar .active, así que la
+   animación se reinicia sola en cada cambio de slide. */
+.hero-slider__dot.active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: var(--btn);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: hero-slider-dot-fill 5.5s linear forwards;
+}
+.hero-slider:hover .hero-slider__dot.active::after {
+  animation-play-state: paused;
+}
+@keyframes hero-slider-dot-fill {
+  to { transform: scaleX(1); }
 }
 /* @media screen and (max-width: 700px) {
   /* .hero-slider,
