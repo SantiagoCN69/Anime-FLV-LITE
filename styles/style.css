@@ -3889,21 +3889,6 @@ body.nav-pc #btn-search::before {
   -webkit-mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
   mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
 }
-body.nav-pc .search {
-  left: 0;
-  position: absolute !important;
-  width: calc(100% - 2rem);
-  margin: 1rem;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  opacity: 0;
-  transform: translateY(-20px);
-  pointer-events: none;
-  transition: opacity .3s ease, transform .3s ease;
-}
 body.nav-pc header.search-active {
   top: 0;
   z-index: 1;
@@ -3913,15 +3898,7 @@ body.nav-pc header.search-active .search {
   transform: translateY(0);
   pointer-events: auto;
 }
-body.nav-pc header.search-active .title,
-body.nav-pc header.search-active .header-nav,
-body.nav-pc header.search-active #btn-search,
-body.nav-pc header.search-active #btn-amigos,
-body.nav-pc header.search-active #btn-listas,
-body.nav-pc header.search-active #btn-login,
-body.nav-pc header.search-active #menu-toggle {
-  transform: translateY(-100px);
-}
+
 body.nav-pc #btn-close-search {
   height: 45px;
   display: flex;
@@ -3940,8 +3917,14 @@ body.nav-pc #btn-close-search::after {
 }
 
 @media (min-width: 601px) {
+  body.nav-pc .title {
+    margin-right: 0;
+  }
   body.nav-pc .header-nav {
     display: flex;
+  }
+  body.nav-pc header > div:last-child {
+    margin-left: auto;
   }
   body.nav-sidebar .header-nav {
     display: none !important;
@@ -3972,7 +3955,11 @@ body.nav-pc #btn-close-search::after {
      botón queda como "X" al final del campo (mismo ancho que el popover
      de búsquedas recientes: 313px). */
   body.nav-pc .search {
+    position: absolute !important;
     right: 1.3rem;
+    z-index: 10;
+    display: flex;
+    align-items: center;
     width: 42px;
     max-width: calc(100% - 2.6rem);
     margin: 0;
@@ -3992,24 +3979,11 @@ body.nav-pc #btn-close-search::after {
     opacity: 1;
     pointer-events: auto;
   }
-  /* En PC solo se repliega la navegación superior; el título y los botones
-     de la derecha (Listas/Amigos/Login) permanecen quietos. */
-  body.nav-pc header.search-active .title,
-  body.nav-pc header.search-active #btn-listas,
-  body.nav-pc header.search-active #btn-amigos,
-  body.nav-pc header.search-active #btn-login {
-    transform: none;
-  }
-  body.nav-pc header.search-active .header-nav,
-  body.nav-pc header.search-active #menu-toggle {
-    transform: translateY(-100px);
-  }
+
   body.nav-pc header.search-active #btn-search {
     position: relative;
     z-index: 12;
     transform: none;
-    height: 39px;
-    width: 39px;
   }
   body.nav-pc header.search-active #btn-search::before {
     width: 18px;
@@ -4025,7 +3999,7 @@ body.nav-pc #btn-close-search::after {
     height: 100%;
     padding-left: 40px;
     padding-right: 48px;
-    border: none;
+    border: none !important;
     border-radius: 0;
     background: transparent;
   }
