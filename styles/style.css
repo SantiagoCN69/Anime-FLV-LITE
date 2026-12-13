@@ -2478,11 +2478,12 @@ footer ul {
 
 footer ul li {
   overflow: hidden;
-    font-size: 0.85rem;
-    color: #d4d4d8;
-    cursor: pointer;
-    transition: color 0.2s ease;
-    text-align: center;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--t2);
+  cursor: pointer;
+  transition: color 0.3s ease;
+  text-align: center;
 }
 
 footer ul a {
@@ -2493,7 +2494,7 @@ footer ul a {
 
 footer ul a:hover,
 footer ul a:focus-visible {
-    color: var(--btn);
+    color: var(--t1);
 }
 
 footer ul li.solo-movil {
@@ -2657,14 +2658,14 @@ textarea {
     flex-shrink: 0;
     width: 14px;
     height: 14px;
-    background: var(--t1);
+    background: var(--t2);
     -webkit-mask: url('../icons/arrow-up-right.svg') no-repeat center / contain;
     mask: url('../icons/arrow-up-right.svg') no-repeat center / contain;
     transition: transform .2s ease;
   }
   footer ul a:hover::after,
   footer ul a:focus-visible::after {
-    background-color: var(--btn);
+    background-color: var(--t1);
     transform: translate(2px, -2px);
   }
   footer button {
