@@ -106,7 +106,7 @@
 /* El contador usa el mismo mecanismo ::after + data-text que el resto de secciones,
    pero con formato "N animes" en lugar del badge "Disponibles:". */
 #Lista .lista-count.cargado::after {
-  content: attr(data-text) " animes";
+  content: attr(data-text) " títulos en tu lista";
   background: none;
   border-radius: 0;
   padding: 0;
