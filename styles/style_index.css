@@ -256,16 +256,15 @@
    sin reproducir la animación de salida. */
 html.anime-directo body.pagina-anime #indexpagination,
 html.anime-directo body.pagina-ver #indexpagination,
-html.anime-directo body.pagina-amigos #indexpagination,
 html.anime-directo #indexpagination.floating ~ #overlay {
   animation: none;
   opacity: 0;
   pointer-events: none;
 }
 
-/* La barra inferior solo existe en index: en anime/ver/amigos (y su chat)
-   queda display:none en todos los tamaños, no solo opacity 0. */
-body:not(.pagina-index) #indexpagination {
+/* La barra inferior solo existe en index y amigos: en anime/ver (y su
+   chat) queda display:none en todos los tamaños, no solo opacity 0. */
+body:not(.pagina-index):not(.pagina-amigos) #indexpagination {
   display: none !important;
 }
 /* ================= ANIMACIONES ================= */
@@ -540,9 +539,12 @@ footer {
   border: 1px solid transparent;
   background: var(--p);
   display: grid;
-  height: 95px;
   grid-template-columns: 58px minmax(0, 1fr);
   column-gap: 12px;
+  row-gap: 3px;
+  align-items: center;
+  height: auto;
+  min-height: 95px;
   border-radius: 14px;
   padding: 12px;
 }
@@ -555,11 +557,8 @@ footer {
   transform: unset;
 }
 
-.layout-horizontal #historial .anime-card:hover .play-icon {
-  transform: none !important;
-}
-
 .layout-horizontal #historial .anime-card .container-img {
+  grid-row: 1 / span 2;
   border-radius: 8px;
   position: unset;
   filter: unset;
@@ -572,66 +571,37 @@ footer {
   display: none;
 }
 
-.layout-horizontal #historial .anime-card .play-icon {
-  bottom: 12px;
-  right: 12px;
-  width: 22px !important;
-  height: 22px !important;
-  transform: none;
-  background: #ffffff33;
-  z-index: 1;
-  transition: opacity .15s ease, background-color .2s ease;
-}
-
-.layout-horizontal #historial .anime-card .estado {
-  position: absolute;
-  bottom: 12px;
-  left: 82px;
-  transform: none;
-  opacity: 0.9;
-  width: 85px;
-  text-wrap: nowrap;
-  color: var(--t1);
-  padding-block: 10px;
-  z-index: 1;
-  transition: opacity .15s ease, transform .15s ease, background-color .2s ease;
-}
-
-.layout-horizontal #historial .anime-card .estado:has(img[src="/icons/circle-solid-blue.svg"]) {
-  background-color: color-mix(in srgb, #63e6be 10%, transparent);
-}
-
-.layout-horizontal #historial .anime-card .estado:has(img[src="/icons/circle-solid.svg"]) {
-  background-color: color-mix(in srgb, rgb(255, 41, 41) 10%, transparent);
-}
-
-.layout-horizontal #historial .anime-card .type {
-  top: unset;
-  bottom: 12px;
-  left: calc(85px + 82px + 9.5px);
-  transform: none;
-  opacity: 0.9;
-  padding-block: 10px;
-  color: var(--t1);
-  background-color: color-mix(in srgb, var(--t2) 10%, transparent);
-  width: 64px;
-  z-index: 1;
-  transition: opacity .15s ease, transform .15s ease, background-color .2s ease;
-}
-
-.layout-horizontal #historial .anime-card .rating {
-  top: unset;
-  bottom: 12px;
-  left: calc(85px + 82px + 9.5px + 64px + 9.5px);
-  padding-block: 10px;
-  transform: none;
-  opacity: 0.9;
-  backdrop-filter: none;
-  background-color: color-mix(in srgb, rgb(255, 244, 79) 10%, transparent);
-}
-
 .layout-horizontal #historial .anime-card strong {
+  grid-column: 2;
+  grid-row: 1;
   margin: 0;
+  height: auto;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.layout-horizontal #historial .anime-card .card-badges {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  min-height: 0;
+  align-self: flex-end;
+  overflow: hidden;
+}
+
+/* En la fila horizontal todo va en una sola línea: tipo, EP, estado,
+   rating y el play al final. */
+.layout-horizontal #historial .anime-card .card-badges .play-icon {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.layout-horizontal #historial .anime-card .card-badges .type {
+  color: color-mix(in srgb, var(--btn) 70%, var(--t1));
 }
 
 /*Directorio*/
@@ -1137,6 +1107,7 @@ nav.filtros {
 
 .hero-slider__track {
   position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
   min-height: clamp(340px, 34vw, 424px);
@@ -1157,37 +1128,27 @@ nav.filtros {
 }
 
 /* ===== 2. FONDO Y OVERLAY (Efecto Ken Burns) ===== */
-.hero-slide__bg {
+/* Capas de fondo (dos, alternadas): crossfade simple de opacidad — la
+   imagen nueva aparece sobre la anterior sin desenfoque. */
+.hero-slider__bg {
   position: absolute;
   inset: 0;
+  z-index: 0;
+  pointer-events: none;
   background-color: var(--b);
   background-size: cover;
   background-position: center center;
-  z-index: 0;
   transform: scale(1.05);
   transform-origin: bottom center;
+  opacity: 0;
+  transition: opacity .6s ease;
+}
+.hero-slider__bg.visible {
+  z-index: 1;
+  opacity: 1;
 }
 
-.hero-background {
-    position: absolute;
-    inset: 0;
-}
-/* .hero-slide::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  left: 10px;
-  transform: scale(1.02);
-  background-image: var(--bg-image);
-  background-size: cover;
-  background-position: center;
-  filter: blur(12px);
-  opacity: 0.1;
-  border-radius: 20px;
-  z-index: 0;
-  pointer-events: none;
-} */
-.hero-slide__bg::after {
+.hero-slider__bg::after {
   
   opacity: 0.95;
   content: '';
@@ -1233,6 +1194,19 @@ nav.filtros {
   opacity: .82;
 }
 
+/* El blur del botón secundario entra recién al final de la transición
+   del slide (~0.6s), como remate del efecto. */
+.hero-slide .hero-btn--secondary {
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  transition: transform .2s ease, filter .2s ease, background .2s ease,
+              -webkit-backdrop-filter .5s ease .6s, backdrop-filter .5s ease .6s;
+}
+.hero-slide.active .hero-btn--secondary {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
 .hero-slide__badges {
   display: flex;
   flex-wrap: wrap;
@@ -1256,6 +1230,13 @@ nav.filtros {
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
   /* font-weight: 700; */
   letter-spacing: 0.05em;
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  transition: -webkit-backdrop-filter .5s ease .6s, backdrop-filter .5s ease .6s;
+}
+.hero-slide.active .hero-badge {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 .hero-badge:not(:last-child)::after {
   content: "";
@@ -1448,52 +1429,25 @@ color: #fff;
   }
 }
 
-/* ===== 5. ANIMACIONES DE ENTRADA Y SALIDA ===== */
-.hero-slide__bg {
-  opacity: 0;
-  transition: opacity 0.8s ease;
-}
-
-.hero-slide__content > .hero-slide__badges,
-.hero-slide__content > .hero-slide__title,
-.hero-slide__content > .hero-slide__synopsis,
-.hero-slide__content > .hero-slide__extra-badges, 
-.hero-slide__content > .hero-slide__actions a {
+/* ===== 5. ANIMACIONES DEL CONTENIDO =====
+   El contenido del slide viejo sube y el del nuevo entra desde abajo;
+   todo el grupo anima junto, sin delays por elemento. */
+.hero-slide .hero-slide__content > * {
   opacity: 0;
   transform: translateY(40px);
-  transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: opacity .5s ease, transform .6s ease;
 }
 
-.hero-slide.active .hero-slide__bg {
-  opacity: 1;
-  /* transform: scale(1.01); */
-
-}
-
-.hero-slide.active .hero-slide__content > *, .hero-slide.active .hero-slide__content > * a {
+.hero-slide.active .hero-slide__content > * {
   opacity: 1;
   transform: translateY(0);
 }
 
-.hero-slide.active .hero-slide__badges { transition-delay: 0.05s !important; }
-.hero-slide.active .hero-slide__title { transition-delay: 0.1s !important; }
-.hero-slide.active .hero-slide__synopsis { transition-delay: 0.15s !important; }
-.hero-slide.active .hero-slide__extra-badges { transition-delay: 0.2s !important; }
-.hero-slide.active .hero-slide__actions a {
-  transition: opacity 0.5s ease 0.25s, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s, filter 0.2s ease, background 0.2s ease;
-}
-
-.hero-slide.leaving .hero-slide__bg {
-  opacity: 0;
-  transform: scale(1.05);
-  transition: opacity 0.5s ease, transform 0.5s ease;
-}
-
-.hero-slide.leaving .hero-slide__content > *, .hero-slide.leaving .hero-slide__content > * a {
+.hero-slide.leaving:not(.active) .hero-slide__content > * {
   opacity: 0;
   transform: translateY(-40px);
-  transition: opacity 0.4s ease, transform 0.4s ease;
-  transition-delay: 0s !important;
+  transition: opacity .4s ease, transform .4s ease;
+  transition-delay: 0s;
 }
 
 /* ===== 6. RESPONSIVE (Media Queries) ===== */
@@ -1520,8 +1474,6 @@ color: #fff;
   z-index: 3;
 }
 .hero-slider__dot {
-  position: relative;
-  overflow: hidden;
   width: 22px;
   height: 3px;
   padding: 0;
@@ -1533,24 +1485,7 @@ color: #fff;
 }
 .hero-slider__dot.active {
   width: 36px;
-}
-/* La línea activa se "llena" durante la duración del slide (5.5s de
-   autoplay). El ::after se recrea al alternar .active, así que la
-   animación se reinicia sola en cada cambio de slide. */
-.hero-slider__dot.active::after {
-  content: "";
-  position: absolute;
-  inset: 0;
   background: var(--btn);
-  transform: scaleX(0);
-  transform-origin: left;
-  animation: hero-slider-dot-fill 5.5s linear forwards;
-}
-.hero-slider:hover .hero-slider__dot.active::after {
-  animation-play-state: paused;
-}
-@keyframes hero-slider-dot-fill {
-  to { transform: scaleX(1); }
 }
 /* @media screen and (max-width: 700px) {
   /* .hero-slider,
@@ -1560,7 +1495,7 @@ color: #fff;
   } 
 } */
 @media screen and (max-width: 600px) {
-  .hero-slide__bg::before {
+  .hero-slider__bg::before {
     opacity: 0.95;
     content: '';
     position: absolute;
@@ -1573,7 +1508,7 @@ color: #fff;
     );
   }
 
-.hero-slide__bg::after {
+.hero-slider__bg::after {
   opacity: 0.95;
   content: '';
   position: absolute;
@@ -1585,8 +1520,11 @@ color: #fff;
     rgba(0, 0, 0, 0.25) 85%
   );
 }
-.hero-btn {
+.hero-btn--primary {
   flex:1;
+}
+.hero-btn--secondary {
+  flex:2;
 }
 .hero-slider {
   margin-inline: -1rem;
@@ -1600,7 +1538,26 @@ color: #fff;
 }
   .hero-slide__actions {
     width: calc(100% - 2rem);
-    bottom: 1.5rem;
+    bottom: 1rem;
+  }
+  /* En móvil los indicadores son círculos arriba a la derecha para no
+     quitar espacio a los botones de acción. */
+  .hero-slider__dots {
+    top: 1rem;
+    right: 1rem;
+    bottom: auto;
+    transform: none;
+  }
+  .hero-slider__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    transition: transform .25s ease, background-color .25s ease;
+  }
+  .hero-slider__dot.active {
+    width: 7px;
+    background: var(--btn);
+    transform: scale(1.25);
   }
 #indexpagination.top ~ main .hero-slider {
   margin-top: -90px;
@@ -1971,6 +1928,11 @@ body.pagina-amigos .sidebar.active {
   transform: translateX(0);
 }
 body.pagina-amigos #Colapsar-btn-container {
+  display: none;
+}
+/* En amigos la navegación es #indexpagination (como en index): el
+   sidebar queda como drawer oculto y el toggle del header no aplica. */
+body.pagina-amigos #menu-toggle {
   display: none;
 }
 body.pagina-amigos #Busqueda-Resultados {

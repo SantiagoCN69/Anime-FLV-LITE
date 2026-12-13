@@ -80,7 +80,14 @@ export function crearAnimeCard(anime, opciones = {}) {
   const esProximamente = estadoInfo?.tipo === 'proximamente';
 
   const chapterHtml = episodio ? `<span class="chapter">EP ${escapeHtml(episodio)}</span>` : '';
-  const typeHtml = (type && type.toLowerCase() !== 'desconocido') ? `<span class="type">${escapeHtml(type)}</span>` : '';
+  // MAL manda el conteo de episodios como "type" ("12 EPS"): se muestra
+  // con el estilo de capítulo, no como tipo de anime.
+  const esConteoEps = typeof type === 'string' && /^\d+\s*eps$/i.test(type.trim());
+  const typeHtml = (type && type.toLowerCase() !== 'desconocido')
+    ? (esConteoEps
+      ? `<span class="chapter">${escapeHtml(type)}</span>`
+      : `<span class="type">${escapeHtml(type)}</span>`)
+    : '';
 
   let estadoHtml = '';
   if (estadoInfo) {
@@ -96,13 +103,24 @@ export function crearAnimeCard(anime, opciones = {}) {
     ratingHtml = `<span class="rating"><img src="/icons/star-solid.svg" alt="Calificación">${displayRating}</span>`;
   }
 
-  let bodyHtml = `<strong>${safeTitle}</strong>`;
+  // SVG inline (no <img>) para que herede currentColor y tome el color del tema.
+  const playIconHtml = `<svg class="play-icon" viewBox="0 0 22 27" xmlns="http://www.w3.org/2000/svg" fill="currentColor" aria-hidden="true"><path transform="translate(-419,-571)" d="M440.415,583.554 L421.418,571.311 C420.291,570.704 419,570.767 419,572.946 L419,597.054 C419,599.046 420.385,599.36 421.418,598.689 L440.415,586.446 C441.197,585.647 441.197,584.353 440.415,583.554"/></svg>`;
+  const badgesHtml = `
+    <div class="card-badges">
+      ${typeHtml}
+      ${chapterHtml}
+      ${estadoHtml}
+      ${ratingHtml}
+      ${playIconHtml}
+    </div>`;
+
+  let bodyHtml = `<strong>${safeTitle}</strong>${badgesHtml}`;
   if (variant === 'schedule') {
     const timeText = escapeHtml(anime.time_ago || 'Sin última hora de emisión');
-    bodyHtml = `<div class="content" data-time_ago="${timeText}"><strong>${safeTitle}</strong></div>`;
+    bodyHtml = `<div class="content" data-time_ago="${timeText}"><strong>${safeTitle}</strong></div>${badgesHtml}`;
   } else if (variant === 'jk') {
     const safeSynopsis = escapeHtml(anime.synopsis || '');
-    bodyHtml = `<div class="content"><strong>${safeTitle}</strong><p class="card-synopsis">${safeSynopsis}</p></div>`;
+    bodyHtml = `<div class="content"><strong>${safeTitle}</strong><p class="card-synopsis">${safeSynopsis}</p>${badgesHtml}</div>`;
   }
 
   const card = document.createElement('a');
@@ -120,11 +138,6 @@ export function crearAnimeCard(anime, opciones = {}) {
   card.innerHTML = `
     <div class="container-img">
       <img src="${coverImage}" class="cover" alt="${safeTitle}" loading="lazy" decoding="async">
-      <img src="/icons/play-solid-trasparent.svg" class="play-icon" alt="">
-      ${chapterHtml}
-      ${estadoHtml}
-      ${ratingHtml}
-      ${typeHtml}
     </div>
     ${bodyHtml}
   `;

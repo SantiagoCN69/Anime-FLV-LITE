@@ -1324,7 +1324,7 @@ a.btn-buscar-ia:hover {
   /* El navegador omite layout/paint de tarjetas fuera de pantalla;
      contain-intrinsic-size ya estaba puesto como tamaño estimado. */
   content-visibility: auto;
-  contain-intrinsic-size: auto 172px;
+  contain-intrinsic-size: auto 205px;
   /* Evita que el header fijo tape la tarjeta al navegar con teclado/D-pad. */
   scroll-margin-top: 90px;
   transition: transform 0.2s ease;
@@ -1421,20 +1421,20 @@ a.btn-buscar-ia:hover {
     background: none;
     box-shadow: none;
   }
-  .anime-card:hover .chapter, .anime-card:not(.sin-link):hover .estado, .anime-card:hover .rating {opacity: 0;}
-  .anime-card:hover .chapter, .anime-card:not(.sin-link):hover .estado {transform: translate(-25px, 25px) scale(1.8);}
-  .anime-card:hover .rating {transform: translate(25px, -25px) scale(1.8);}
+  /* Las badges nuevas viven en .card-badges bajo el título; las que aún
+     floten sobre la portada (continue-card) conservan su animación vieja. */
+  .anime-card:hover .container-img .chapter,
+  .anime-card:not(.sin-link):hover .container-img .estado,
+  .anime-card:hover .container-img .rating {opacity: 0;}
+  .anime-card:hover .container-img .chapter,
+  .anime-card:not(.sin-link):hover .container-img .estado {transform: translate(-25px, 25px) scale(1.8);}
+  .anime-card:hover .container-img .rating {transform: translate(25px, -25px) scale(1.8);}
+  .anime-card:hover .container-img .type {opacity: 0; transform: translate(-25px, -25px) scale(1.8);}
 
-  /* El play-icon crece levemente en cualquier tarjeta para indicar que es
-     un target distinto (clic = ver episodio); solo en las que reproducen
-     directo (continue-card / ver-directo) hace la animación grande. */
-  .anime-card:not(.sin-link):hover .play-icon { transform: scale(1.4); }
   .anime-card.continue-card:hover:not(.sin-link) .play-icon {transform: translate(50%, 50%);bottom: 50%;right: 50%;width: 50px;height: 50px}
-  .anime-card.ver-directo:hover:not(.sin-link) .play-icon {transform: scale(1.1);}
   .anime-card .play-icon:hover {
     filter: brightness(1.2) !important;
   }
-  .anime-card:hover .type {opacity: 0; transform: translate(-25px, -25px) scale(1.8);}
   .anime-card:hover .container-img::after {
     bottom: -50%;
     height: 60%;
@@ -1512,6 +1512,107 @@ a.btn-buscar-ia:hover {
   -webkit-box-orient: vertical;
   line-clamp: 2;
   height: 34px;
+}
+
+/* ===== Fila de badges bajo el título =====
+   Estado, episodio, tipo, rating y play ya no floten sobre la portada:
+   van en flujo dentro de .card-badges como chips pequeños. */
+.anime-card .card-badges {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: space-between;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  margin-top: 10px;
+  margin-bottom: 8px;
+  min-height: 24px;
+}
+
+/* Badges en texto: sin fondo de píldora, cada una solo con su color. */
+.anime-card .card-badges span {
+  position: static;
+  inset: auto;
+  width: fit-content;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1.6;
+  white-space: nowrap;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  opacity: 1;
+  transform: none;
+  color: var(--t2);
+  transition: opacity .2s ease, color .2s ease;
+}
+
+.anime-card .card-badges span img {
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+}
+
+.anime-card .card-badges .chapter {
+  font-size: .72rem;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.anime-card .card-badges .estado {
+  color: var(--t1);
+}
+
+.anime-card .card-badges .estado:has(img[src="/icons/circle-solid-blue.svg"]) {
+  color: #63e6be;
+}
+
+.anime-card .card-badges .estado:has(img[src="/icons/circle-solid.svg"]) {
+  color: #ff6b6b;
+}
+
+.anime-card .card-badges .estado:has(img[src="/icons/circle-solid-yellow.svg"]) {
+  color: #fbbf24;
+}
+
+.anime-card .card-badges .rating {
+  color: #fff479;
+}
+
+.anime-card .card-badges .type {
+  color: var(--t2);
+}
+
+/* El play siempre ocupa la fila 1, columna 2 del grid. */
+.anime-card .card-badges .play-icon {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  align-self: center;
+  position: static;
+  inset: auto;
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--t1);
+  fill: var(--t1);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: transform .25s ease, color .2s ease, fill .2s ease, filter .2s ease;
+}
+
+.anime-card .card-badges .play-icon:hover {
+  color: var(--btn);
+  fill: var(--btn);
+  transform: scale(1.4);
 }
 
 .anime-card a {
@@ -2409,7 +2510,7 @@ footer .footer-bg {
   right: 0;
   height: 140px;
   width: auto;
-  opacity: .45;
+  opacity: .4;
   pointer-events: none;
   z-index: 0;
 }
@@ -2468,6 +2569,25 @@ footer .footer-logo {
 footer div span {
   font-size: 0.875rem;
   color: #71717a;
+}
+
+footer .footer-creditos {
+  margin: 0;
+  max-width: 30rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #52525b;
+}
+
+footer .footer-creditos a {
+  color: #71717a;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+footer .footer-creditos a:hover,
+footer .footer-creditos a:focus-visible {
+  color: #a1a1aa;
 }
 
 /* Lista de navegación */
@@ -2641,7 +2761,7 @@ textarea {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .4rem 1rem;
     width: 100%;
-    padding-block: 1rem;
+    padding-bottom: 1rem;
   }
   footer ul li {
     display: flex;

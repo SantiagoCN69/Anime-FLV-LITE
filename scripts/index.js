@@ -382,8 +382,10 @@ if (config && !config.flag()) {
   // La barra de navegación inferior se oculta en anime/ver: al venir de
   // una sección normal reproduce la animación de salida; en carga directa
   // ya está invisible por CSS (html.anime-directo) y no se anima.
+  // En amigos la barra sí permanece visible (es su navegación principal).
+  const esSeccionSinNav = id === 'PaginaAnime' || id === 'PaginaVer';
   const navBar = document.getElementById('indexpagination');
-  navBar?.classList.toggle('desaparecer', esSeccionPagina);
+  navBar?.classList.toggle('desaparecer', esSeccionSinNav);
 
   // Los CSS de página se cargan bajo demanda la primera vez que se entra.
   if (id === 'PaginaAnime') {
@@ -1047,7 +1049,6 @@ function generarSlideHTML(a, i, usarBannerDinamico = false) {
 
   return `
     <article class="hero-slide ${i === 0 ? 'active' : ''}" data-id="${a.id}" data-banner="${bannerUrl}">
-      <div class="hero-background"><div class="hero-slide__bg"></div></div>
       <div class="hero-slide__content">
         ${statusBadge ? `<div class="hero-slide__badges">${statusBadge}</div>` : ''}
         <h2 class="hero-slide__title">${a.title || 'Sin título'}</h2>
@@ -1134,12 +1135,44 @@ async function generarSlidesPersonalizados() {
 // muestran de inmediato y cada fondo solo se descarga cuando el slide
 // está a punto de activarse (evita saturar la conexión con todos los
 // banners a la vez).
+let heroBgFrente = 0;
+let heroBgPendiente = '';
 function aplicarFondoSlide(slide) {
+  const url = slide?.dataset.banner || '';
+  const capas = slide?.closest('.hero-slider')?.querySelectorAll('.hero-slider__bg');
+  if (!capas || !capas.length) return;
+  heroBgPendiente = url;
+  const conCapas = () => {
+    // Si se navegó a otro slide mientras cargaba, gana el último.
+    if (url !== heroBgPendiente) return;
+    if (capas.length === 1) {
+      const capa = capas[0];
+      capa.classList.add('visible');
+      if (capa.dataset.url !== url) {
+        capa.dataset.url = url;
+        capa.style.backgroundImage = url ? `url('${url}')` : 'none';
+      }
+      return;
+    }
+    const actual = capas[heroBgFrente];
+    if (actual.dataset.url === url) return;
+    const entrante = capas[1 - heroBgFrente];
+    entrante.dataset.url = url;
+    entrante.style.backgroundImage = url ? `url('${url}')` : 'none';
+    actual.classList.remove('visible');
+    entrante.classList.add('visible');
+    heroBgFrente = 1 - heroBgFrente;
+  };
+  // Esperar a que la imagen esté lista para que el fundido no se vea vacío.
+  if (!url) return conCapas();
+  const img = new Image();
+  img.onload = img.onerror = conCapas;
+  img.src = url;
+}
+
+function precargarBanner(slide) {
   const url = slide?.dataset.banner;
-  const fondo = slide?.querySelector('.hero-slide__bg');
-  if (!url || !fondo || fondo.dataset.cargado) return;
-  fondo.dataset.cargado = '1';
-  fondo.style.backgroundImage = `url('${url}')`;
+  if (url) new Image().src = url;
 }
 
 async function cargarHeroSlider() {
@@ -1167,6 +1200,8 @@ async function cargarHeroSlider() {
     // 2. Inyección única en el DOM
     container.classList.remove('hidden');
     container.innerHTML = `
+      <div class="hero-slider__bg"></div>
+      <div class="hero-slider__bg"></div>
       <div class="hero-slider__track">${slidesHTML}</div>
       <button class="hero-slider__prev" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
       <button class="hero-slider__next" aria-label="Siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -1179,13 +1214,13 @@ async function cargarHeroSlider() {
     const slidesIniciales = Array.from(container.querySelectorAll('.hero-slide'));
     const indiceActivo = slidesIniciales.findIndex(s => s.classList.contains('active'));
     aplicarFondoSlide(slidesIniciales[indiceActivo === -1 ? 0 : indiceActivo]);
-    const precargarSiguiente = () => {
-      aplicarFondoSlide(slidesIniciales[(indiceActivo + 1) % slidesIniciales.length]);
-    };
+    // Precarga todos los banners en segundo plano para que ninguno
+    // se demore al llegar su turno.
+    const precargarResto = () => slidesIniciales.forEach(precargarBanner);
     if ('requestIdleCallback' in window) {
-      requestIdleCallback(precargarSiguiente);
+      requestIdleCallback(precargarResto);
     } else {
-      setTimeout(precargarSiguiente, 300);
+      setTimeout(precargarResto, 300);
     }
 
     // 3. Cargar slides personalizados en segundo plano
@@ -1226,7 +1261,6 @@ function initHeroSliderControls(container, len) {
   if (!track) return;
 
   let curr = 0, autoId, startX = 0;
-  const leavingTimers = new WeakMap();
 
   const getSlides = () => Array.from(track.querySelectorAll('.hero-slide'));
   const getCurrentIndex = (slides) => {
@@ -1234,36 +1268,51 @@ function initHeroSliderControls(container, len) {
     return activeIndex === -1 ? Math.min(curr, Math.max(slides.length - 1, 0)) : activeIndex;
   };
 
-  const clearLeavingState = (slide) => {
+  const leavingTimers = new WeakMap();
+  const markAsLeaving = (slide) => {
     const timer = leavingTimers.get(slide);
     if (timer) clearTimeout(timer);
     slide.classList.remove('leaving');
-  };
-
-  const markAsLeaving = (slide) => {
-    clearLeavingState(slide);
-    slide.classList.remove('active');
     slide.classList.add('leaving');
     leavingTimers.set(slide, setTimeout(() => slide.classList.remove('leaving'), 500));
+  };
+
+  // Indicadores de posición (dots) debajo del carrusel.
+  const dotsEl = document.createElement('div');
+  dotsEl.className = 'hero-slider__dots';
+  container.appendChild(dotsEl);
+  const renderDots = () => {
+    const slides = getSlides();
+    const activo = getCurrentIndex(slides);
+    if (dotsEl.children.length !== slides.length) {
+      dotsEl.innerHTML = slides.map((_, i) =>
+        `<button type="button" class="hero-slider__dot${i === activo ? ' active' : ''}" data-i="${i}" aria-label="Ir a la diapositiva ${i + 1}"></button>`
+      ).join('');
+      return;
+    }
+    [...dotsEl.children].forEach((dot, i) =>
+      dot.classList.toggle('active', i === activo)
+    );
   };
 
   const goTo = (i) => {
     const slides = getSlides();
     if (slides.length < 2) return;
 
-    curr = getCurrentIndex(slides);
+    const actual = getCurrentIndex(slides);
     const next = ((i % slides.length) + slides.length) % slides.length;
-    if (curr === next) return;
+    if (actual === next) return;
 
-    markAsLeaving(slides[curr]);
+    markAsLeaving(slides[actual]);
+    slides[actual].classList.remove('active');
+    slides[next].classList.add('active');
     curr = next;
-    clearLeavingState(slides[curr]);
-    slides[curr].classList.add('active');
 
     // Descargar el fondo del slide entrante y adelantar el del siguiente
     // para que el autoplay no muestre fondos vacíos.
     aplicarFondoSlide(slides[next]);
-    aplicarFondoSlide(slides[(next + 1) % slides.length]);
+    precargarBanner(slides[(next + 1) % slides.length]);
+    renderDots();
   };
 
   const play = () => autoId = autoId || setInterval(() => goTo(curr + 1), 5500);
@@ -1272,6 +1321,12 @@ function initHeroSliderControls(container, len) {
 
   // Delegación de eventos centralizada
   container.addEventListener('click', (e) => {
+    const dot = e.target.closest('.hero-slider__dot');
+    if (dot) {
+      goTo(+dot.dataset.i);
+      reset();
+      return;
+    }
     const btn = e.target.closest('.hero-slider__prev, .hero-slider__next');
     if (btn) {
       goTo(curr + (btn.classList.contains('hero-slider__next') ? 1 : -1));
@@ -1283,11 +1338,11 @@ function initHeroSliderControls(container, len) {
   container.addEventListener('mouseenter', stop);
   container.addEventListener('mouseleave', play);
 
-  track.addEventListener('touchstart', e => { 
-    startX = e.touches[0].clientX; 
-    stop(); 
+  track.addEventListener('touchstart', e => {
+    startX = e.touches[0].clientX;
+    stop();
   }, { passive: true });
-  
+
   track.addEventListener('touchend', e => {
     const dx = e.changedTouches[0].clientX - startX;
     if (Math.abs(dx) > 50) goTo(curr + (dx < 0 ? 1 : -1));
@@ -1295,11 +1350,13 @@ function initHeroSliderControls(container, len) {
   }, { passive: true });
 
   play();
+  renderDots();
 
   return {
     updateLength: () => {
       const slides = getSlides();
       curr = getCurrentIndex(slides);
+      renderDots();
     },
     goTo: (i) => goTo(i)
   };
