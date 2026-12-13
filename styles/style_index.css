@@ -1195,19 +1195,21 @@ nav.filtros {
   inset: 0;
   pointer-events: none;
   background:
-/* Gradient horizontal (izquierda a derecha): Pura a progresivamente transparente */
+/* Gradient horizontal (izquierda a derecha): denso donde va el texto
+   para garantizar contraste sobre cualquier ilustración */
     linear-gradient(
-      90deg, 
-      var(--b) 5%, 
-      color-mix(in srgb, var(--b) 90%, transparent) 30%, 
-      color-mix(in srgb, var(--b) 40%, transparent) 80%, 
-      color-mix(in srgb, var(--b) 25%, transparent) 100%
+      90deg,
+      var(--b) 0%,
+      color-mix(in srgb, var(--b) 92%, transparent) 35%,
+      color-mix(in srgb, var(--b) 55%, transparent) 70%,
+      color-mix(in srgb, var(--b) 20%, transparent) 100%
     ),
-    /* Gradient vertical (arriba a abajo): Sombra sutil para profundidad sobre la imagen */
+    /* Gradient vertical (arriba a abajo): más peso abajo, donde están
+       metadatos, badges y botones */
     linear-gradient(
-      180deg, 
-      color-mix(in srgb, var(--b) 15%, transparent) 0%, 
-      color-mix(in srgb, var(--b) 55%, transparent) 100%
+      180deg,
+      color-mix(in srgb, var(--b) 20%, transparent) 0%,
+      color-mix(in srgb, var(--b) 75%, transparent) 100%
     );
 }
 
@@ -1251,6 +1253,7 @@ nav.filtros {
   text-wrap: nowrap;
   font-size: 0.7rem;
   opacity: 0.8;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
   /* font-weight: 700; */
   letter-spacing: 0.05em;
 }
@@ -1302,6 +1305,7 @@ nav.filtros {
   font-weight: 800;
   color: var(--t1);
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+  text-wrap: balance;
   max-height: calc(2lh);
   overflow: hidden;
 }
@@ -1309,7 +1313,7 @@ nav.filtros {
 .hero-slide__synopsis {
   margin: 0;
   flex:1;
-  color: rgba(var(--bgt), .7);
+  color: rgba(var(--bgt), .8);
   line-height: 1.55;
   font-size: 0.92rem;
   max-width: 560px;
@@ -1379,10 +1383,14 @@ display: flex;
 }
 
 .hero-btn--primary {
-background: var(--t1);
-color: var(--p);
+background: var(--btn);
+color: #fff;
   backdrop-filter: blur(8px);
   border-radius: 24px;
+}
+.hero-btn--primary .hero-btn__icon svg,
+.hero-btn--primary .hero-btn__icon svg * {
+  fill: #fff;
 }
 
 
@@ -1489,6 +1497,42 @@ color: var(--p);
 }
 
 /* ===== 6. RESPONSIVE (Media Queries) ===== */
+/* En escritorio el hero ocupa ~60vh para que asome la siguiente fila
+   ("Continuar viendo") sin scroll inicial. */
+@media screen and (min-width: 601px) {
+  .hero-slider,
+  .hero-slider__track {
+    min-height: clamp(340px, 60vh, 520px);
+  }
+  .hero-slider {
+    margin-bottom: 1.75rem;
+  }
+}
+
+/* Indicadores de posición del carrusel */
+.hero-slider__dots {
+  position: absolute;
+  bottom: 1rem;
+  right: 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 3;
+}
+.hero-slider__dot {
+  width: 22px;
+  height: 3px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: rgba(255, 255, 255, .35);
+  cursor: pointer;
+  transition: width .25s ease, background-color .25s ease;
+}
+.hero-slider__dot.active {
+  width: 36px;
+  background: var(--btn);
+}
 /* @media screen and (max-width: 700px) {
   /* .hero-slider,
   .hero-slider__track,
@@ -1616,14 +1660,14 @@ color: var(--p);
 .card-thumbnail {
   /* aspect-ratio: 16/9; */
   aspect-ratio: 5/6;
-  border-radius: 13px;
+  /* border-radius: 13px; */
 }
 
 .card-thumbnail img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 14px;
+  /* border-radius: 14px; */
 }
 .continue-card .container-img::after {
   bottom: 0 !important;
