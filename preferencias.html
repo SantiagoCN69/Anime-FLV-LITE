@@ -130,6 +130,27 @@
           </div>
         </div>
 
+        <!-- Modo de navegación -->
+        <div class="setting-row">
+          <div class="setting-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="14" rx="2" ry="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="18" x2="12" y2="21"></line>
+            </svg>
+          </div>
+          <div class="setting-info">
+            <h3>Navegación PC</h3>
+            <p>Selecciona el modo de navegación para pantallas de escritorio</p>
+          </div>
+          <div class="setting-action">
+            <select id="select-nav-mode" class="custom-select" aria-label="Modo de navegación en PC">
+              <option value="pc" selected>Header</option>
+              <option value="sidebar">Barra lateral</option>
+            </select>
+          </div>
+        </div>
+
         <!-- Cambiar Navegación -->
         <div class="setting-row">
           <div class="setting-icon">
@@ -139,8 +160,8 @@
             </svg>
           </div>
           <div class="setting-info">
-            <h3>Paginación de navegación</h3>
-            <p>Posición de los controles de navegación de la página en móvil</p>
+            <h3>Navegación móvil</h3>
+            <p>Selecciona la posición de los controles de navegación en móvil</p>
           </div>
           <div class="setting-action">
             <select id="select-nav" class="custom-select">

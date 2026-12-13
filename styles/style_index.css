@@ -1389,7 +1389,6 @@ color: var(--p);
 
 .hero-btn--secondary {
   background: #ffffff33;
-  border: 1px solid #ffffff33;
   backdrop-filter: blur(8px);
 }
 @media (max-width: 400px) {
@@ -1937,5 +1936,280 @@ body.pagina-amigos:has(.sidebar.active) header {
 
   body.pagina-amigos .sidebar {
     display: flex !important;
+  }
+}
+
+/* ===== Navegación PC =====
+   nav-pc usa la navegación superior y libera el ancho que ocupaba la
+   sidebar. nav-sidebar conserva el layout anterior (sidebar en escritorio
+   y paginación inferior en móvil). */
+.header-nav {
+  display: none;
+  align-items: center;
+  gap: .15rem;
+  margin-right: .35rem;
+  transition: transform .2s ease-in-out;
+}
+.header-nav-link {
+  padding: .5rem .7rem;
+  border-radius: 999px;
+  color: var(--t2);
+  font-family: 'Manrope', sans-serif;
+  font-size: .82rem;
+  font-weight: 500;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  transition: color .2s ease, background-color .2s ease;
+}
+.header-nav-link:hover {
+  color: var(--t1);
+}
+.header-nav-link.active {
+  color: var(--t1);
+}
+
+#btn-listas {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  text-decoration: none;
+  flex-shrink: 0;
+  color: var(--t1);
+  transition: transform .2s ease-in-out, background-color .2s ease;
+}
+#btn-listas svg {
+  width: 22px;
+  height: 22px;
+}
+@media (max-width: 600px) {
+  #btn-listas {
+    display: none;
+  }
+}
+
+/* En PC el buscador funciona como desplegable, igual que en móvil. */
+body.nav-pc #btn-search,
+body.nav-pc #btn-close-search {
+  display: block;
+}
+body.nav-pc #btn-search {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+body.nav-pc #btn-search::before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  background-color: var(--t1);
+  -webkit-mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
+  mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
+}
+body.nav-pc .search {
+  left: 0;
+  position: absolute !important;
+  width: calc(100% - 2rem);
+  margin: 1rem;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  transform: translateY(-20px);
+  pointer-events: none;
+  transition: opacity .3s ease, transform .3s ease;
+}
+body.nav-pc header.search-active {
+  top: 0;
+  z-index: 1;
+}
+body.nav-pc header.search-active .search {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+body.nav-pc header.search-active .title,
+body.nav-pc header.search-active .header-nav,
+body.nav-pc header.search-active #btn-search,
+body.nav-pc header.search-active #btn-amigos,
+body.nav-pc header.search-active #btn-listas,
+body.nav-pc header.search-active #btn-login,
+body.nav-pc header.search-active #menu-toggle {
+  transform: translateY(-100px);
+}
+body.nav-pc #btn-close-search {
+  height: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border-radius: 24px;
+}
+body.nav-pc #btn-close-search::after {
+  content: "";
+  width: 22px;
+  height: 22px;
+  background-color: var(--t1);
+  -webkit-mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
+  mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
+}
+
+@media (min-width: 601px) {
+  body.nav-pc .header-nav {
+    display: flex;
+  }
+  body.nav-sidebar .header-nav {
+    display: none !important;
+  }
+
+  body.nav-pc .sidebar {
+    width: 0 !important;
+    border: none !important;
+  }
+  body.nav-pc #menu-toggle {
+    width: 0;
+    overflow: hidden;
+    margin-left: -1rem;
+  }
+  body.nav-pc .content-section {
+    margin-left: 2rem !important;
+  }
+  body.nav-pc footer {
+    margin-left: 0 !important;
+  }
+  /* Sin sidebar no existe ubicación lateral: "Continuar viendo" vuelve
+     a la sección principal aunque la preferencia guardada sea cv-sidebar. */
+  body.nav-pc.cv-sidebar #section-continuar-viendo:not(.hidden):not(.cv-oculto) {
+    display: block !important;
+  }
+
+  /* En PC el buscador se expande desde el botón hacia la izquierda y el
+     botón queda como "X" al final del campo (mismo ancho que el popover
+     de búsquedas recientes: 313px). */
+  body.nav-pc .search {
+    right: 1.3rem;
+    width: 42px;
+    max-width: calc(100% - 2.6rem);
+    margin: 0;
+    overflow: hidden;
+    height: 42px;
+    background: var(--b);
+    border: 1px solid var(--br);
+    border-radius: 24px;
+    justify-self: flex-end;
+    opacity: 0;
+    transform: none;
+    pointer-events: none;
+    transition: width .3s ease, opacity .3s ease;
+  }
+  body.nav-pc header.search-active .search {
+    width: 313px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  /* En PC solo se repliega la navegación superior; el título y los botones
+     de la derecha (Listas/Amigos/Login) permanecen quietos. */
+  body.nav-pc header.search-active .title,
+  body.nav-pc header.search-active #btn-listas,
+  body.nav-pc header.search-active #btn-amigos,
+  body.nav-pc header.search-active #btn-login {
+    transform: none;
+  }
+  body.nav-pc header.search-active .header-nav,
+  body.nav-pc header.search-active #menu-toggle {
+    transform: translateY(-100px);
+  }
+  body.nav-pc header.search-active #btn-search {
+    position: relative;
+    z-index: 12;
+    transform: none;
+    height: 39px;
+    width: 39px;
+  }
+  body.nav-pc header.search-active #btn-search::before {
+    width: 18px;
+    height: 18px;
+    -webkit-mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
+    mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
+  }
+  body.nav-pc #btn-close-search {
+    display: none;
+  }
+  body.nav-pc #busqueda {
+    min-width: 0;
+    height: 100%;
+    padding-left: 40px;
+    padding-right: 48px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+  }
+  /* Cerrado el campo queda disabled (para sacarlo del tab order); que no
+     se vea atenuado como un control deshabilitado normal. */
+  body.nav-pc #busqueda:disabled {
+    color: var(--t1);
+    -webkit-text-fill-color: var(--t1);
+    opacity: 1;
+  }
+}
+
+body.nav-pc #setting-row-sidebar-colap {
+  display: none;
+}
+
+/* En pantallas justas (601-900px) se compacta el header para que los
+   cuatro enlaces no desborden; por debajo de 601px manda el layout móvil. */
+@media (max-width: 720px) {
+  body.nav-pc header .header-nav-link.active {
+    display: none;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  body.nav-pc header {
+    gap: .7rem;
+    padding-inline: 1rem;
+  }
+  body.nav-pc .search {
+    right: 1rem;
+    max-width: calc(100% - 2rem);
+  }
+  body.nav-pc .title svg {
+    height: 26px;
+  }
+  body.nav-pc .header-nav {
+    gap: 0rem;
+    margin-right: 0;
+  }
+  body.nav-pc .header-nav-link {
+    font-size: .75rem;
+    padding: .45rem .55rem;
+  }
+  body.nav-pc header div {
+    gap: .2rem;
+  }
+  body.nav-pc #btn-search,
+  body.nav-pc #btn-listas,
+  body.nav-pc #btn-amigos,
+  body.nav-pc #btn-login {
+    width: 40px;
+    height: 40px;
+  }
+  body.nav-pc #btn-listas svg {
+    width: 21px;
+    height: 21px;
+  }
+  body.nav-pc #btn-login img {
+    width: 28px;
+    height: 28px;
   }
 }

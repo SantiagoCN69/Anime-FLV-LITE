@@ -287,6 +287,12 @@ export function mostrarSeccionDesdesearch() {
   document.querySelectorAll('.menu-item').forEach(item =>
     item.classList.toggle('active-menu-item', item.getAttribute('data-target') === id)
   );
+  document.querySelectorAll('.header-nav-link').forEach(link => {
+    const activo = link.dataset.section === id;
+    link.classList.toggle('active', activo);
+    if (activo) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
 
   actualizarIndicadorActivo();
   actualizarIndicadorNav();
@@ -356,9 +362,11 @@ if (config && !config.flag()) {
       }, 350);
     }
   } else if (seccionPrevia === 'PaginaAnime' || seccionPrevia === 'PaginaVer' || seccionPrevia === 'PaginaAmigos') {
+    const usaSidebar = document.body.classList.contains('nav-sidebar')
+      || !document.body.classList.contains('nav-pc');
     document.body.classList.toggle(
       'sidebar-Colapsard',
-      localStorage.getItem('sidebarColapsard') === 'true'
+      usaSidebar && localStorage.getItem('sidebarColapsard') === 'true'
     );
   }
 
@@ -2358,9 +2366,10 @@ function actualizarDensidadInicio() {
 
 function actualizarLayout() {
   const ancho = window.innerWidth;
-  const colapsada = document.body.classList.contains('sidebar-Colapsard');
+  const colapsada = document.body.classList.contains('sidebar-Colapsard')
+    || document.body.classList.contains('nav-pc');
 
-  // Más susceptible cuando la sidebar está colapsada (1241px), menos cuando está visible (1391px)
+  // Más susceptible cuando no hay sidebar completa (1196px), menos cuando está visible (1346px)
   const activar = ((colapsada && ancho >= 1196) || (!colapsada && ancho >= 1346))
     && document.querySelectorAll('#historial .anime-card').length >= 4;
   document.body.classList.toggle('layout-horizontal', activar);

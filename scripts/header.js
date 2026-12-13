@@ -128,11 +128,46 @@ const disqusThread = document.getElementById('disqus_thread');
 
 // === SEARCH UI ===
 const btnSearch = document.getElementById('btn-search');
+const searchEl = document.querySelector('.search');
+const esBusquedaPC = () => document.body.classList.contains('nav-pc') && window.innerWidth > 600;
+// En PC el campo cerrado solo se oculta con opacity (así el foco funciona
+// en el mismo frame); disabled lo saca del tab order. Además lo posiciona
+// desde el botón: al cerrar se conserva el right para que se repliegue
+// hacia él y no salte al borde derecho del header.
+const actualizarBusquedaPC = () => {
+  const enPC = esBusquedaPC();
+  const abierto = enPC && !!document.querySelector('header')?.classList.contains('search-active');
+  const input = document.getElementById('busqueda');
+  if (input) input.disabled = enPC && !abierto;
+  if (!searchEl) return;
+  if (!abierto || !btnSearch) {
+    if (!enPC) searchEl.style.right = '';
+    return;
+  }
+  const rect = btnSearch.getBoundingClientRect();
+  searchEl.style.right = `${document.documentElement.clientWidth - rect.right}px`;
+};
+const cerrarBusqueda = () => {
+  document.querySelector('header')?.classList.remove('search-active');
+  const input = document.getElementById('busqueda');
+  if (input) {
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+  }
+  actualizarBusquedaPC();
+};
+window.addEventListener('resize', actualizarBusquedaPC);
+actualizarBusquedaPC();
 if (btnSearch) {
   btnSearch.addEventListener('click', () => {
-    document.querySelector('header')?.classList.add('search-active');
-    const input = document.getElementById('busqueda');
-    if (input) input.focus();
+    const header = document.querySelector('header');
+    if (header?.classList.contains('search-active')) {
+      cerrarBusqueda();
+      return;
+    }
+    header?.classList.add('search-active');
+    actualizarBusquedaPC();
+    document.getElementById('busqueda')?.focus();
     if (sidebar) sidebar.classList.remove('active');
     if (menuBtn) menuBtn.classList.remove('active');
   });
@@ -140,13 +175,7 @@ if (btnSearch) {
 
 const btnCloseSearch = document.getElementById('btn-close-search');
 if (btnCloseSearch) {
-  btnCloseSearch.addEventListener('click', () => {
-    document.querySelector('header')?.classList.remove('search-active');
-    const input = document.getElementById('busqueda');
-    if (!input) return;
-    input.value = '';
-    input.dispatchEvent(new Event('input'));
-  });
+  btnCloseSearch.addEventListener('click', cerrarBusqueda);
 }
 
 // === BÚSQUEDAS RECIENTES ===
@@ -209,11 +238,20 @@ function eliminarTodasBusquedas(event) {
 }
 
 function posicionarBusquedasRecientes(dropdown = document.getElementById('busquedas-recientes-dropdown')) {
-  const search = document.querySelector('.search') || document.getElementById('busqueda');
-  if (!dropdown || !search) return;
-
-  const rect = search.getBoundingClientRect();
+  if (!dropdown) return;
   dropdown.style.left = 'auto';
+
+  // En PC el campo .search se mide desde #btn-search (quieto en el borde
+  // derecho), que es el mismo borde que tiene el buscador expandido.
+  if (esBusquedaPC() && btnSearch) {
+    const rectBtn = btnSearch.getBoundingClientRect();
+    dropdown.style.right = `${document.documentElement.clientWidth - rectBtn.right}px`;
+    return;
+  }
+
+  const search = document.querySelector('.search') || document.getElementById('busqueda');
+  if (!search) return;
+  const rect = search.getBoundingClientRect();
   dropdown.style.right = `${document.documentElement.clientWidth - rect.right}px`;
 }
 
@@ -853,6 +891,7 @@ function restablecerBusqueda() {
   document.body.classList.remove('busqueda-activa');
   document.querySelector('header')?.classList.remove('search-active');
   if (busquedaInput) busquedaInput.value = '';
+  actualizarBusquedaPC();
 
   // Vista de anime/ver: restaura ficha, comentarios y reproductor.
   limpiarVistaAnimePage();

@@ -306,7 +306,7 @@ header #busqueda{
   position: relative;
 }
 @media (hover: hover) and (pointer: fine) {
-  #btn-login:hover, #btn-amigos:hover, #btn-search:hover {
+  #btn-login:hover, #btn-amigos:hover, #btn-listas:hover, #btn-search:hover {
     background-color: color-mix(in srgb, var(--btn) 15%, transparent);
   }
 }
@@ -376,7 +376,7 @@ header div {
     top: 0;
     z-index: 10 !important;
   }
-.title, #btn-login, #btn-amigos, #btn-search, #menu-toggle, #btn-directorio {
+.title, #btn-login, #btn-amigos, #btn-listas, #btn-search, #menu-toggle, #btn-directorio {
   transition: transform .2s ease-in-out, width .2s ease-in-out, margin-left .2s ease-in-out;
 }
   .busquedas-recientes-dropdown {
@@ -420,6 +420,7 @@ header.search-active .title,
 header.search-active #btn-directorio,
 header.search-active #btn-search,
 header.search-active #btn-amigos,
+header.search-active #btn-listas,
 header.search-active #btn-login,
 header.search-active #menu-toggle {
   transform: translateY(-100px);
@@ -1525,8 +1526,16 @@ a.btn-buscar-ia:hover {
   max-height: calc(100vh - 70px - 28px);
   overflow-y: auto;
 }
+/* Con barra lateral (nav-sidebar) el buscador es de ancho completo hasta
+   717px; con navegación de header (nav-pc) se mantiene el ancho de 313px
+   del popover y solo pasa a ancho completo en el breakpoint móvil (600px). */
 @media (max-width: 717px) {
-  .busquedas-recientes-dropdown {
+  body.nav-sidebar .busquedas-recientes-dropdown {
+    width: calc(100vw - 2rem);
+  }
+}
+@media (max-width: 600px) {
+  body.nav-pc .busquedas-recientes-dropdown {
     width: calc(100vw - 2rem);
   }
 }

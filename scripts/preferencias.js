@@ -179,6 +179,28 @@ function initPreferencias() {
     });
   }
 
+  const selectNavMode = document.getElementById('select-nav-mode');
+  if (selectNavMode) {
+    const aplicarNavMode = (modo) => {
+      const esSidebar = modo === 'sidebar';
+      localStorage.setItem('navMode', esSidebar ? 'sidebar' : 'pc');
+      document.body.classList.toggle('nav-pc', !esSidebar);
+      document.body.classList.toggle('nav-sidebar', esSidebar);
+      if (esSidebar) {
+        document.body.classList.toggle('sidebar-Colapsard', localStorage.getItem('sidebarColapsard') === 'true');
+      } else {
+        document.body.classList.remove('sidebar-Colapsard');
+      }
+      actualizarBtnSidebar();
+      window.dispatchEvent(new Event('resize'));
+    };
+
+    const modoActual = localStorage.getItem('navMode') === 'sidebar' ? 'sidebar' : 'pc';
+    selectNavMode.value = modoActual;
+    aplicarNavMode(modoActual);
+    selectNavMode.addEventListener('change', (e) => aplicarNavMode(e.target.value));
+  }
+
   const btnSidebarToggle = document.getElementById('btn-sidebar-toggle');
   if (btnSidebarToggle) {
     actualizarBtnSidebar();
