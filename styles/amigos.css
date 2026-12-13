@@ -19,6 +19,30 @@ body.pagina-amigos footer {
   body.pagina-amigos:has(.amigos-layout.chat-abierto) .amigos-layout {
     height: 100dvh;
   }
+
+  /* Con el chat abierto a pantalla completa la barra de navegación
+     estorba: se oculta hasta volver a la lista de amigos. */
+  body.pagina-amigos:has(.amigos-layout.chat-abierto) #indexpagination {
+    display: none !important;
+  }
+}
+
+/* #indexpagination es visible en la página de amigos (su navegación
+   principal). En móvil flota sobre el layout, que tiene alto fijo:
+   hay que descontar su alto para que no tape el input del chat. */
+@media screen and (max-width: 600px) {
+  /* Con el chat abierto la barra ya está oculta y el layout va a
+     100dvh: estas reglas no deben aplicarse (ganarían por especificidad). */
+  body.pagina-amigos:not(:has(.amigos-layout.chat-abierto)):has(#indexpagination.floating) .amigos-layout {
+    height: calc(100dvh - 70px - 6rem);
+  }
+  body.pagina-amigos:not(:has(.amigos-layout.chat-abierto)):has(#indexpagination.bottom) .amigos-layout {
+    height: calc(100dvh - 70px - 68px);
+  }
+  body.pagina-amigos:not(:has(.amigos-layout.chat-abierto)):has(#indexpagination.top) .amigos-layout {
+    margin-top: 90px;
+    height: calc(100dvh - 70px - 90px);
+  }
 }
 
 .amigos-layout {
