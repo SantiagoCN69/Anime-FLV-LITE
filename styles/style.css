@@ -1604,6 +1604,9 @@ a.btn-buscar-ia:hover {
   background: none;
   color: var(--t1);
   fill: var(--t1);
+  /* La regla global `svg { pointer-events: none }` dejaría el icono sin
+     hover ni click; se reactiva solo aquí. */
+  pointer-events: auto;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   transition: transform .25s ease, color .2s ease, fill .2s ease, filter .2s ease;
@@ -1612,7 +1615,7 @@ a.btn-buscar-ia:hover {
 .anime-card .card-badges .play-icon:hover {
   color: var(--btn);
   fill: var(--btn);
-  transform: scale(1.4);
+  transform: scale(1.5);
 }
 
 .anime-card a {
