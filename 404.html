@@ -74,9 +74,9 @@
                 }
             }
 
-            // Favicon según el tema activo (icon-{tema}.png en el worker)
+            // Favicon según el tema activo (relleno-{tema}.png en el worker)
             // Se reemplaza el <link> y se añade ?v= para forzar la recarga en cada visita
-            const urlIcono = `https://ani.zenlite.workers.dev/icons/temas/favicon-${clave}.png?v=${Date.now()}`;
+            const urlIcono = `https://ani.zenlite.workers.dev/icons/temas/relleno-${clave}.png?v=${Date.now()}`;
             document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach(icono => {
                 const nuevo = icono.cloneNode();
                 nuevo.href = urlIcono;

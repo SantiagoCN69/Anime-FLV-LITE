@@ -853,7 +853,7 @@ anizen/
 ### Iconos SVG (60+ archivos) ✅ ANALIZADOS
 - **Propósito:** Iconografía de la aplicación
 - **Formato:** SVG y PNG
-- **Subcarpeta `icons/temas/` *(NUEVA)*: sets de iconos/posters por tema (anizen, nocturno, sakura, ambar): `favicon-*.png`, `icon-*.png`, `poster-*.png`
+- **Subcarpeta `icons/temas/` *(NUEVA)*: sets de iconos por tema (anizen, nocturno, sakura, ambar): `relleno-*.png`, `outline-*.png`; poster único por defecto: `poster-anizen.png`
 - **Iconos adicionales recientes:**
   - `book.svg` - Libro/lista
   - `list.svg` - Lista
@@ -1073,7 +1073,7 @@ anizen/
 - **HTML:** 16/16 páginas (+ 1 verificación Google excluida por Git)
 - **JavaScript:** 27/27 módulos
 - **CSS:** 16/16 hojas de estilo
-- **Iconos:** 60+ iconos (+ `icons/temas/` con 12 assets por tema)
+- **Iconos:** 60+ iconos (+ `icons/temas/` con assets por tema: `relleno-*`, `outline-*` y `poster-anizen.png`)
 - **Imágenes:** 3/3 assets
 - **Firebase:** 4/4 archivos (Firestore + Realtime Database)
 - **Netlify:** 2/2 functions (1 excluida por Git, presente en disco)

@@ -65,7 +65,7 @@ firebase.messaging().onBackgroundMessage(async (payload) => {
   await self.registration.showNotification(data.titulo || 'AniZen', opciones);
 });
 
-const CACHE_VERSION = 'v8.7.82';
+const CACHE_VERSION = 'v8.7.85';
 
 const STATIC_CACHE = `anizenlite-static-${CACHE_VERSION}`;
 const PAGE_CACHE = `anizenlite-pages-${CACHE_VERSION}`;
@@ -92,6 +92,10 @@ const STATIC_ASSETS = [
   '/condiciones.html',
 
   '/manifest.json',
+  '/manifests/manifest-nocturno.json',
+  '/manifests/manifest-sakura.json',
+  '/manifests/manifest-anizen.json',
+  '/manifests/manifest-ambar.json',
 
   '/styles/fonts.css',
   '/styles/style.css',
@@ -144,6 +148,14 @@ const STATIC_ASSETS = [
   '/icons/ogimagen.png',
   '/icons/icon.png',
   '/icons/icon2.png',
+  '/icons/temas/relleno-nocturno-192.png',
+  '/icons/temas/relleno-nocturno-512.png',
+  '/icons/temas/relleno-sakura-192.png',
+  '/icons/temas/relleno-sakura-512.png',
+  '/icons/temas/relleno-anizen-192.png',
+  '/icons/temas/relleno-anizen-512.png',
+  '/icons/temas/relleno-ambar-192.png',
+  '/icons/temas/relleno-ambar-512.png',
 
   '/img/loading.png',
   '/img/fondo.png',
@@ -344,7 +356,8 @@ self.addEventListener('fetch', (event) => {
   if (
     request.destination === 'image' ||
     request.destination === 'font' ||
-    url.pathname === '/manifest.json'
+    url.pathname === '/manifest.json' ||
+    /^\/manifests\/manifest-[a-z]+\.json$/.test(url.pathname)
   ) {
     event.respondWith(
       staleWhileRevalidate(request)

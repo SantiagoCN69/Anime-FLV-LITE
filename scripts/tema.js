@@ -62,12 +62,26 @@
             }
         }
 
-        const urlIcono = `https://ani.zenlite.workers.dev/icons/temas/favicon-${clave}.png?v=${Date.now()}`;
+        const urlIcono = `https://ani.zenlite.workers.dev/icons/temas/relleno-${clave}.png?v=${Date.now()}`;
         document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach(icono => {
             const nuevo = icono.cloneNode();
             nuevo.href = urlIcono;
             icono.replaceWith(nuevo);
         });
+
+        const manifiesto = document.querySelector('link[rel="manifest"]');
+        if (manifiesto && manifiesto.dataset.theme !== clave) {
+            manifiesto.href = `/manifests/manifest-${clave}.json`;
+            manifiesto.dataset.theme = clave;
+        }
+
+        let metaThemeColor = document.querySelector('meta[name="theme-color"]');
+        if (!metaThemeColor) {
+            metaThemeColor = document.createElement('meta');
+            metaThemeColor.name = 'theme-color';
+            document.head.appendChild(metaThemeColor);
+        }
+        metaThemeColor.content = theme.b || '#000000';
     };
 
     applyTheme(localStorage.getItem('theme') || DEFAULT_THEME);
