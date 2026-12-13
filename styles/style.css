@@ -387,8 +387,7 @@ header div {
   transition: transform .2s ease-in-out, width .2s ease-in-out, margin-left .2s ease-in-out;
 }
   .busquedas-recientes-dropdown {
-    width: calc(100vw - 2rem) !important;
-    right: 1rem !important;
+    right: 1rem;
   }
   .search-active {
     top: 0;
@@ -1514,6 +1513,7 @@ a.btn-buscar-ia:hover {
   align-items: flex-start;
   position: fixed;
   top: 72.5px;
+  width: 313px;
   background-color: var(--b);
   border: 1px solid var(--br);
   border-radius: 24px;
@@ -1524,6 +1524,11 @@ a.btn-buscar-ia:hover {
   overflow-y: auto;
   animation: aparece 0.3s ease;
   transition: all 0.3s ease;
+}
+@media (max-width: 717px) {
+  .busquedas-recientes-dropdown {
+    width: calc(100vw - 2rem);
+  }
 }
 @keyframes aparece {
   from {

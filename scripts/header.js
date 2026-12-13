@@ -209,13 +209,12 @@ function eliminarTodasBusquedas(event) {
 }
 
 function posicionarBusquedasRecientes(dropdown = document.getElementById('busquedas-recientes-dropdown')) {
-  const input = document.getElementById('busqueda');
-  if (!dropdown || !input) return;
+  const search = document.querySelector('.search') || document.getElementById('busqueda');
+  if (!dropdown || !search) return;
 
-  const rect = input.getBoundingClientRect();
+  const rect = search.getBoundingClientRect();
   dropdown.style.left = 'auto';
-  dropdown.style.right = `${window.innerWidth - rect.right}px`;
-  dropdown.style.width = `${rect.width}px`;
+  dropdown.style.right = `${document.documentElement.clientWidth - rect.right}px`;
 }
 
 function renderizarBusquedasRecientes() {

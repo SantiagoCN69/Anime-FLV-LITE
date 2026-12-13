@@ -23,6 +23,12 @@ z-index: -1;
 .Recomendaciones-section-title {
   font-size: 1.7rem;
   font-family: 'Oxanium', sans-serif;
+  color: var(--t1);
+}
+
+/* Solo el título principal lleva el gradiente de acento animado;
+   los h3 de sección quedan en texto sólido para no saturar la pantalla. */
+h1.Recomendaciones-section-title {
   background: linear-gradient(135deg, var(--btn), color-mix(in srgb, var(--btn) 70%, #ffffff), var(--btn));
   background-size: 200% auto;
   -webkit-background-clip: text;
@@ -59,8 +65,7 @@ z-index: -1;
   border-color: var(--t1);
 }
 .personalizadas h3 {
-  color: var(--btn);
-  border-color: var(--btn);
+  color: var(--t1);
 }
 
 .grid-animes.Recomendaciones {
