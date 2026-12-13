@@ -4046,7 +4046,7 @@ body.nav-pc #setting-row-sidebar-colap {
 /* En pantallas justas (601-900px) se compacta el header para que los
    cuatro enlaces no desborden; por debajo de 601px manda el layout móvil. */
 @media (max-width: 720px) {
-  body.nav-pc header .header-nav-link.active {
+  body.nav-pc header .header-nav-link:first-child {
     display: none;
   }
 }
