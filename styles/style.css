@@ -2479,6 +2479,10 @@ footer ul a:focus-visible {
     color: var(--btn);
 }
 
+footer ul li.solo-movil {
+    display: none;
+}
+
 /* Botón de volver arriba */
 footer button {
     background: var(--p);
@@ -2583,8 +2587,8 @@ textarea {
     width: 100%;
   }
   footer ul {
-    grid-template-columns: 1fr;
-    gap: .4rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .4rem 1rem;
     width: 100%;
     padding-block: 1rem;
   }
@@ -2596,6 +2600,9 @@ textarea {
     opacity: 0.8;
     padding-block: 1rem;
     border-radius: 8px;
+  }
+  footer ul li.solo-movil {
+    display: flex;
   }
   footer ul a {
     display: flex;
