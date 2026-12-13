@@ -415,17 +415,13 @@ footer {
 
 /* Tarjeta "Ver todo" al final de la fila: mismo ancho que las cards. */
 #populares-preview .ver-todo-card {
-  width: 165px;
-  aspect-ratio: 5/6;
+  max-width: 150px;
   height: 234px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: .75rem;
+  gap: .5rem;
   padding: 0;
-  border-radius: 14px;
-  background: var(--p);
   color: var(--t1);
   font-family: 'Oxanium', sans-serif;
   font-size: 1rem;
@@ -442,8 +438,8 @@ footer {
 }
 
 #populares-preview .ver-todo-card svg {
-  width: 26px;
-  height: 26px;
+  width: 25px;
+  height: 25px;
 }
 
 /* Inicio ancho: las cuatro secciones son hermanas. El historial ocupa la
