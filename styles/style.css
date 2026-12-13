@@ -253,7 +253,6 @@ header #busqueda{
   margin-right: auto;
   svg {
     height: 30px;
-    transform: translateY(3px);
     color: var(--btn);
     filter: drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.2));
   }
