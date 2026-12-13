@@ -78,6 +78,7 @@ body.pagina-anime.busqueda-activa::after {
 body.pagina-anime:not(.animaciones-off) header {
   background: transparent;
   border-color: transparent;
+  backdrop-filter: none;
 }
 }
 body.pagina-anime .sidebar.active ~ header {
