@@ -781,6 +781,9 @@ body.sin-transicion .sidebar {
 .hidden {
   display: none !important;
 }
+[hidden] {
+  display: none !important;
+}
 @media screen and (min-width: 600px) {
   .hidden {
     margin-left: calc(220px + 2% + 1rem);
