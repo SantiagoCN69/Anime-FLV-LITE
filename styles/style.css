@@ -1345,7 +1345,7 @@ a.btn-buscar-ia:hover {
   overflow: hidden;
   position: relative;
   display: flex;
-  border-radius: 14px;
+  /* border-radius: 14px; */
   transition: transform 0.3s ease;
 }
 .anime-card span {
