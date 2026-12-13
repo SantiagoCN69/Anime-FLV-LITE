@@ -1535,10 +1535,10 @@ a.btn-buscar-ia:hover {
   max-height: calc(100vh - 70px - 28px);
   overflow-y: auto;
 }
-/* Con barra lateral (nav-sidebar) el buscador es de ancho completo hasta
-   717px; con navegación de header (nav-pc) se mantiene el ancho de 313px
+/* Con barra lateral (nav-sidebar) el buscador es de ancho completo en
+   móvil; con navegación de header (nav-pc) se mantiene el ancho de 313px
    del popover y solo pasa a ancho completo en el breakpoint móvil (600px). */
-@media (max-width: 717px) {
+@media (max-width: 600px) {
   body.nav-sidebar .busquedas-recientes-dropdown {
     width: calc(100vw - 2rem);
   }
