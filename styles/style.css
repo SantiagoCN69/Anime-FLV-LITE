@@ -1588,7 +1588,7 @@ h4 {
 /* Botón "Borrar todo" */
 .btn-borrar-todo {
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: 24px;
   color: var(--t2);
   transition: all 0.2s;
   display: flex;
