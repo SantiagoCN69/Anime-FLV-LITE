@@ -443,7 +443,6 @@ function initPreferencias() {
         await cambiarNombrePublico(nombre);
         cerrarModalNombre();
         updateUIForUser(auth.currentUser);
-        window.dispatchEvent(new CustomEvent('nombre-usuario-cambiado'));
         mostrarPildora('Nombre actualizado', 'success');
       } catch (error) {
         console.error('[Preferencias] Error cambiando nombre:', error);

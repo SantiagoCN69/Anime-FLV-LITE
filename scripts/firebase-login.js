@@ -149,14 +149,11 @@ function updateUIForUser(user) {
   if (!btnLogin) return;
   
   if (user) {
-    const nombres = (user.displayName || '').split(' ');
-    const primerNombre = nombres[0] || '';
-    
-    btnLogin.innerHTML = `<img src="${user.photoURL || 'icons/user.svg'}" alt="Foto de perfil"><span>${primerNombre}</span>`;
+    btnLogin.innerHTML = `<img src="${user.photoURL || 'icons/user.svg'}" alt="Foto de perfil">`;
     btnLogin.classList.remove('nouser');
     document.body.classList.remove('no-user');
   } else {
-    btnLogin.innerHTML = '<span>Iniciar sesión</span>';
+    btnLogin.innerHTML = '';
     btnLogin.classList.add('nouser');
   }
 }
@@ -404,12 +401,6 @@ try {
     );
   }
 } catch {}
-
-// Otras pantallas (p. ej. Preferencias) pueden cambiar el nombre público;
-// updateProfile no dispara onAuthStateChanged, así que se repinta a mano.
-window.addEventListener('nombre-usuario-cambiado', () => {
-  if (userCached) updateUIForUser(userCached);
-});
 
 onAuthStateChanged(auth, (user) => {
   if (userCached?.uid === user?.uid && user !== null && !isFirstLoad) {
