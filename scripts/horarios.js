@@ -76,6 +76,7 @@ const crearHorarioCard = (anime) => {
   const timeAgo = anime.time_ago || '';
   const type = anime.type || '';
   const episode = anime.last_episode || '';
+  const esPendiente = /ayer|d[ií]a|semana|mes/i.test(timeAgo);
 
   const card = document.createElement('a');
   card.className = 'anime-card anime-card-schedule';
@@ -96,7 +97,10 @@ const crearHorarioCard = (anime) => {
           </div>
           </div>
           <div class="schedule-meta">
-          ${episode ? `<span class="schedule-ep">EP ${escapeHtml(episode)}</span>` : ''}
+          <div class="schedule-ep-group">
+          ${episode ? `<span class="schedule-ep${esPendiente ? ' schedule-ep--pendiente' : ''}">EP ${escapeHtml(episode)}</span>` : ''}
+          ${esPendiente ? '<span class="badge-pendiente">Pendiente</span>' : ''}
+          </div>
           ${timeAgo ? `<span class="schedule-time">${escapeHtml(timeAgo)}</span>` : ''}
       </div>
     </div>
@@ -116,21 +120,27 @@ const renderButtons = () => {
     btn.className = `btn-day ${item.day === currentDay ? 'active' : ''}`;
     btn.dataset.day = item.day;
     
-    const dayText = document.print || document.createElement('span'); // Manteniendo compatibilidad
+    const dayText = document.createElement('span');
+    dayText.className = 'day-name';
     dayText.textContent = item.day;
-    
+
     const countBadge = document.createElement('span');
     countBadge.className = 'anime-count';
-    countBadge.textContent = item.animes.length;
-    
-    btn.appendChild(dayText);
-    btn.appendChild(countBadge);
+    countBadge.textContent = `${item.animes.length} animes`;
+
+    const meta = document.createElement('span');
+    meta.className = 'day-meta';
+    meta.appendChild(countBadge);
+
     if (isToday) {
       const hoyBadge = document.createElement('span');
       hoyBadge.className = 'day-hoy';
       hoyBadge.textContent = 'HOY';
-      btn.appendChild(hoyBadge);
+      meta.appendChild(hoyBadge);
     }
+
+    btn.appendChild(dayText);
+    btn.appendChild(meta);
     
     btn.addEventListener('click', () => {
       currentDay = item.day;
