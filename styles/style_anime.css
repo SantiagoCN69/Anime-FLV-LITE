@@ -800,7 +800,7 @@ svg.cta__play {
   display: flex;
   align-items: center;
   gap: 10px;
-  justify-content: space-between;
+  width: 100%;
   position: relative;
 }
 
@@ -845,46 +845,7 @@ svg.cta__play {
   background: var(--btn);
 }
 
-@media (max-width: 600px) {
-  .header-caps {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    position: relative;
-    gap: 1rem;
-  }
 
-  .header-caps-actions {
-    display: contents;
-  }
-
-  #titulo-lista-caps {
-    order: 1;
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  #filtro-caps2 {
-    order: 2;
-    flex: 0 0 auto;
-    margin-left: auto;
-  }
-
-  #filtro-caps {
-    order: 3;
-    flex: 0 0 100%;
-    width: 100%;
-    margin-left: 0;
-    height: auto;
-  }
-
-  .btn-filtro-cap {
-    flex: 1;
-    text-align: center;
-    padding: 10px 1px;
-    font-size: 0.8rem;
-  }
-}
 #titulo-lista-caps, body.pagina-anime h3 {
   color: var(--t1);
   font-size: 1.5rem;
