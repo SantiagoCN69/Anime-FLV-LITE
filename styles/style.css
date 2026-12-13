@@ -324,6 +324,7 @@ header #busqueda{
   width: 30px;
   height: 30px;
   border-radius: 50%;
+  transform: translate(.4px, .5px);
 }
 #btn-login.nouser::before {
   content: "";
