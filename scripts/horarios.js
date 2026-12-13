@@ -172,7 +172,7 @@ const renderInitialGrid = () => {
   const noResults = document.createElement('p');
   noResults.id = 'no-results-message';
   noResults.style.cssText = 'display:none; text-align:center; grid-column: 1/-1; color: #a0a5b1;';
-  noResults.textContent = 'No se encontraron animes con ese nombre.';
+  noResults.textContent = 'No se encontraron resultados con ese nombre.';
   fragment.appendChild(noResults);
 
   DOM.grid.appendChild(fragment);

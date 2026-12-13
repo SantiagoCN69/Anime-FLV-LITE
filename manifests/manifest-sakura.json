@@ -28,7 +28,7 @@
         {
             "name": "Directorio",
             "short_name": "Directorio",
-            "description": "Explorar el directorio de anime",
+            "description": "Explorar el directorio",
             "url": "/index.html?DirectorioAV1",
             "icons": [
                 {
