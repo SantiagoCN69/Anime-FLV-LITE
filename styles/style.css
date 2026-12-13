@@ -378,7 +378,7 @@ header div {
 }
 
 
-@media (max-width: 717px) {
+@media (max-width: 600px) {
   header {
     padding-inline: 1rem;
     position: fixed;
