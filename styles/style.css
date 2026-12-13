@@ -210,6 +210,16 @@ header {
   backdrop-filter: blur(30px);
   background: rgba(var(--bgti), .7);
 }
+
+@media (max-width: 700px) {
+body.pagina-anime:not(.animaciones-off) header,
+body.pagina-ver:not(.animaciones-off) header {
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+}
+}
+
 .animaciones-off header, .animaciones-off .sidebar {
   background: var(--b) !important;
   backdrop-filter: none !important;

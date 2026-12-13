@@ -74,13 +74,7 @@ body.pagina-anime::after {
 body.pagina-anime.busqueda-activa::after {
   backdrop-filter: blur(30px);
 }
-@media (max-width: 700px) {
-body.pagina-anime:not(.animaciones-off) header {
-  background: transparent;
-  border-color: transparent;
-  backdrop-filter: none;
-}
-}
+
 body.pagina-anime .sidebar.active ~ header {
   background: var(--b);
   border-color: var(--br);
