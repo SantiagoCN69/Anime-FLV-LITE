@@ -794,7 +794,6 @@ function posicionarPopover() {
     return;
   }
   const rect = btn.getBoundingClientRect();
-  popover.style.top = `${rect.bottom + 10}px`;
   popover.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
   popover.style.left = 'auto';
   popover.style.bottom = 'auto';

@@ -225,13 +225,6 @@ header {
   backdrop-filter: blur(30px) !important;
 }
 
-.scrolled ~ .busquedas-recientes-dropdown,
-.scrolled ~ .logout-modal {
-  background: rgba(var(--bgti), .7) !important;
-  -webkit-backdrop-filter: blur(30px) !important;
-  backdrop-filter: blur(30px) !important;
-}
-
 .scrolled #continuar-viendo-sidebar {
   border-color: rgba(var(--bgt), .2) !important;
 }
@@ -1419,7 +1412,15 @@ a.btn-buscar-ia:hover {
   .anime-card:hover .chapter, .anime-card:not(.sin-link):hover .estado {transform: translate(-25px, 25px) scale(1.8);}
   .anime-card:hover .rating {transform: translate(25px, -25px) scale(1.8);}
 
-  .anime-card:hover:not(.sin-link) .play-icon {transform: translate(50%, 50%);bottom: 50%;right: 50%;width: 50px;height: 50px}
+  /* El play-icon crece levemente en cualquier tarjeta para indicar que es
+     un target distinto (clic = ver episodio); solo en las que reproducen
+     directo (continue-card / ver-directo) hace la animación grande. */
+  .anime-card:not(.sin-link):hover .play-icon { transform: scale(1.4); }
+  .anime-card.continue-card:hover:not(.sin-link) .play-icon {transform: translate(50%, 50%);bottom: 50%;right: 50%;width: 50px;height: 50px}
+  .anime-card.ver-directo:hover:not(.sin-link) .play-icon {transform: scale(1.1);}
+  .anime-card .play-icon:hover {
+    filter: brightness(1.2) !important;
+  }
   .anime-card:hover .type {opacity: 0; transform: translate(-25px, -25px) scale(1.8);}
   .anime-card:hover .container-img::after {
     bottom: -50%;
@@ -1468,6 +1469,9 @@ a.btn-buscar-ia:hover {
   position: relative;
   z-index: 1;
 }
+.anime-card .play-icon {
+  cursor: pointer;
+}
 .anime-card .play-icon, .play-icon-anime {
   position: absolute;
   bottom: 4px;
@@ -1479,7 +1483,8 @@ a.btn-buscar-ia:hover {
   backdrop-filter: blur(5px);
   border-radius: 50%;
   z-index: 8;
-  transition: transform .3s, inset .3s, width .3s, height .3s, border .3s;
+  transition: transform .3s, inset .3s, width .3s, height .3s, border .3s, filter .3s;
+  transform-origin: bottom right !important;
 }
 
 .anime-card strong {
@@ -1512,9 +1517,11 @@ a.btn-buscar-ia:hover {
   flex-direction: column;
   align-items: flex-start;
   position: fixed;
-  top: 72.5px;
   width: 313px;
-  background-color: var(--b);
+  background: var(--b);
+  background-color: rgba(var(--bgti), .8);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
   border: 1px solid var(--br);
   border-radius: 24px;
   padding: 10px;
@@ -1522,22 +1529,23 @@ a.btn-buscar-ia:hover {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   max-height: calc(100vh - 70px - 28px);
   overflow-y: auto;
-  animation: aparece 0.3s ease;
-  transition: all 0.3s ease;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+              transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+              visibility 0.3s;
+}
+.busquedas-recientes-dropdown.show {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  visibility: visible;
 }
 @media (max-width: 717px) {
   .busquedas-recientes-dropdown {
     width: calc(100vw - 2rem);
-  }
-}
-@keyframes aparece {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -1749,6 +1757,9 @@ h4 {
 .logout-modal {
   position: fixed;
   background: var(--b);
+  background-color: rgba(var(--bgti), .8);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
   border: 1px solid var(--br);
   box-shadow: rgba(0, 0, 0, 0.55) 0px 18px 50px;
   border-radius: 24px;
@@ -1757,9 +1768,11 @@ h4 {
   flex-direction: column;
   gap: 4px;
   pointer-events: none;
+  visibility: hidden;
   transform-origin: top right;
   transition: opacity 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
-              transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+              transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+              visibility 0.3s;
   z-index: 30;
   padding: 8px;
   transform: translateY(-8px) scale(0.98);
@@ -1769,6 +1782,7 @@ h4 {
   transform: none;
   opacity: 1;
   pointer-events: auto;
+  visibility: visible;
   height: unset;
 }
 
@@ -3354,13 +3368,17 @@ textarea {
   max-height: min(70vh, 560px);
   overflow: auto;
   opacity: 0;
+  visibility: hidden;
   transform: translateY(-8px) scale(0.98);
-  transition: opacity 0.22s ease, transform 0.22s ease;
+  transition: opacity 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+              transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+              visibility 0.3s;
 }
 
 .amigos-popover:not(.hidden) {
   opacity: 1;
   transform: none;
+  visibility: visible;
 }
 
 .amigos-popover.hidden {
@@ -3369,6 +3387,22 @@ textarea {
   margin-right: 0 !important;
   width: min(340px, calc(100vw - 16px)) !important;
   pointer-events: none;
+}
+
+/* Top fijo compartido por los popovers del header (búsquedas
+   recientes, login y amigos). En móvil .amigos-popover es hoja
+   inferior y su media query anula este top. */
+.busquedas-recientes-dropdown,
+.logout-modal,
+.amigos-popover {
+  top: 66px;
+}
+
+/* Con animaciones off el blur se desactiva globalmente; el fondo
+   queda opaco como .animaciones-off .hoja. */
+.animaciones-off .busquedas-recientes-dropdown,
+.animaciones-off .logout-modal {
+  background: var(--b);
 }
 
 .amigos-popover-cabeza {
@@ -3539,6 +3573,7 @@ textarea {
    .hoja/.hoja-asa/.hoja-abajo; aquí solo quedan sus particularidades. */
 @media (max-width: 720px) {
   .amigos-popover {
+    top: auto !important;
     bottom: -45px !important;
     max-height: 60vh;
     padding-bottom: 45px !important;

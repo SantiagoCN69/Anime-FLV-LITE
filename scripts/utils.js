@@ -111,7 +111,7 @@ export function crearAnimeCard(anime, opciones = {}) {
   if (anime.day) card.dataset.day = anime.day;
 
   if (!esProximamente) {
-    card.href = episodioUrl ? `/ver?id=${encodeURIComponent(id)}&episode=${encodeURIComponent(episodioUrl)}` : `/anime?id=${encodeURIComponent(id)}`;
+    card.href = episodioUrl ? `/?ver=${encodeURIComponent(id)}&episode=${encodeURIComponent(episodioUrl)}` : `/?anime=${encodeURIComponent(id)}`;
     card.setAttribute('aria-label', episodioUrl ? `Ver ${rawTitle} episodio ${episodioUrl}` : `Ver ${rawTitle}`);
   } else {
     card.classList.add('sin-link');
@@ -128,6 +128,22 @@ export function crearAnimeCard(anime, opciones = {}) {
     </div>
     ${bodyHtml}
   `;
+
+  // Las tarjetas que ya apuntan a /ver (episodioUrl) se marcan para que el
+  // play-icon conserve la animación de hover; el resto solo muestra el icono.
+  if (episodioUrl) card.classList.add('ver-directo');
+
+  // El icono de play es un atajo: clic directo al episodio 1 (o al episodio
+  // de la tarjeta) sin pasar por la ficha del anime.
+  const playIcon = card.querySelector('.play-icon');
+  if (playIcon && !esProximamente) {
+    playIcon.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const ep = episodioUrl || 1;
+      window.location.href = `/?ver=${encodeURIComponent(id)}&episode=${encodeURIComponent(ep)}`;
+    });
+  }
 
   card.addEventListener('click', (e) => {
     if (esProximamente) {

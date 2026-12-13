@@ -232,6 +232,8 @@ function renderizarBusquedasRecientes() {
     dropdown.className = 'busquedas-recientes-dropdown';
     dropdown.addEventListener('mousedown', (e) => e.preventDefault());
     document.body.appendChild(dropdown);
+    // Fuerza el estado oculto para que la transición de .show se vea
+    void dropdown.offsetHeight;
   }
 
   posicionarBusquedasRecientes(dropdown);
@@ -310,11 +312,11 @@ function renderizarBusquedasRecientes() {
     </div>
   `;
   dropdown.appendChild(tendenciasSection);
+  dropdown.classList.add('show');
 }
 
 function ocultarBusquedasRecientes() {
-  const dropdown = document.getElementById('busquedas-recientes-dropdown');
-  if (dropdown) dropdown.remove();
+  document.getElementById('busquedas-recientes-dropdown')?.classList.remove('show');
 }
 
 window.addEventListener('resize', () => posicionarBusquedasRecientes());

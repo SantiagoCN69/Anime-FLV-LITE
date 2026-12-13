@@ -284,7 +284,6 @@ function crearmodal(user = false) {
 
   const posicionarModal = () => {
     const rect = loginButton.getBoundingClientRect();
-    modal.style.top = '72.5px';
     modal.style.left = 'auto';
     modal.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
   };
@@ -467,7 +466,6 @@ if (btnLogin) {
 
     // Reposicionar ANTES de mostrar para evitar el salto horizontal
     const rect = btnLogin.getBoundingClientRect();
-    modal.style.top = '72.5px';
     modal.style.left = 'auto';
     modal.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
 
