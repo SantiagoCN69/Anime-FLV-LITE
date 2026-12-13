@@ -2394,6 +2394,30 @@ footer {
   gap: 1rem;
   border-top: 1px solid var(--br);
   transition: margin-left 0.3s ease;
+  position: relative;
+}
+@media (min-width: 601px) {
+  .footer-bg {
+    display: none;
+  }
+}
+/* Decoración de fondo en la esquina superior derecha del footer */
+footer .footer-bg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 140px;
+  width: auto;
+  opacity: .45;
+  pointer-events: none;
+  z-index: 0;
+}
+
+footer > div,
+footer nav,
+footer button {
+  position: relative;
+  z-index: 1;
 }
 
 @media (min-width: 601px) {
@@ -2461,6 +2485,7 @@ footer ul {
 }
 
 footer ul li {
+  overflow: hidden;
     font-size: 0.85rem;
     color: #d4d4d8;
     cursor: pointer;
@@ -2524,6 +2549,30 @@ footer button::after {
   }
   footer ul li {
     text-align: left;
+  }
+}
+
+/* Pantallas pequeñas pero sobre el breakpoint móvil: compacta el footer
+   para que los links no se compriman en la fila marca + nav + botón */
+@media (min-width: 601px) and (max-width: 860px) {
+  footer {
+    padding: 1rem 1.25rem;
+    gap: .5rem;
+  }
+  footer ul {
+    gap: .5rem 1rem;
+  }
+  footer ul li {
+    font-size: .8rem;
+    white-space: nowrap;
+  }
+  footer div span {
+    font-size: .8rem;
+  }
+  footer button {
+    padding: .5rem .9rem;
+    font-size: .8rem;
+    white-space: nowrap;
   }
 }
 
@@ -2629,6 +2678,9 @@ textarea {
   footer button {
     width: 100%;
     justify-content: center;
+  }
+  footer .footer-bg.hidden {
+    display: block !important;
   }
 }
 
