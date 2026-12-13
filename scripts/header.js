@@ -320,7 +320,13 @@ function ocultarBusquedasRecientes() {
 }
 
 window.addEventListener('resize', () => posicionarBusquedasRecientes());
-window.addEventListener('scroll', () => posicionarBusquedasRecientes(), { passive: true });
+// Como los otros popovers: se cierra al hacer scroll (pero no cuando
+// el scroll es dentro del propio dropdown).
+window.addEventListener('scroll', (e) => {
+  const dropdown = document.getElementById('busquedas-recientes-dropdown');
+  if (dropdown && e.target instanceof Element && dropdown.contains(e.target)) return;
+  ocultarBusquedasRecientes();
+}, { capture: true, passive: true });
 
 // === RENDER SIN RESULTADOS ===
 function renderSinResultados(container, searchTerm, searchId) {
