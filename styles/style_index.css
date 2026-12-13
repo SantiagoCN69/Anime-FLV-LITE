@@ -1334,7 +1334,6 @@ display: flex;
 .hero-slide__actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 0.85rem;
   position: absolute;
   height: 41PX;
@@ -1390,7 +1389,7 @@ color: var(--p);
 
 .hero-btn--secondary {
   background: #ffffff33;
-  border-radius: 14px;
+  border: 1px solid #ffffff33;
   backdrop-filter: blur(8px);
 }
 @media (max-width: 400px) {
