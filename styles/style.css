@@ -345,7 +345,7 @@ header #busqueda{
 header div {
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: .4rem;
 }
 
 @media (max-width: 340px) {
@@ -4045,7 +4045,7 @@ body.nav-pc #setting-row-sidebar-colap {
     padding: .45rem .55rem;
   }
   body.nav-pc header div {
-    gap: .2rem;
+    gap: .1rem;
   }
   body.nav-pc #btn-search,
   body.nav-pc #btn-listas,
