@@ -469,7 +469,7 @@ let notifTimer = null;
 let notifCerrarTimer = null;
 
 function popoverAbierto() {
-  return !!popover && !popover.classList.contains('hidden');
+  return !!popover && popover.classList.contains('show');
 }
 
 function chatConAmigoAbierto(otroUid) {
@@ -632,7 +632,7 @@ function mostrarNotificacionMensaje(miUid, item) {
 function construirPopover() {
   popover = document.createElement('div');
   popover.id = 'amigos-popover';
-  popover.className = 'amigos-popover hoja hoja-asa hoja-abajo hidden';
+  popover.className = 'amigos-popover hoja hoja-asa hoja-abajo';
   popover.innerHTML = `
     <div class="amigos-popover-cabeza hoja-cabeza">
       <a href="/?amigos" title="Ver amigos" aria-label="Ver amigos">Tus amigos</a>
@@ -735,13 +735,13 @@ function construirPopover() {
       swipeTimeoutGlobal = setTimeout(() => {
         swipeTimeoutGlobal = null;
         ocultarFondoHoja();
-        popover.classList.add('hidden');
+        popover.classList.remove('show');
         popover.style.transition = '';
         popover.style.transform = '';
       }, 260);
     } else if (direccion === 'arriba' && Math.abs(delta) >= UMBRAL_SWIPE) {
       ocultarFondoHoja();
-      popover.classList.add('hidden');
+      popover.classList.remove('show');
       popover.style.transition = '';
       popover.style.transform = '';
       if (window.__spaNav) window.__spaNav('/?amigos');
@@ -800,11 +800,11 @@ function posicionarPopover() {
 }
 
 function cerrarPopover() {
-  if (!popover || popover.classList.contains('hidden')) return;
+  if (!popoverAbierto()) return;
   // El fondo es compartido: solo se oculta si el popover lo estaba
   // usando; si no, se quedarían sin overlay otros paneles .hoja.
   ocultarFondoHoja();
-  popover.classList.add('hidden');
+  popover.classList.remove('show');
 }
 
 function avatarHtml(foto) {
@@ -1273,7 +1273,7 @@ export function abrirPopoverAmigos() {
   if (swipeTimeoutGlobal) { clearTimeout(swipeTimeoutGlobal); swipeTimeoutGlobal = null; }
   popover.style.transition = '';
   popover.style.transform = '';
-  popover.classList.remove('hidden', 'cerrando');
+  popover.classList.add('show');
   mostrarFondoHoja(cerrarPopover);
   posicionarPopover();
   renderContenido();
@@ -1284,7 +1284,7 @@ export function abrirPopoverAmigos() {
 
 export function alternarPopoverAmigos() {
   if (!popover) construirPopover();
-  const abierto = !popover.classList.contains('hidden');
+  const abierto = popoverAbierto();
   if (abierto) {
     cerrarPopover();
   } else {
@@ -1719,7 +1719,7 @@ function init() {
   });
 
   document.addEventListener('click', (e) => {
-    if (!popover || popover.classList.contains('hidden')) return;
+    if (!popoverAbierto()) return;
     if (!popover.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
       cerrarPopover();
     }
@@ -1733,7 +1733,7 @@ function init() {
   });
 
   window.addEventListener('scroll', (e) => {
-    if (!popover || popover.classList.contains('hidden')) return;
+    if (!popoverAbierto()) return;
     if (e.target instanceof Element && popover.contains(e.target)) return;
     cerrarPopover();
   }, { capture: true, passive: true });
@@ -1741,7 +1741,7 @@ function init() {
   window.addEventListener('seccionchange', cerrarPopover);
 
   window.addEventListener('resize', () => {
-    if (popover && !popover.classList.contains('hidden')) posicionarPopover();
+    if (popoverAbierto()) posicionarPopover();
     posicionarNotificacion();
   });
 }

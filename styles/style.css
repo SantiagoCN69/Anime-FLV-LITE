@@ -1512,36 +1512,15 @@ a.btn-buscar-ia:hover {
 
 /* Dropdown principal */
 .busquedas-recientes-dropdown {
-  display: flex;
   gap: 8px;
-  flex-direction: column;
   align-items: flex-start;
-  position: fixed;
   width: 313px;
-  background: var(--b);
-  background-color: rgba(var(--bgti), .8);
-  -webkit-backdrop-filter: blur(30px);
-  backdrop-filter: blur(30px);
-  border: 1px solid var(--br);
   border-radius: 24px;
   padding: 10px;
   z-index: 100;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   max-height: calc(100vh - 70px - 28px);
   overflow-y: auto;
-  opacity: 0;
-  transform: translateY(-8px) scale(0.98);
-  pointer-events: none;
-  visibility: hidden;
-  transition: opacity 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
-              transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
-              visibility 0.3s;
-}
-.busquedas-recientes-dropdown.show {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-  visibility: visible;
 }
 @media (max-width: 717px) {
   .busquedas-recientes-dropdown {
@@ -1755,34 +1734,15 @@ h4 {
 
 /* Overlay */
 .logout-modal {
-  position: fixed;
-  background: var(--b);
-  background-color: rgba(var(--bgti), .8);
-  -webkit-backdrop-filter: blur(30px);
-  backdrop-filter: blur(30px);
-  border: 1px solid var(--br);
   box-shadow: rgba(0, 0, 0, 0.55) 0px 18px 50px;
   border-radius: 24px;
-  opacity: 0;
-  display: flex;
-  flex-direction: column;
   gap: 4px;
-  pointer-events: none;
-  visibility: hidden;
   transform-origin: top right;
-  transition: opacity 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
-              transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
-              visibility 0.3s;
   z-index: 30;
   padding: 8px;
-  transform: translateY(-8px) scale(0.98);
 }
 .logout-modal.show {
   /* overflow: hidden; */
-  transform: none;
-  opacity: 1;
-  pointer-events: auto;
-  visibility: visible;
   height: unset;
 }
 
@@ -3357,45 +3317,48 @@ textarea {
 
 /* ===== Popover de amigos (header) ===== */
 
-/* El popover queda siempre montado (como .logout-modal): .hidden lo
-   deja invisible con opacity/transform y sin pointer-events, y la
-   transición CSS hace la entrada y la salida sin timeouts de JS.
-   .hidden es display:none !important, así que hay que anularlo aquí. */
+/* El popover queda siempre montado (como .logout-modal): sin .show
+   queda invisible con opacity/transform y sin pointer-events, y la
+   transición CSS hace la entrada y la salida sin timeouts de JS. */
 .amigos-popover {
-  position: fixed;
   z-index: 1001;
   width: min(340px, calc(100vw - 16px));
   max-height: min(70vh, 560px);
   overflow: auto;
+}
+
+/* Popovers del header (búsquedas recientes, login y amigos):
+   posición, fondo glass y animación de aparecer/desaparecer.
+   En móvil .amigos-popover es hoja inferior y su media query
+   anula el top. */
+.busquedas-recientes-dropdown,
+.logout-modal,
+.amigos-popover {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 66px;
+  background: var(--b);
+  background-color: rgba(var(--bgti), .8);
+  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
+  border: 1px solid var(--br);
   opacity: 0;
-  visibility: hidden;
   transform: translateY(-8px) scale(0.98);
+  pointer-events: none;
+  visibility: hidden;
   transition: opacity 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
               transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
               visibility 0.3s;
 }
 
-.amigos-popover:not(.hidden) {
+.busquedas-recientes-dropdown.show,
+.logout-modal.show,
+.amigos-popover.show {
   opacity: 1;
   transform: none;
+  pointer-events: auto;
   visibility: visible;
-}
-
-.amigos-popover.hidden {
-  display: flex !important;
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-  width: min(340px, calc(100vw - 16px)) !important;
-  pointer-events: none;
-}
-
-/* Top fijo compartido por los popovers del header (búsquedas
-   recientes, login y amigos). En móvil .amigos-popover es hoja
-   inferior y su media query anula este top. */
-.busquedas-recientes-dropdown,
-.logout-modal,
-.amigos-popover {
-  top: 66px;
 }
 
 /* Con animaciones off el blur se desactiva globalmente; el fondo
@@ -3577,11 +3540,8 @@ textarea {
     bottom: -45px !important;
     max-height: 60vh;
     padding-bottom: 45px !important;
-  }
-
-  /* Cerrado la hoja baja del todo (sigue la transición de .amigos-popover). */
-  .amigos-popover.hidden {
-    width: 100% !important;
+    /* Cerrado la hoja baja del todo (sigue la transición de
+       .amigos-popover); con .show el transform vuelve a none. */
     transform: translateY(100%);
   }
 }
