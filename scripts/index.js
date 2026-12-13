@@ -1,6 +1,6 @@
 import { db, auth } from './firebase-login.js';
 import {collection, doc, getDocs, getDoc, updateDoc, setDoc, query, orderBy, limit, where, startAfter} from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
-import { observerAnimeCards, crearAnimeCard, scrollFilaUnaTarjeta } from './utils.js';
+import { observerAnimeCards, crearAnimeCard, scrollFilaUnaTarjeta, PLAY_ICON_SVG } from './utils.js';
 import { buildFavoritesAnimePrompt, fetchIAResponse, parseAnimeNamesFromResponse, resolveAnimeByName } from './ai-recommendations.js';
 import { fetchMALRanking, MAL_RANKING_TYPES, MAL_RANKING_LABELS } from './mal-api.js';
 import { construirContinuarViendo, obtenerDatosAnimeFirestore } from './continuar-viendo.js';
@@ -836,7 +836,7 @@ function crearTarjetaContinuarViendo(data) {
   card.innerHTML = `
     <div class="card-thumbnail container-img">
       <img src="${data.portada}" alt="${data.titulo}" onerror="this.src='/icons/poster.png'">
-      <img src="./icons/play-solid-trasparent.svg" class="play-icon" alt="ver">
+      ${PLAY_ICON_SVG}
       <span class="chapter ep-badge">EP ${data.siguienteCapitulo}</span>
     </div>
     <div class="card-info">

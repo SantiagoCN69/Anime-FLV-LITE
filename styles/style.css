@@ -1431,7 +1431,7 @@ a.btn-buscar-ia:hover {
   .anime-card:hover .container-img .rating {transform: translate(25px, -25px) scale(1.8);}
   .anime-card:hover .container-img .type {opacity: 0; transform: translate(-25px, -25px) scale(1.8);}
 
-  .anime-card.continue-card:hover:not(.sin-link) .play-icon {transform: translate(50%, 50%);bottom: 50%;right: 50%;width: 50px;height: 50px}
+  .anime-card.continue-card:hover:not(.sin-link) .play-icon {transform: translate(50%, 50%);bottom: 50%;right: 50%;width: 50px;height: 50px;padding: 9px;padding-right: 6px;}
   .anime-card .play-icon:hover {
     filter: brightness(1.2) !important;
   }
@@ -1614,6 +1614,23 @@ a.btn-buscar-ia:hover {
 .anime-card .card-badges .play-icon:hover {
   color: var(--btn);
   transform: scale(1.5);
+}
+
+/* Cuando la card no tiene badges el play flota sobre la portada:
+   hay que reactivar pointer-events (regla global svg) y dar contraste. */
+.anime-card .container-img .play-icon {
+  pointer-events: auto;
+  color: var(--t1);
+  padding: 5px;
+  width: 22px;
+  height: 22px;
+  transition: all .2s ease;
+  background: rgba(0, 0, 0, 0.3);
+  padding-right: 1px
+}
+
+.anime-card .container-img .play-icon:hover {
+  
 }
 
 .anime-card a {
