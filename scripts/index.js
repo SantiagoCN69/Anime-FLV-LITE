@@ -558,6 +558,13 @@ document.addEventListener('click', (e) => {
       || /^\?[A-Za-z0-9_-]+$/.test(url.search)
       || paramsIndex.has('anime') || paramsIndex.has('ver') || paramsIndex.has('amigos');
     if (!esSeccionLimpia) return;
+    // Ya estamos en el inicio: el enlace del logo no debe re-navegar ni
+    // restaurar un scroll guardado; solo sube la página.
+    if (!url.search && seccionVisibleActual === 'Ultimos-Episodios') {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     e.preventDefault();
     history.pushState({}, '', url.pathname + url.search + url.hash);
     mostrarSeccionDesdesearch();
