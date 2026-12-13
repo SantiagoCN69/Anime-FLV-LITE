@@ -209,7 +209,9 @@ header {
   -webkit-backdrop-filter: blur(30px);
   backdrop-filter: blur(30px);
   background: rgba(var(--bgti), .7) !important;
-
+}
+.animaciones-off header {
+  background: var(--b) !important;
 }
 .scrolled {
   background: rgba(var(--bgti), .7) !important;
