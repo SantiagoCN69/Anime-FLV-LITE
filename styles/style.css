@@ -210,7 +210,7 @@ header {
   backdrop-filter: blur(30px);
   background: rgba(var(--bgti), .7) !important;
 }
-.animaciones-off header {
+.animaciones-off header, .animaciones-off .sidebar {
   background: var(--b) !important;
   backdrop-filter: none !important;
 }
