@@ -212,6 +212,7 @@ header {
 }
 .animaciones-off header {
   background: var(--b) !important;
+  backdrop-filter: none !important;
 }
 .scrolled {
   background: rgba(var(--bgti), .7) !important;
@@ -309,11 +310,7 @@ header #busqueda{
   border-radius: 50%;
   cursor: pointer;
   transition: transform 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   position: relative;
-  font-size: .9rem;
 }
 @media (hover: hover) and (pointer: fine) {
   #btn-login:hover, #btn-amigos:hover, #btn-search:hover {
@@ -322,6 +319,8 @@ header #busqueda{
 }
 
 #btn-login img {
+  display: block;
+  margin-inline: auto;
   width: 30px;
   height: 30px;
   border-radius: 50%;
