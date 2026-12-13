@@ -830,10 +830,6 @@ body.sin-transicion :is(#mini-reproductor, #PaginaVer.mini-reproductor-activo #v
     --mini-shift-y: 0px;
   }
 
-  body.pagina-amigos {
-    --mini-shift-y: 0px !important;
-  }
-
   #mini-reproductor,
   #PaginaVer.mini-reproductor-activo #video.video--mini {
     inset: auto auto var(--mini-y) var(--mini-x);
@@ -846,6 +842,13 @@ body.sin-transicion :is(#mini-reproductor, #PaginaVer.mini-reproductor-activo #v
   .mini-reproductor__info { padding: .65rem .25rem .65rem .7rem; }
   .mini-reproductor__titulo { font-size: .78rem; }
   .mini-reproductor__episodio { font-size: .7rem; }
+}
+
+/* En Amigos (lista y chat abierto) el mini-reproductor sube lo justo
+   para no tapar el input de mensaje; en esquinas superiores el factor
+   es 0 y no se mueve. */
+body.pagina-amigos {
+  --mini-shift-y: calc(-76px);
 }
 
 html:has(> body.pagina-ver) { overscroll-behavior-y: none; }
