@@ -668,8 +668,11 @@ const createEpisodeButton = (ep, vistos = [], internalId) => {
   btn.className = `episode-btn ${visto ? 'ep-visto' : 'ep-no-visto'}`;
   btn.dataset.capitulo = String(ep.number);
   
-  const img = document.createElement('img');
   if (internalId) {
+    const thumbWrap = document.createElement('div');
+    thumbWrap.className = 'episode-thumb-wrap';
+
+    const img = document.createElement('img');
     img.className = 'episode-thumb';
     img.src = `https://cdn.animeav1.com/screenshots/${internalId}/${ep.number}.jpg`;
     img.loading = 'lazy';
@@ -678,6 +681,9 @@ const createEpisodeButton = (ep, vistos = [], internalId) => {
     img.onerror = () => {
       btn.classList.add('no-thumb');
     };
+
+    thumbWrap.appendChild(img);
+    btn.appendChild(thumbWrap);
   }
   else {
     btn.classList.add('no-thumb');
@@ -697,7 +703,6 @@ const createEpisodeButton = (ep, vistos = [], internalId) => {
   icon.className = 'icon-eye';
   icon.alt = 'visto';
 
-  btn.appendChild(img);
   btn.appendChild(textSpan);
   btn.appendChild(playIcon);
   btn.appendChild(icon);
