@@ -1296,7 +1296,7 @@ nav.filtros {
   flex-shrink: 0;
 }
 .hero-slide__title-word {
-  color: var(--btn);
+  color: color-mix(in srgb, var(--btn2) 60%, var(--t1));
 }
 
 .hero-badge--personalizado {
@@ -1396,14 +1396,14 @@ display: flex;
 }
 
 .hero-btn--primary {
-background: #ffffff;
-color: #000000;
+background: var(--btn);
+color: var(--t1);
   backdrop-filter: blur(8px);
   border-radius: 24px;
 }
 .hero-btn--primary .hero-btn__icon svg,
 .hero-btn--primary .hero-btn__icon svg * {
-  fill: #000000;
+  fill: var(--t1);
 }
 
 
