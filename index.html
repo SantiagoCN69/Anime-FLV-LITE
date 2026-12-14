@@ -233,14 +233,14 @@ if (indexpagination) {
       <a href="/?Horarios" class="header-nav-link" data-section="Horarios">Horarios</a>
     </nav>
     <div>
-      <button type="button" id="btn-search" title="Buscar" aria-label="Buscar"></button>
-      <a href="/?Lista" id="btn-listas" title="Listas" aria-label="Listas">
+      <button type="button" id="btn-search" class="header-btn" title="Buscar" aria-label="Buscar"></button>
+      <a href="/?Lista" id="btn-listas" class="header-btn" title="Listas" aria-label="Listas">
         <svg width="65" height="65" viewBox="0 0 65 65" fill="none" xmlns="http://www.w3.org/2000/svg">
 <path d="M15 5H50C52.2 5 54 6.8 54 9V55C54 57.4 52.6 58.8 50.4 58.4L32.5 47L14.6 58.4C12.4 58.8 11 57.4 11 55V9C11 6.8 12.8 5 15 5Z" stroke="currentColor" class="svg-stroke-current" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
       </a>
-      <a href="/?amigos" id="btn-amigos" title="Amigos" aria-label="Amigos"></a>
-      <button type="button" id="btn-login" class="nouser" aria-label="Cuenta de usuario"></button>
+      <a href="/?amigos" id="btn-amigos" class="header-btn" title="Amigos" aria-label="Amigos"></a>
+      <button type="button" id="btn-login" class="nouser header-btn" aria-label="Cuenta de usuario"></button>
       <script>
         const btnLogin = document.getElementById('btn-login');
         const cachedUserPhotoURL = localStorage.getItem('cachedUserPhotoURL');

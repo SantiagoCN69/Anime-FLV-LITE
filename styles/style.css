@@ -305,15 +305,17 @@ header #busqueda{
   opacity: 0.7;
 }
 
-#btn-login {
+.header-btn {
   width: 42px;
   height: 42px;
-  color: var(--t1);
   border-radius: 50%;
-  cursor: pointer;
-  transition: transform 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   position: relative;
+  flex-shrink: 0;
 }
+
 @media (hover: hover) and (pointer: fine) {
   #btn-login:hover, #btn-amigos:hover, #btn-listas:hover, #btn-search:hover {
     background-color: color-mix(in srgb, var(--btn) 15%, transparent);
@@ -405,15 +407,7 @@ header div {
     
   }
 
-#btn-search {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
+
 
 #btn-search::before {
   content: "";
@@ -482,17 +476,7 @@ body:has(header.search-active) .logout-modal {
 }
 
 /* Icono de amigos: enlace al sistema social, visible en todos los tamaños */
-#btn-amigos {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  text-decoration: none;
-  flex-shrink: 0;
-}
+
 #btn-amigos::before {
   content: "";
   width: 22px;
@@ -4113,17 +4097,9 @@ textarea {
 }
 
 #btn-listas {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  text-decoration: none;
-  flex-shrink: 0;
   color: var(--t1);
   transition: transform .2s ease-in-out, background-color .2s ease;
+  text-decoration: none;
   display: none;
 }
 body.nav-pc #btn-listas {
@@ -4145,13 +4121,7 @@ body.nav-pc #btn-close-search {
   display: block;
 }
 body.nav-pc #btn-search {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
 }
 body.nav-pc #btn-search::before {
   content: "";
