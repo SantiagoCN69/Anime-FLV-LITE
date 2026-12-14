@@ -50,6 +50,7 @@ html {
   --btn2: #7C9AFF;
   --bgt: 242, 238, 246;
   --bgti: 14, 11, 20;
+  --border-card: 12px;
 
   overflow-x: hidden;
   scrollbar-gutter: stable;
@@ -1331,7 +1332,7 @@ a.btn-buscar-ia:hover {
   overflow: hidden;
   position: relative;
   display: flex;
-  /* border-radius: 14px; */
+  border-radius: var(--border-card);
   transition: transform 0.3s ease;
 }
 .anime-card span {
