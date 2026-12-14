@@ -10,7 +10,11 @@ const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Vier
 const DOM = {
   buttons: document.getElementById('day-buttons'),
   search: document.getElementById('search-input'),
-  grid: document.getElementById('anime-grid')
+  clear: document.getElementById('search-clear'),
+  grid: document.getElementById('anime-grid'),
+  summary: document.getElementById('schedule-summary'),
+  selectedDay: document.getElementById('selected-day'),
+  visibleCount: document.getElementById('visible-count')
 };
 
 const getTodayName = () => DIAS_SEMANA[new Date().getDay()];
@@ -92,21 +96,30 @@ const crearHorarioCard = (anime) => {
     <div class="schedule-info">
       <div class="schedule-top">
         <strong>${escapeHtml(titleText)}</strong>
-        <div class="schedule-aside">
-          ${type ? `<span class="schedule-status">${escapeHtml(type)}</span>` : ''}
-          </div>
-          </div>
-          <div class="schedule-meta">
-          <div class="schedule-ep-group">
-          ${episode ? `<span class="schedule-ep${esPendiente ? ' schedule-ep--pendiente' : ''}">EP ${escapeHtml(episode)}</span>` : ''}
+        ${type ? `<span class="schedule-status">${escapeHtml(type)}</span>` : ''}
+      </div>
+      <div class="schedule-meta">
+        <div class="schedule-ep-group">
+          ${episode ? `<span class="schedule-ep">EP ${escapeHtml(episode)}</span>` : ''}
           ${esPendiente ? '<span class="badge-pendiente">Pendiente</span>' : ''}
-          </div>
-          ${timeAgo ? `<span class="schedule-time">${escapeHtml(timeAgo)}</span>` : ''}
+        </div>
+        ${timeAgo ? `<span class="schedule-time">${escapeHtml(timeAgo)}</span>` : ''}
       </div>
     </div>
   `;
 
   return card;
+};
+
+const updateScheduleHeader = () => {
+  if (DOM.summary) {
+    const total = scheduleData.reduce((acc, d) => acc + d.animes.length, 0);
+    const dias = scheduleData.length;
+    DOM.summary.textContent = `${total} ${total === 1 ? 'estreno' : 'estrenos'} programados en ${dias} ${dias === 1 ? 'día' : 'días'}.`;
+  }
+  if (DOM.selectedDay && !DOM.selectedDay.dataset.searching) {
+    DOM.selectedDay.textContent = currentDay || '—';
+  }
 };
 
 const renderButtons = () => {
@@ -117,8 +130,10 @@ const renderButtons = () => {
   scheduleData.forEach(item => {
     const isToday = item.day.toLowerCase() === hoy.toLowerCase();
     const btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = `btn-day ${item.day === currentDay ? 'active' : ''}`;
     btn.dataset.day = item.day;
+    btn.setAttribute('aria-pressed', item.day === currentDay ? 'true' : 'false');
     
     const dayText = document.createElement('span');
     dayText.className = 'day-name';
@@ -150,6 +165,8 @@ const renderButtons = () => {
     
     DOM.buttons.appendChild(btn);
   });
+
+  updateScheduleHeader();
 };
 
 const renderInitialGrid = () => {
@@ -181,7 +198,10 @@ const renderInitialGrid = () => {
 
   const noResults = document.createElement('p');
   noResults.id = 'no-results-message';
-  noResults.style.cssText = 'display:none; text-align:center; grid-column: 1/-1; color: #a0a5b1;';
+  noResults.className = 'schedule-empty';
+  noResults.setAttribute('role', 'status');
+  noResults.setAttribute('aria-live', 'polite');
+  noResults.hidden = true;
   noResults.textContent = 'No se encontraron resultados con ese nombre.';
   fragment.appendChild(noResults);
 
@@ -217,11 +237,33 @@ const applyFilter = (filterText = '') => {
   }
 
   document.querySelectorAll('.btn-day').forEach(b => {
-    b.classList.toggle('active', query === '' && b.dataset.day === currentDay);
+    const active = query === '' && b.dataset.day === currentDay;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
 
   if (noResultsMessage) {
-    noResultsMessage.style.display = visibleCount === 0 ? 'block' : 'none';
+    noResultsMessage.hidden = visibleCount !== 0;
+    noResultsMessage.textContent = query
+      ? 'No se encontraron resultados con ese nombre.'
+      : 'No hay estrenos programados para este día.';
+  }
+
+  if (DOM.clear) {
+    DOM.clear.hidden = !query;
+  }
+
+  if (DOM.visibleCount) {
+    DOM.visibleCount.textContent = query
+      ? `${visibleCount} ${visibleCount === 1 ? 'resultado' : 'resultados'}`
+      : `${visibleCount} ${visibleCount === 1 ? 'título' : 'títulos'}`;
+  }
+
+  if (DOM.selectedDay) {
+    DOM.selectedDay.dataset.searching = query ? 'true' : '';
+    DOM.selectedDay.textContent = query
+      ? `Resultados para “${filterText.trim()}”`
+      : (currentDay || '—');
   }
 };
 
@@ -243,11 +285,24 @@ const processData = (data, isInitial = false) => {
     
     renderButtons();
     renderInitialGrid();
-    
+
     if (!eventsBound && DOM.search) {
-      DOM.search.addEventListener('input', (e) => applyFilter(e.target.value));
+      DOM.search.addEventListener('input', (e) => {
+        applyFilter(e.target.value);
+        if (DOM.clear) DOM.clear.hidden = e.target.value.trim() === '';
+      });
+      if (DOM.clear) {
+        DOM.clear.addEventListener('click', () => {
+          DOM.search.value = '';
+          DOM.clear.hidden = true;
+          applyFilter('');
+          DOM.search.focus();
+        });
+      }
       eventsBound = true;
     }
+
+    applyFilter(DOM.search ? DOM.search.value : '');
   }
 };
 
@@ -278,6 +333,10 @@ const init = async () => {
     }
   } catch (error) {
     console.error("Error de conexión al cargar la API de horarios:", error);
+    if (!scheduleData.length && DOM.grid) {
+      DOM.grid.innerHTML = '<p class="schedule-empty" role="alert">No se pudo cargar la programación. Revisa tu conexión e inténtalo de nuevo.</p>';
+      if (DOM.summary) DOM.summary.textContent = 'No se pudo cargar la programación.';
+    }
   }
 };
 

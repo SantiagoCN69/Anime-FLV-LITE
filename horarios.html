@@ -17,12 +17,32 @@
       <h1 class="section-title">Horarios</h1>
 </div>
 
-      <input type="text" id="search-input" class="search-input" placeholder="Filtrar...">
+      <div class="schedule-search">
+        <label for="search-input" class="sr-only">Buscar un anime en la semana</label>
+        <input type="text" id="search-input" class="search-input" placeholder="Filtrar...">
+        <button type="button" id="search-clear" class="search-clear" aria-label="Limpiar búsqueda" hidden>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
 
    </div>
-    <div id="day-buttons" class="day-buttons"></div>
+    <p id="schedule-summary" class="schedule-summary" aria-live="polite">Cargando programación…</p>
 
-    <div id="anime-grid" class="grid-animes schedule-grid"></div>
+    <div class="schedule-layout">
+      <aside class="schedule-sidebar">
+        <nav id="day-buttons" class="day-buttons" aria-label="Filtrar por día"></nav>
+      </aside>
+
+      <section class="schedule-content" aria-labelledby="selected-day">
+        <div class="schedule-content-header">
+          <h2 id="selected-day" class="schedule-selected-day">—</h2>
+          <p id="visible-count" class="schedule-visible-count" aria-live="polite"></p>
+        </div>
+        <div id="anime-grid" class="grid-animes schedule-grid">
+          <p class="schedule-loading" role="status">Cargando programación…</p>
+        </div>
+      </section>
+    </div>
   </main>
 </body>
 </html>

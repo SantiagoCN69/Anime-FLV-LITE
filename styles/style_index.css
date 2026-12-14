@@ -1741,6 +1741,7 @@ color: var(--t1);
   font-size: 0.85rem;
   padding: 0 !important;
   height: unset !important;
+  text-align: start !important;
 }
 #Colapsar-btn-container {
   border-top: 1px solid var(--br);

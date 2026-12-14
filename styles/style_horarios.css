@@ -1,3 +1,4 @@
+/* ===== Cabecera (se conserva la estructura original) ===== */
 .header-schedule {
   display: flex;
   align-items: center;
@@ -6,132 +7,257 @@
   margin-bottom: 1.5rem;
 }
 
-.header-schedule div {
+.header-schedule > div:first-child {
   display: flex;
   align-items: center;
   gap: 1rem;
+  min-width: 0;
 }
 
-.day-buttons {
+.schedule-search {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-bottom: 1.25rem;
-}
-
-.btn-day {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.1rem;
-  min-height: 38px;
-  min-width: 120px;
-  background-color: var(--p);
-  color: var(--t1);
-  padding: 0.4rem 0.8rem;
-  border-radius: 18px;
-  font-weight: 600;
-  font-size: 0.82rem;
-  transition: all 0.2s ease;
-  opacity: 0.8;
+  flex-shrink: 0;
 }
 
-.btn-day:hover {
-  background-color: var(--br);
-  color: var(--t1);
+.schedule-search::before {
+  content: "";
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  background-color: var(--t2);
+  -webkit-mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
+  mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
+  pointer-events: none;
 }
 
-.schedule-container {
-  width: min(100% - 2rem, 980px);
-  margin-inline: auto;
-}
-
-.btn-day.active {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--btn) 78%, #ffffff), var(--btn));
-  color: var(--t1);
-  opacity: 1;
-}
-
-.day-name {
-  font-size: 0.8rem;
-  line-height: 1.15;
-}
-
-.day-hoy {
-  margin-left: 0;
-  padding: 0.04rem 0.4rem;
-  border-radius: 999px;
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  background: var(--btn);
-  color: var(--t1);
-  vertical-align: middle;
-}
-.active .day-hoy {
-  background: var(--t1);
-  color: var(--btn);
-}
-.day-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.anime-count {
-  margin-left: 0;
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--btn);
-  opacity: 0.9;
-}
-.active .anime-count {
-  color: var(--t1);
-}
 .search-input {
-  width: 90%;
-  max-width: 320px;
-  padding: 0.7rem 1.2rem;
+  width: 220px;
+  max-width: 100%;
+  padding: 0.55rem 2.2rem 0.55rem 2.4rem;
   border-radius: 24px;
   border: 1px solid var(--br);
-  background-color: transparent;
   color: var(--t1);
-  font-size: 1rem;
+  font-size: 0.9rem;
   outline: none;
   transition: border-color 0.2s ease;
 }
 
-.search-input:focus {
-  border-color: var(--btn);
+.search-input::placeholder {
+  color: var(--t2);
+  opacity: 0.7;
 }
 
-#Horarios .grid-animes.schedule-grid {
-  grid-template-columns: 1fr;
-  gap: 0.75rem;
+.search-clear {
+  position: absolute;
+  right: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 24px;
+  background: transparent;
+  color: var(--t2);
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.search-clear svg {
+  width: 14px;
+  height: 14px;
+}
+
+.search-clear:hover {
+  color: var(--t1);
+  background-color: color-mix(in srgb, var(--btn) 14%, transparent);
+}
+
+.search-clear:focus-visible {
+  outline: 2px solid var(--btn);
+  outline-offset: 1px;
+}
+
+.schedule-summary {
+  margin: 0 0 1.5rem;
+  font-size: 0.85rem;
+  color: var(--t2);
+  opacity: 0.85;
+}
+
+.schedule-container {
+  width: min(100% - 2rem, 1100px);
+  margin-inline: auto;
+}
+
+/* ===== Layout: sidebar de días + contenido ===== */
+.schedule-layout {
+  display: grid;
+  grid-template-columns: 225px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.schedule-sidebar {
+  position: sticky;
+  top: 90px;
+  border-right: 1px solid var(--br);
+  padding-right: 1.5rem;
+}
+
+.day-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.btn-day {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.15rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 1rem .7rem;
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 14px;
+  color: var(--t2);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-day:hover {
+  background-color: color-mix(in srgb, var(--p) 70%, var(--br));
+  color: var(--t1);
+}
+
+.btn-day.active {
+  background-color: color-mix(in srgb, var(--btn) 10%, var(--p));
+  color: var(--t1);
+  border-color: transparent;
+}
+
+.btn-day:focus-visible {
+  outline: 2px solid var(--btn);
+  outline-offset: -2px;
+}
+
+.day-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.day-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.anime-count {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--t2);
+  opacity: 0.8;
+}
+
+.btn-day.active .anime-count {
+  color: var(--btn);
+}
+
+.day-hoy {
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: var(--btn);
+  color: var(--b);
+}
+
+/* ===== Cabecera del contenido ===== */
+.schedule-content-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.schedule-selected-day {
+  margin: 0;
+  font-family: 'Oxanium', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--t1);
+}
+
+.schedule-visible-count {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--t2);
+}
+
+/* ===== Grid de tarjetas ===== */
+#Horarios .grid-animes.schedule-grid,
+.schedule-grid {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0.9rem;
   min-height: unset;
-  flex: unset
+  height: fit-content;
 }
 
+.schedule-loading,
+.schedule-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--t2);
+  font-size: 0.92rem;
+}
+
+.schedule-empty {
+  opacity: 0.85;
+}
+
+/* ===== Tarjetas ===== */
 .anime-card-schedule {
   display: grid;
-  height: 104px;
-  grid-template-columns: 58px minmax(0, 1fr);
+  grid-template-columns: 76px minmax(0, 1fr);
   align-items: center;
   column-gap: 0.9rem;
+  height: auto;
+  min-height: 104px;
   text-align: left;
   overflow: hidden;
   background: var(--p);
-  border-radius: 18px;
-  padding: 12px;
+  border-radius: 14px;
+  padding: 0.75rem;
+  text-decoration: none;
+  transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
 .anime-card-schedule:hover {
-  transform: translate(0, 0) scale(1.01);
-  border-color: var(--btn);
-  border-radius: 18px !important;
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--btn) 45%, var(--br));
+}
+
+.anime-card-schedule:focus-visible {
+  outline: 2px solid var(--btn);
+  outline-offset: 2px;
 }
 
 .anime-card-schedule span {
@@ -143,38 +269,23 @@
   background: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  opacity: 1 !important;
   transform: none !important;
   border-radius: 0;
   font-size: inherit;
   display: inline-flex !important;
+  align-items: center;
   white-space: nowrap;
-}
-
-.anime-card-schedule .schedule-time {
-  color: var(--btn);
-  font-weight: 600;
-  font-size: 0.72rem;
-  line-height: 1.2;
-  justify-content: center;
-  white-space: nowrap;
-}
-
-.schedule-aside {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1rem;
-  flex-shrink: 0;
 }
 
 .anime-card-schedule .container-img {
-  width: 58px;
-  min-width: 58px;
-  height: 80px;
-  border-radius: 12px;
-  filter: none;
+  width: 76px;
+  min-width: 76px;
+  height: 100px;
+  max-height: none;
+  border-radius: 10px;
   overflow: hidden;
+  filter: none;
+  align-self: center;
 }
 
 .anime-card-schedule .container-img::after {
@@ -189,21 +300,25 @@
   object-fit: cover;
   transform: none;
 }
-.anime-card-schedule:hover .container-img {
+
+.anime-card-schedule:hover .container-img,
+.anime-card-schedule:hover .cover,
+.anime-card-schedule:hover img {
   transform: none !important;
-}
-.anime-card-schedule:hover .cover {
-  transform: none;
 }
 
 .schedule-info {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
 }
 
 .schedule-top {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
+  justify-content: space-between;
+  gap: 0.6rem;
   min-width: 0;
 }
 
@@ -211,50 +326,54 @@
   flex: 1;
   min-width: 0;
   color: var(--t1);
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 700;
+  line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.schedule-meta {
-  display: flex;
+.schedule-status,
+.schedule-ep,
+.badge-pendiente {
+  display: inline-flex !important;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.55rem;
-  min-width: 0;
-}
-
-.schedule-ep {
-  padding: 0.18rem 0.5rem !important;
-  border-radius: 8px !important;
-  background: color-mix(in srgb, var(--btn) 16%, transparent) !important;
-  color: var(--btn) !important;
+  gap: 0.3rem;
   font-size: 0.72rem !important;
   font-weight: 700;
   letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.schedule-status {
+  flex-shrink: 0;
+  color: var(--btn) !important;
+  text-transform: uppercase;
+}
+
+.schedule-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
 .schedule-ep-group {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 12px;
   min-width: 0;
+  flex-wrap: wrap;
+}
+
+.schedule-ep {
+  color: var(--btn2) !important;
 }
 
 .badge-pendiente {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.18rem 0.5rem !important;
-  border-radius: 8px !important;
-  background: rgba(251, 191, 36, 0.16) !important;
   color: #fbbf24 !important;
-  font-size: 0.72rem !important;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
 }
 
 .badge-pendiente::before {
@@ -268,29 +387,130 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-.schedule-status {
+.schedule-time {
   flex-shrink: 0;
-  padding: 0.3rem 0.75rem !important;
-  border-radius: 999px !important;
-  background: rgba(52, 211, 153, 0.14) !important;
-  color: #34d399 !important;
-  font-size: 0.78rem !important;
+  color: var(--t1) !important;
+  opacity: 0.7 !important;
+  font-size: 0.72rem !important;
   font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-@media screen and (max-width: 640px) {
+/* ===== Responsive ===== */
+@media screen and (max-width: 600px) {
+  .schedule-container {
+    width: calc(100% - 1.25rem);
+  }
 
+  .schedule-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .schedule-sidebar,
+  .schedule-content {
+    min-width: 0;
+  }
+
+  .schedule-sidebar {
+    position: static;
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .day-buttons {
+    flex-direction: row;
+    gap: 0.4rem;
+    overflow-x: auto;
+    padding-bottom: 0.35rem;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .day-buttons::-webkit-scrollbar {
+    display: none;
+  }
+
+  .btn-day {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    width: auto;
+    min-height: 40px;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--br);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .anime-count {
+    display: none;
+  }
+
+  .header-schedule {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .header-schedule > div:first-child {
+    min-width: 0;
+  }
+
+  .schedule-search {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .search-input {
+    width: 100%;
+    min-width: 0;
+    font-size: 0.85rem;
+  }
+
+  .schedule-selected-day {
+    font-size: 1.15rem;
+  }
+
+  #Horarios .grid-animes.schedule-grid,
+  .schedule-grid {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+  }
 
   .anime-card-schedule {
-    grid-template-columns: 52px minmax(0, 1fr);
-    column-gap: 0.65rem;
-    padding: 0.7rem;
+    grid-template-columns: 60px minmax(0, 1fr);
+    column-gap: 0.7rem;
+    padding: 0.65rem;
+    min-width: 0;
   }
-  .anime-card-schedule .schedule-time {
-    font-size: 0.68rem;
-  }
+
   .anime-card-schedule .container-img {
-    width: 52px;
-    min-width: 52px;
+    width: 60px;
+    min-width: 60px;
+    height: 82px;
+  }
+
+  .schedule-info strong {
+    font-size: 0.9rem;
+  }
+
+  .schedule-time {
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anime-card-schedule,
+  .btn-day,
+  .search-input,
+  .search-clear {
+    transition: none;
+  }
+
+  .anime-card-schedule:hover {
+    transform: none;
   }
 }
