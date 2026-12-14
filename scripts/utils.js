@@ -101,7 +101,7 @@ export function crearAnimeCard(anime, opciones = {}) {
   }
 
   let ratingHtml = '';
-  if (!esProximamente && !Number.isNaN(rawRating)) {
+  if (!esProximamente && !Number.isNaN(rawRating) && rawRating > 0) {
     const formattedRating = Math.round(rawRating * 10) / 10;
     const displayRating = anime.score ? `${formattedRating}/10` : `${formattedRating}`;
     ratingHtml = `<span class="rating"><img src="/icons/star-solid.svg" alt="Calificación">${displayRating}</span>`;
