@@ -2299,7 +2299,9 @@ h4 {
 }
 
 /* Carrusel con botones laterales: aparecen sobre el póster al hover o al
-   navegar con teclado (:focus-within), con degradado oscuro en los bordes.
+   navegar con teclado (:has(:focus-visible); :focus-within también se activa
+   tras un click y dejaba los botones visibles al salir el mouse), con
+   degradado oscuro en los bordes.
    utils.js marca el wrapper con .is-at-start / .is-at-end según el scroll. */
 .scroll-carousel {
   position: relative;
@@ -2327,7 +2329,7 @@ h4 {
 }
 
 .scroll-carousel:hover .scroll-btn,
-.scroll-carousel:focus-within .scroll-btn {
+.scroll-carousel:has(.scroll-btn:focus-visible) .scroll-btn {
   opacity: 1;
   pointer-events: auto;
 }
@@ -2374,9 +2376,9 @@ h4 {
 }
 
 .scroll-carousel:hover::before,
-.scroll-carousel:focus-within::before,
+.scroll-carousel:has(.scroll-btn:focus-visible)::before,
 .scroll-carousel:hover::after,
-.scroll-carousel:focus-within::after {
+.scroll-carousel:has(.scroll-btn:focus-visible)::after {
   opacity: 1;
 }
 
