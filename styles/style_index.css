@@ -1422,7 +1422,6 @@ color: var(--t1);
 }
 @media (hover: hover) {
   .hero-btn:hover {
-    filter: brightness(1.2);
     transform: scale(1.05);
   }
 }
