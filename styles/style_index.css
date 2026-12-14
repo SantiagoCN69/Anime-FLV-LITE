@@ -1251,10 +1251,7 @@ nav.filtros {
   backdrop-filter: blur(0px);
   transition: -webkit-backdrop-filter .5s ease .6s, backdrop-filter .5s ease .6s;
 }
-.hero-slide.active .hero-badge {
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-}
+
 .hero-badge:not(:last-child)::after {
   content: "";
   display: inline-block;
