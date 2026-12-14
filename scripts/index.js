@@ -846,7 +846,7 @@ function crearTarjetaContinuarViendo(data) {
       </div>
       </div>
       <strong>${data.titulo}</strong>
-      <span class="card-meta">${capsVistos}/${total} eps</span>
+      <span class="card-meta">${capsVistos}/${total} Eps</span>
     </div>`;
 
   return card;
@@ -878,7 +878,7 @@ function actualizarTarjetaContinuarViendo(card, data) {
   if (titulo) titulo.textContent = data.titulo;
 
   const meta = card.querySelector('.card-meta');
-  if (meta) meta.textContent = `${capsVistos}/${total} eps`;
+  if (meta) meta.textContent = `${capsVistos}/${total} Eps`;
 }
 
 async function cargarUltimosCapsVistos() {
