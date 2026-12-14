@@ -4148,6 +4148,7 @@ body.nav-pc header.search-active {
   z-index: 1;
 }
 body.nav-pc header.search-active .search {
+  right: 156px;
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
