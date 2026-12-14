@@ -1409,7 +1409,7 @@ color: var(--t1);
   background: #ffffff33;
   backdrop-filter: blur(8px);
 }
-@media (max-width: 400px) {
+@media (max-width: 330px) {
   .hero-btn--primary {
     display: none;
   }
