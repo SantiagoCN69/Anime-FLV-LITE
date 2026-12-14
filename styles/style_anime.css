@@ -947,7 +947,7 @@ svg.cta__play {
   width: 100%;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   position: relative;
   overflow: hidden;
   padding-bottom: 8px;
@@ -1056,7 +1056,7 @@ svg.cta__play {
 
   .icon-eye {
     width: fit-content;
-    height: fit-content;
+    height: 20px;
   }
   .ep-visto .icon-eye::before, .ep-no-visto .icon-eye::before {
     width: 16px !important;
