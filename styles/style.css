@@ -1647,12 +1647,9 @@ a.btn-buscar-ia:hover {
   height: 22px;
   transition: all .2s ease;
   background: rgba(0, 0, 0, 0.3);
-  padding-right: 1px
+  padding-right: 3.5px
 }
 
-.anime-card .container-img .play-icon:hover {
-  
-}
 
 .anime-card a {
   display: flex;
