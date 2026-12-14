@@ -1026,15 +1026,14 @@ html.video-fs-simulado #video.video--mini {
   height: 20px;
   border-radius: 99px;
   background: var(--p);
-  border: 1px solid var(--br);
   position: relative;
   flex-shrink: 0;
   transition: background .3s, border-color .3s;
 }
 .switch-btn .switch-thumb {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 3px;
+  left: 3px;
   width: 14px;
   height: 14px;
   border-radius: 50%;
