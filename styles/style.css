@@ -1537,6 +1537,7 @@ a.btn-buscar-ia:hover {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+  text-overflow: ellipsis;
   height: 34px;
 }
 
