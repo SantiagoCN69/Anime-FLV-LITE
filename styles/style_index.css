@@ -1483,14 +1483,14 @@ color: var(--t1);
 .hero-slider__count {
   color: rgba(255, 255, 255, .85);
   font-family: 'Manrope', sans-serif;
-  font-size: 2.0rem;
+  font-size: 1.0rem;
   font-weight: 600;
   letter-spacing: .04em;
   line-height: 1;
   text-shadow: 0 1px 6px rgba(0, 0, 0, .5);
 }
 .hero-slider__count b {
-  font-size: 2.5rem;
+  font-size: 1.5rem;
   font-weight: 800;
 }
 .hero-slider__count i {
