@@ -296,6 +296,7 @@ export function mostrarSeccionDesdesearch() {
 
   actualizarIndicadorActivo();
   actualizarIndicadorNav();
+  actualizarIndicadorHeaderNav();
 
 if (id === 'Ultimos-Episodios') {
   if (!heroSliderCargado) {
@@ -1963,6 +1964,42 @@ function centrarElementoEnVista(seccionId, smooth = true) {
   })
 }
 let ultimoBotonActivoNav = null;
+let headerNavIndicadorListo = false;
+
+function actualizarIndicadorHeaderNav() {
+  const nav = document.querySelector('.header-nav');
+  const indicator = nav?.querySelector('.header-nav-indicator');
+  if (!nav || !indicator) return;
+
+  const enlaceActivo = nav.querySelector('.header-nav-link.active');
+  if (!enlaceActivo || !nav.getClientRects().length || getComputedStyle(nav).display === 'none') {
+    indicator.style.opacity = '0';
+    return;
+  }
+
+  const navRect = nav.getBoundingClientRect();
+  const linkRect = enlaceActivo.getBoundingClientRect();
+  if (!linkRect.width) {
+    indicator.style.opacity = '0';
+    return;
+  }
+
+  const rango = document.createRange();
+  rango.selectNodeContents(enlaceActivo);
+  const textoRect = rango.getBoundingClientRect();
+  const centroX = (textoRect.width
+    ? textoRect.left + textoRect.width / 2
+    : linkRect.left + linkRect.width / 2) - navRect.left;
+
+  if (!headerNavIndicadorListo) indicator.style.transition = 'none';
+  indicator.style.transform = `translateX(${centroX}px) translateX(-50%)`;
+  indicator.style.opacity = '1';
+  if (!headerNavIndicadorListo) {
+    void indicator.offsetWidth;
+    indicator.style.transition = '';
+    headerNavIndicadorListo = true;
+  }
+}
 
 function actualizarIndicadorNav() {
   const nav = document.getElementById('indexpagination');
@@ -1999,6 +2036,13 @@ function cerrarSidebar() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  const headerNav = document.querySelector('.header-nav');
+  if (headerNav) {
+    window.addEventListener('resize', actualizarIndicadorHeaderNav);
+    document.fonts?.ready.then(actualizarIndicadorHeaderNav);
+    actualizarIndicadorHeaderNav();
+  }
+
   const navPagination = document.getElementById("indexpagination");
   if (navPagination) {
     navPagination.addEventListener('scroll', actualizarIndicadorNav, { passive: true });

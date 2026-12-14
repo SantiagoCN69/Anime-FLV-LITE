@@ -4072,10 +4072,29 @@ textarea {
   display: none;
   align-items: center;
   gap: .15rem;
+  margin-left: .5rem;
   margin-right: .35rem;
+  position: relative;
   transition: transform .2s ease-in-out;
 }
+.header-nav-indicator {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 1rem;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--btn);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform .35s cubic-bezier(.22, .8, .25, 1),
+              opacity .2s ease;
+  will-change: transform;
+}
 .header-nav-link {
+  position: relative;
+  z-index: 1;
   padding: .5rem .7rem;
   border-radius: 999px;
   color: var(--t2);
@@ -4272,7 +4291,7 @@ body.nav-pc #setting-row-sidebar-colap {
 /* En pantallas justas (601-900px) se compacta el header para que los
    cuatro enlaces no desborden; por debajo de 601px manda el layout móvil. */
 @media (max-width: 720px) {
-  body.nav-pc header .header-nav-link:first-child {
+  body.nav-pc header .header-nav-link:first-child:not(.active) {
     display: none;
   }
 }
