@@ -7,6 +7,15 @@ export const IA_SECTION_HTML = `
 <div id="recomendaciones-ia-busqueda" class="recomendaciones-ia-busqueda">
   <div class="sugerencias-header">
     <h2>Recomendaciones de la IA</h2>
+  </div>
+  <div class="scroll-carousel">
+    <div id="anime-grid-ia-busqueda">
+      <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
+      <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
+      <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
+      <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
+      <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
+    </div>
     <button type="button" class="scroll-btn-prev scroll-btn" aria-label="Anterior">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M15 18l-6-6 6-6"/>
@@ -17,13 +26,6 @@ export const IA_SECTION_HTML = `
         <path d="M9 18l6-6-6-6"/>
       </svg>
     </button>
-  </div>
-  <div id="anime-grid-ia-busqueda">
-    <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
-    <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
-    <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
-    <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
-    <div class="anime-card carga"><div class="container-img"></div><strong></strong></div>
   </div>
 </div>`;
 

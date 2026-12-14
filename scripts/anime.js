@@ -564,7 +564,7 @@ if (anime.estado) {
   }
 }
   //Add rating
-  if (anime.score && anime.score !== 0) {
+  if (anime.score && parseFloat(String(anime.score).split(/\s+/)[0]) > 0) {
     infoParts.push(`<a href="/?Populares" class="span-text-anime1" id="scorecargado">${anime.score}</a>`);
   }
   // Add category

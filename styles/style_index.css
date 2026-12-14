@@ -1427,39 +1427,9 @@ color: #000000;
   }
 }
 
-/* ===== 4. CONTROLES DEL SLIDER (Flechas y Dots) ===== */
-.hero-slider__prev,
-.hero-slider__next {
-  position: absolute;
-  z-index: 4;
-  width: 40px;
-  height: 40px;
-  border-radius: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #ffffff33;
-  color: var(--t1);
-  backdrop-filter: blur(8px);
-  transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
-}
-
-.hero-slider__prev { right: calc(2rem + 40px + 10px); }
-.hero-slider__next { right: 2rem; }
-
-.hero-slider__prev svg,
-.hero-slider__next svg {
-  width: 20px;
-  height: 20px;
-  display: block;
-}
-
-@media (hover: hover) {
-  .hero-slider__prev:hover,
-  .hero-slider__next:hover {
-    transform: scale(1.04);
-  }
-}
+/* ===== 4. CONTROLES DEL SLIDER (Dots) =====
+   La navegación del hero se hace solo con los dots: no hay flechas
+   laterales porque el autoplay ya recorre los slides solo. */
 
 /* ===== 5. ANIMACIONES DEL CONTENIDO =====
    El contenido del slide viejo sube y el del nuevo entra desde abajo;
@@ -1501,9 +1471,32 @@ color: #000000;
   bottom: 1rem;
   right: 1.5rem;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 6px;
   z-index: 3;
+}
+.hero-slider__dots-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hero-slider__count {
+  color: rgba(255, 255, 255, .85);
+  font-family: 'Manrope', sans-serif;
+  font-size: 2.0rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  line-height: 1;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .5);
+}
+.hero-slider__count b {
+  font-size: 2.5rem;
+  font-weight: 800;
+}
+.hero-slider__count i {
+  font-style: normal;
+  opacity: .55;
 }
 .hero-slider__dot {
   width: 10px;
@@ -1518,6 +1511,34 @@ color: #000000;
 .hero-slider__dot.active {
   width: 30px;
   background: var(--btn);
+}
+
+/* Solo en PC: la línea activa se "llena" durante el autoplay (5.5s) como
+   indicador de progreso hacia el siguiente slide. El ::after se recrea
+   al alternar .active, así que la animación se reinicia sola. */
+@media (min-width: 601px) {
+  .hero-slider__dot {
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-slider__dot.active {
+    background: rgba(255, 255, 255, .35);
+  }
+  .hero-slider__dot.active::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--btn);
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: hero-slider-dot-fill 5.5s linear forwards;
+  }
+  .hero-slider:hover .hero-slider__dot.active::after {
+    animation-play-state: paused;
+  }
+}
+@keyframes hero-slider-dot-fill {
+  to { transform: scaleX(1); }
 }
 /* @media screen and (max-width: 700px) {
   /* .hero-slider,
@@ -1573,18 +1594,15 @@ color: #000000;
     bottom: 1rem;
   }
   /* En móvil los indicadores son círculos arriba a la derecha para no
-     quitar espacio a los botones de acción. */
+     quitar espacio a los botones de acción; el contador es solo PC. */
+  .hero-slider__count {
+    display: none;
+  }
   .hero-slider__dots {
     top: 1rem;
     right: 1rem;
     bottom: auto;
     transform: none;
-  }
-
-  .hero-slider__dot.active {
-    width: 7px;
-    background: var(--btn);
-    transform: scale(1.25);
   }
 #indexpagination.top ~ main .hero-slider {
   margin-top: -90px;
@@ -1595,15 +1613,7 @@ color: #000000;
   .hero-slide__content {
     padding-top: 90px;
   }
-  .hero-slider__next, .hero-slider__prev {
-    top: 90px !important;
-  }
 }
-.hero-slider__next, .hero-slider__prev {
-  display: none;
-}
-  .hero-slider__prev { right: calc(1rem + 40px + 10px); }
-  .hero-slider__next { right: 1rem; }
 }
 @media screen and (max-width: 520px) {
 
@@ -1620,11 +1630,6 @@ color: #000000;
     justify-content: start;
   } */
 }
-  .hero-slider__prev,
-  .hero-slider__next {
-    top: 2rem;
-  }
-
 /* Contenedor del grid */
 .continuar-viendo-grid {
   display: flex;

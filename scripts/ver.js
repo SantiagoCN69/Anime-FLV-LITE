@@ -2274,9 +2274,9 @@ async function manejarNoticias() {
   attachWheelScrollHorizontal(contenedorNoticias, () => window.innerWidth <= 1100);
 
   // Botones de scroll: el eje lo decide el layout (fila <=1100px, columna arriba).
-  const noticiasHeader = document.querySelector('.noticias-header');
+  const noticiasCarousel = contenedorNoticias.closest('.scroll-carousel');
   ['prev', 'next'].forEach(dir => {
-    const btn = noticiasHeader?.querySelector(`.scroll-btn-${dir}`);
+    const btn = noticiasCarousel?.querySelector(`.scroll-btn-${dir}`);
     if (btn) btn.onclick = () => scrollContenedorUnaTarjeta(contenedorNoticias, dir);
   });
 }

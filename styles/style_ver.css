@@ -111,8 +111,22 @@ body.pagina-ver .title {
   .sugerencias-header.noticias-header {
     min-height: 31px;
   }
-  /* Vertical: sin botones ni espacio extra, solo el título. */
-  .noticias-header .scroll-btn {
+  /* Vertical: sin botones ni degradados laterales, solo el título.
+     El wrapper .noticias-scroll pasa a ser el hijo flexible que antes era
+     #noticias_container, así el scroll vertical se mantiene. */
+  .noticias-scroll {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .noticias-scroll > #noticias_container {
+    flex: 1;
+    min-height: 0;
+  }
+  .noticias-scroll .scroll-btn,
+  .noticias-scroll::before,
+  .noticias-scroll::after {
     display: none;
   }
 }

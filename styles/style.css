@@ -2301,8 +2301,8 @@ h4 {
 }
 
 .scroll-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 25px;
+  height: 25px;
   transition: transform .3s;
 }
 
@@ -2312,6 +2312,92 @@ h4 {
 
 .scroll-btn-next {
   right: 0;
+}
+
+/* Carrusel con botones laterales: aparecen sobre el póster al hover o al
+   navegar con teclado (:focus-within), con degradado oscuro en los bordes.
+   utils.js marca el wrapper con .is-at-start / .is-at-end según el scroll. */
+.scroll-carousel {
+  position: relative;
+}
+
+.scroll-carousel .scroll-btn {
+  top: 50%;
+  bottom: auto;
+  left: auto;
+  right: auto;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  /* Sin fondo ni sombra ni efecto hover: solo se ve el chevron sobre el
+   póster, dejando ver el fondo de la tarjeta. */
+  background: transparent;
+  box-shadow: none;
+  border-radius: 50%;
+}
+
+.scroll-carousel .scroll-btn:hover {
+  background: transparent;
+  filter: none;
+}
+
+.scroll-carousel:hover .scroll-btn,
+.scroll-carousel:focus-within .scroll-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.scroll-carousel .scroll-btn:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+.scroll-carousel .scroll-btn-prev {
+  left: 0px;
+}
+
+.scroll-carousel .scroll-btn-next {
+  right: 0px;
+}
+
+.scroll-carousel.is-at-start .scroll-btn-prev,
+.scroll-carousel.is-at-end .scroll-btn-next {
+  display: none;
+}
+
+.scroll-carousel::before,
+.scroll-carousel::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 90px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .3s;
+}
+
+.scroll-carousel::before {
+  left: 0;
+  background: linear-gradient(to right, rgba(0, 0, 0, .85), rgba(0, 0, 0, 0));
+}
+
+.scroll-carousel::after {
+  right: 0;
+  background: linear-gradient(to left, rgba(0, 0, 0, .85), rgba(0, 0, 0, 0));
+}
+
+.scroll-carousel:hover::before,
+.scroll-carousel:focus-within::before,
+.scroll-carousel:hover::after,
+.scroll-carousel:focus-within::after {
+  opacity: 1;
+}
+
+.scroll-carousel.is-at-start::before,
+.scroll-carousel.is-at-end::after {
+  display: none;
 }
 
 @media (max-width: 370px) {

@@ -1049,7 +1049,7 @@ function generarSlideHTML(a, i, usarBannerDinamico = false) {
   
   const customBadgesList = a.badges || a.bages || [];
   const scoreNum = parseFloat(a.score);
-  const ratingBadgeHtml = !Number.isNaN(scoreNum)
+  const ratingBadgeHtml = !Number.isNaN(scoreNum) && scoreNum > 0
     ? `<span class="hero-badge hero-badge--custom hero-rating"><svg class="hero-rating__star" viewBox="0 0 576 512" aria-hidden="true"><path d="M316.9 18C311.6 7 300.4 0 288.1 0s-23.4 7-28.8 18L195 150.3 51.4 171.5c-12 1.8-22 10.2-25.7 21.7s-.7 24.2 7.9 32.7L137.8 329 113.2 474.7c-2 12 3 24.2 12.9 31.3s23 8 33.8 2.3l128.3-68.5 128.3 68.5c10.8 5.7 23.9 4.9 33.8-2.3s14.9-19.3 12.9-31.3L438.5 329 542.7 225.9c8.6-8.5 11.7-21.2 7.9-32.7s-13.7-19.9-25.7-21.7L381.2 150.3 316.9 18z"/></svg>${Math.round(scoreNum * 10) / 10}</span>`
     : '';
   const customBadgesHtml = (ratingBadgeHtml || customBadgesList.length)
@@ -1216,8 +1216,6 @@ async function cargarHeroSlider() {
       <div class="hero-slider__bg"></div>
       <div class="hero-slider__bg"></div>
       <div class="hero-slider__track">${slidesHTML}</div>
-      <button class="hero-slider__prev" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
-      <button class="hero-slider__next" aria-label="Siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
     `;
 
     const sliderControls = initHeroSliderControls(container, animes.length);
@@ -1290,20 +1288,24 @@ function initHeroSliderControls(container, len) {
     leavingTimers.set(slide, setTimeout(() => slide.classList.remove('leaving'), 500));
   };
 
-  // Indicadores de posición (dots) debajo del carrusel.
+  // Indicadores de posición (dots) debajo del carrusel, con contador x/N.
   const dotsEl = document.createElement('div');
   dotsEl.className = 'hero-slider__dots';
+  dotsEl.innerHTML = '<span class="hero-slider__count"></span><span class="hero-slider__dots-row"></span>';
+  const countEl = dotsEl.querySelector('.hero-slider__count');
+  const dotsRow = dotsEl.querySelector('.hero-slider__dots-row');
   container.appendChild(dotsEl);
   const renderDots = () => {
     const slides = getSlides();
     const activo = getCurrentIndex(slides);
-    if (dotsEl.children.length !== slides.length) {
-      dotsEl.innerHTML = slides.map((_, i) =>
+    countEl.innerHTML = `<b>${activo + 1}</b><i>/${slides.length}</i>`;
+    if (dotsRow.children.length !== slides.length) {
+      dotsRow.innerHTML = slides.map((_, i) =>
         `<button type="button" class="hero-slider__dot${i === activo ? ' active' : ''}" data-i="${i}" aria-label="Ir a la diapositiva ${i + 1}"></button>`
       ).join('');
       return;
     }
-    [...dotsEl.children].forEach((dot, i) =>
+    [...dotsRow.children].forEach((dot, i) =>
       dot.classList.toggle('active', i === activo)
     );
   };
@@ -1337,12 +1339,6 @@ function initHeroSliderControls(container, len) {
     const dot = e.target.closest('.hero-slider__dot');
     if (dot) {
       goTo(+dot.dataset.i);
-      reset();
-      return;
-    }
-    const btn = e.target.closest('.hero-slider__prev, .hero-slider__next');
-    if (btn) {
-      goTo(curr + (btn.classList.contains('hero-slider__next') ? 1 : -1));
       reset();
     }
   });
@@ -2381,7 +2377,6 @@ function inicializarContinuarViendo() {
     ['prev', 'next'].forEach(dir => {
       const btn = container.querySelector(`.scroll-btn-${dir}`);
       if (btn) {
-        btn.style.cssText = 'opacity: 1; pointer-events: auto;';
         btn.onclick = () => scrollFilaUnaTarjeta(grid, dir);
       }
     });

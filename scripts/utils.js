@@ -335,3 +335,60 @@ document.addEventListener('pointerup', (e) => {
 });
 
 document.addEventListener('pointercancel', () => { pillSwipeStart = null; });
+
+// --- Estado de los carruseles con botones laterales (.scroll-carousel) ---
+// La pista scrolleable es el primer hijo directo que no sea un .scroll-btn.
+// Se marca el wrapper con .is-at-start / .is-at-end para ocultar el botón
+// (y el degradado) del lado que ya no tiene recorrido.
+function pistaDeCarrusel(wrapper) {
+  return wrapper.querySelector(':scope > :not(.scroll-btn)');
+}
+
+export function actualizarEstadoScrollCarousel(wrapper) {
+  const pista = pistaDeCarrusel(wrapper);
+  if (!pista) return;
+
+  const horizontal = getComputedStyle(pista).flexDirection === 'row';
+  const pos = horizontal ? pista.scrollLeft : pista.scrollTop;
+  const vista = horizontal ? pista.clientWidth : pista.clientHeight;
+  const total = horizontal ? pista.scrollWidth : pista.scrollHeight;
+
+  wrapper.classList.toggle('is-at-start', pos <= 1);
+  wrapper.classList.toggle('is-at-end', pos + vista >= total - 1);
+}
+
+export function sincronizarScrollCarousels() {
+  document.querySelectorAll('.scroll-carousel').forEach(actualizarEstadoScrollCarousel);
+}
+
+(() => {
+  let raf = 0;
+  const programarSincronizacion = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      sincronizarScrollCarousels();
+    });
+  };
+
+  // scroll no burbujea: se escucha en fase de captura para detectar la
+  // pista que se movió dentro de cada .scroll-carousel.
+  document.addEventListener('scroll', (evento) => {
+    const pista = evento.target;
+    if (!(pista instanceof Element)) return;
+    const wrapper = pista.closest('.scroll-carousel');
+    if (wrapper && pista.parentElement === wrapper) {
+      actualizarEstadoScrollCarousel(wrapper);
+    }
+  }, true);
+
+  window.addEventListener('resize', programarSincronizacion);
+  window.addEventListener('load', programarSincronizacion);
+
+  // Las cards llegan por JS después del parseo: cada mutación reprograma
+  // el cálculo de los extremos (agrupado por rAF).
+  new MutationObserver(programarSincronizacion)
+    .observe(document.documentElement, { childList: true, subtree: true });
+
+  programarSincronizacion();
+})();

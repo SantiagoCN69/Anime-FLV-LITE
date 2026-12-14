@@ -358,18 +358,20 @@ if (indexpagination) {
           <div id="header-continuar-viendo" class="header-section header-section1">
           <h2 id="continuarviendoh2" data-text="Continuar viendo">Continuar viendo</h2>
           <span>Retoma donde lo dejaste</span>
-          <button type="button" class="scroll-btn-prev scroll-btn" aria-label="Anterior">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M15 18l-6-6 6-6"/>
-            </svg>
-          </button>
-          <button type="button" class="scroll-btn-next scroll-btn" aria-label="Siguiente">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 18l6-6-6-6"/>
-            </svg>
-          </button>
         </div>
-          <div id="section-ultimos-caps-viendo" class="continuar-viendo-grid" aria-live="polite"></div>
+          <div class="scroll-carousel">
+            <div id="section-ultimos-caps-viendo" class="continuar-viendo-grid" aria-live="polite"></div>
+            <button type="button" class="scroll-btn-prev scroll-btn" aria-label="Anterior">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M15 18l-6-6 6-6"/>
+              </svg>
+            </button>
+            <button type="button" class="scroll-btn-next scroll-btn" aria-label="Siguiente">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 18l6-6-6-6"/>
+              </svg>
+            </button>
+          </div>
           <script>
             // Se muestra por defecto para evitar un salto visual. Solo se
             // oculta antes de cargar index.js si no hay ninguna clave local
@@ -413,18 +415,20 @@ if (indexpagination) {
           <div class="header-section header-section1" id="header-populares-preview">
           <h2 id="popularespreviewh2">Populares</h2>
           <span id="populares-preview-filtro">Selección aleatoria del ranking</span>
-          <button type="button" class="scroll-btn-prev scroll-btn" hidden aria-label="Anterior">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M15 18l-6-6 6-6"/>
-            </svg>
-          </button>
-          <button type="button" class="scroll-btn-next scroll-btn" hidden aria-label="Siguiente">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 18l6-6-6-6"/>
-            </svg>
-          </button>
           </div>
-          <div id="populares-preview" class="continuar-viendo-grid"></div>
+          <div class="scroll-carousel">
+            <div id="populares-preview" class="continuar-viendo-grid"></div>
+            <button type="button" class="scroll-btn-prev scroll-btn" hidden aria-label="Anterior">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M15 18l-6-6 6-6"/>
+              </svg>
+            </button>
+            <button type="button" class="scroll-btn-next scroll-btn" hidden aria-label="Siguiente">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 18l6-6-6-6"/>
+              </svg>
+            </button>
+          </div>
         </section>
 
         <section id="section-historial" class="inicio-seccion inicio-seccion--historial hidden" aria-labelledby="historialh2">
@@ -580,6 +584,17 @@ if (indexpagination) {
     <section id="sugerencias">
       <div class="sugerencias-header">
         <h2 class="anime-title-relacionados">Sugerencias</h2>
+      </div>
+      <div class="scroll-carousel">
+        <div id="anime-grid-sugerencias">
+        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+        </div>
         <button type="button" class="scroll-btn-prev scroll-btn" aria-label="Anterior">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M15 18l-6-6 6-6"/>
@@ -590,15 +605,6 @@ if (indexpagination) {
             <path d="M9 18l6-6-6-6"/>
           </svg>
         </button>
-      </div>
-      <div id="anime-grid-sugerencias">
-        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
-        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
-        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
-        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
-        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
-        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
-        <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
       </div>
     </section>
 
@@ -685,6 +691,14 @@ if (indexpagination) {
 <section>
   <div class="sugerencias-header noticias-header">
     <h3>Noticias</h3>
+  </div>
+  <div class="scroll-carousel noticias-scroll">
+    <div id="noticias_container" class="noticias-container">
+      <div class="tarjeta-noticia noticia-cargando" aria-hidden="true"></div>
+      <div class="tarjeta-noticia noticia-cargando" aria-hidden="true"></div>
+      <div class="tarjeta-noticia noticia-cargando" aria-hidden="true"></div>
+      <div class="tarjeta-noticia noticia-cargando" aria-hidden="true"></div>
+    </div>
     <button type="button" class="scroll-btn-prev scroll-btn" aria-label="Anterior">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M15 18l-6-6 6-6"/>
@@ -695,18 +709,23 @@ if (indexpagination) {
         <path d="M9 18l6-6-6-6"/>
       </svg>
     </button>
-  </div>
-  <div id="noticias_container" class="noticias-container">
-    <div class="tarjeta-noticia noticia-cargando" aria-hidden="true"></div>
-    <div class="tarjeta-noticia noticia-cargando" aria-hidden="true"></div>
-    <div class="tarjeta-noticia noticia-cargando" aria-hidden="true"></div>
-    <div class="tarjeta-noticia noticia-cargando" aria-hidden="true"></div>
   </div>
 
 </section>
 <section id="sugerencias-ver">
   <div class="sugerencias-header">
     <h3>Sugerencias</h3>
+  </div>
+  <div class="scroll-carousel">
+    <div id="anime-grid-sugerencias-ver">
+      <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+      <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+      <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+      <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+      <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+      <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+      <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
+    </div>
     <button type="button" class="scroll-btn-prev scroll-btn" aria-label="Anterior">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M15 18l-6-6 6-6"/>
@@ -717,15 +736,6 @@ if (indexpagination) {
         <path d="M9 18l6-6-6-6"/>
       </svg>
     </button>
-  </div>
-  <div id="anime-grid-sugerencias-ver">
-    <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
-    <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
-    <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
-    <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
-    <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
-    <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
-    <div class="anime-card show carga"><div class="container-img"></div><strong></strong></div>
   </div>
 </section>
 </div>
