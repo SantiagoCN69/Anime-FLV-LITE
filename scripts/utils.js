@@ -83,11 +83,11 @@ export function crearAnimeCard(anime, opciones = {}) {
   const estadoInfo = normalizarEstado(anime.estado || anime.status);
   const esProximamente = estadoInfo?.tipo === 'proximamente';
 
-  const chapterHtml = episodio ? `<span class="chapter">EP ${escapeHtml(episodio)}</span>` : '';
+  const chapterHtml = (episodio && !esProximamente) ? `<span class="chapter">EP ${escapeHtml(episodio)}</span>` : '';
   // MAL manda el conteo de episodios como "type" ("12 EPS"): se muestra
   // con el estilo de capítulo, no como tipo de anime.
-  const esConteoEps = typeof type === 'string' && /^\d+\s*eps$/i.test(type.trim());
-  const typeHtml = (type && type.toLowerCase() !== 'desconocido')
+  const esConteoEps = typeof type === 'string' && /^(\d+|\?)\s*eps$/i.test(type.trim());
+  const typeHtml = (type && type.toLowerCase() !== 'desconocido' && !(esProximamente && esConteoEps))
     ? (esConteoEps
       ? `<span class="chapter">${escapeHtml(type)}</span>`
       : `<span class="type">${escapeHtml(type)}</span>`)
@@ -101,7 +101,7 @@ export function crearAnimeCard(anime, opciones = {}) {
   }
 
   let ratingHtml = '';
-  if (!Number.isNaN(rawRating)) {
+  if (!esProximamente && !Number.isNaN(rawRating)) {
     const formattedRating = Math.round(rawRating * 10) / 10;
     const displayRating = anime.score ? `${formattedRating}/10` : `${formattedRating}`;
     ratingHtml = `<span class="rating"><img src="/icons/star-solid.svg" alt="Calificación">${displayRating}</span>`;

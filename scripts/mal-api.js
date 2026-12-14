@@ -33,6 +33,16 @@ function setMalCache(cacheKey, data) {
   malCache.set(cacheKey, { data, timestamp: Date.now() });
 }
 
+const MAL_MEDIA_TYPES = {
+  tv: 'TV',
+  movie: 'Película',
+  ova: 'OVA',
+  special: 'Especial',
+  music: 'Música',
+  'one-shot': 'One-shot',
+  novel: 'Novela'
+};
+
 const estadoTransformado = (status) => {
   const statusMap = {
     'finished_airing': 'Finalizado',
@@ -49,7 +59,7 @@ export function transformMALAnime(malAnime) {
     title: malAnime.title,
     cover: malAnime.main_picture?.medium || malAnime.main_picture?.large || '',
     score: malAnime.mean || 0,
-    type: malAnime.num_episodes ? `${malAnime.num_episodes} EPS` : '? EPS',
+    type: malAnime.num_episodes ? `${malAnime.num_episodes} EPS` : (MAL_MEDIA_TYPES[malAnime.media_type] || ''),
     estado: estadoTransformado(malAnime.status),
     genres: malAnime.genres?.map(g => g.name) || [],
     synopsis: malAnime.synopsis || ''
