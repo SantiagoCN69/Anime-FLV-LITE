@@ -53,6 +53,7 @@ function inicializarSidebar(sidebarSelector = '.sidebar', toggleId = 'menu-toggl
     'anime-grid-sin-resultados', 'controles',
     'sugerencias-sin-resultados', 'anime-grid-ia-busqueda',
     'anime-grid-sugerencias', 'generos', 'pildora-temporal',
+    'day-buttons',
     // Chat de amigos en móvil: deslizar mensajes no debe abrir el sidebar.
     'chat-activo'
   ]);

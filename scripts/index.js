@@ -2151,7 +2151,7 @@ document.addEventListener("DOMContentLoaded", () => {
     '#capitulos', '#animes-relacionados', '#noticias_container', '#controles',
     '#generos', '#anime-grid-sugerencias', '#anime-grid-sugerencias-ver', '#pildora-temporal', '#botones-estados-sp', '#mini-reproductor', '#mini-amigos',
     // Chat de amigos: deslizar mensajes no debe abrir el drawer.
-    '#chat-activo'
+    '#chat-activo', '#day-buttons'
   ].join(','); 
   
   const isException = (element) => element?.closest(excepcionesSelector) !== null;
