@@ -1432,6 +1432,9 @@ a.btn-buscar-ia:hover {
   .anime-card:hover .container-img .type {opacity: 0; transform: translate(-25px, -25px) scale(1.8);}
 
   .anime-card.continue-card:hover:not(.sin-link) .play-icon {transform: translate(50%, 50%);bottom: 50%;right: 50%;width: 50px;height: 50px;padding: 9px;padding-right: 6px;}
+  .anime-card:hover .play-icon {
+    opacity: 1;
+  }
   .anime-card .play-icon:hover {
     filter: brightness(1.2) !important;
   }
@@ -1505,6 +1508,7 @@ a.btn-buscar-ia:hover {
 }
 .anime-card .play-icon {
   cursor: pointer;
+  opacity: 0;
 }
 .anime-card .play-icon, .play-icon-anime {
   position: absolute;
@@ -1629,10 +1633,10 @@ a.btn-buscar-ia:hover {
   pointer-events: auto;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  transition: transform .25s ease, color .2s ease, filter .2s ease;
+  transition: transform .25s ease, color .2s ease, filter .2s ease, opacity .2s ease;
 }
 
-.anime-card .card-badges .play-icon:hover {
+.anime-card:not(.sin-link) .card-badges .play-icon:hover {
   color: var(--btn);
   transform: scale(1.5);
 }
