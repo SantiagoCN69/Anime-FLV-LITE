@@ -1592,9 +1592,12 @@ color: var(--t1);
     width: calc(100% - 2rem);
     bottom: 1rem;
   }
-  /* En móvil los indicadores son círculos arriba a la derecha para no
-     quitar espacio a los botones de acción; el contador es solo PC. */
+  /* En móvil se ocultan los dots y queda solo la numeración (x/N)
+     arriba a la derecha, sin quitar espacio a los botones de acción. */
   .hero-slider__count {
+    display: block;
+  }
+  .hero-slider__dots-row {
     display: none;
   }
   .hero-slider__dots {
