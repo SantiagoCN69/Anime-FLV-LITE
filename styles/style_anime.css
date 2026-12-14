@@ -1597,7 +1597,6 @@ grid-template-columns: 1fr;
     flex: 1;
     min-width: 0;
     filter: none !important;
-    padding: 0 15px;
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
