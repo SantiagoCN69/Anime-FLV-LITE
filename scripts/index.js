@@ -1037,10 +1037,23 @@ function generarSlideHTML(a, i, usarBannerDinamico = false) {
   const isPE = a.type === 'Por estrenar';
   const syn = (a.synopsis || '').replace(/<[^>]*>/g, '').trim();
   const statusBadge = a.type ? (a.type === 'TV Anime' ? `<span class="hero-badge hero-badge--ongoing">TV Anime</span>` : a.type === 'Personalizado' ? `<span class="hero-badge hero-badge--personalizado">Personalizado</span>` : `<span class="hero-badge hero-badge--status">${a.type}</span>`) : '';
+
+  const slideBadgesHtml = statusBadge ? `<div class="hero-slide__badges">${statusBadge}</div>` : '';
+
+  const tituloCrudo = a.title || 'Sin título';
+  const partesTitulo = tituloCrudo.trim().split(/\s+/);
+  const ultimaPalabra = partesTitulo.pop() || '';
+  const tituloHtml = partesTitulo.length
+    ? `${partesTitulo.join(' ')} <span class="hero-slide__title-word">${ultimaPalabra}</span>`
+    : `<span class="hero-slide__title-word">${ultimaPalabra}</span>`;
   
   const customBadgesList = a.badges || a.bages || [];
-  const customBadgesHtml = customBadgesList.length 
-    ? `<div class="hero-slide__extra-badges">${customBadgesList.map(b => `<span class="hero-badge hero-badge--custom">${b}</span>`).join('')}</div>` 
+  const scoreNum = parseFloat(a.score);
+  const ratingBadgeHtml = !Number.isNaN(scoreNum)
+    ? `<span class="hero-badge hero-badge--custom hero-rating"><svg class="hero-rating__star" viewBox="0 0 576 512" aria-hidden="true"><path d="M316.9 18C311.6 7 300.4 0 288.1 0s-23.4 7-28.8 18L195 150.3 51.4 171.5c-12 1.8-22 10.2-25.7 21.7s-.7 24.2 7.9 32.7L137.8 329 113.2 474.7c-2 12 3 24.2 12.9 31.3s23 8 33.8 2.3l128.3-68.5 128.3 68.5c10.8 5.7 23.9 4.9 33.8-2.3s14.9-19.3 12.9-31.3L438.5 329 542.7 225.9c8.6-8.5 11.7-21.2 7.9-32.7s-13.7-19.9-25.7-21.7L381.2 150.3 316.9 18z"/></svg>${Math.round(scoreNum * 10) / 10}</span>`
+    : '';
+  const customBadgesHtml = (ratingBadgeHtml || customBadgesList.length)
+    ? `<div class="hero-slide__extra-badges">${ratingBadgeHtml}${customBadgesList.map(b => `<span class="hero-badge hero-badge--custom">${b}</span>`).join('')}</div>`
     : '';
 
   const bannerUrl = usarBannerDinamico 
@@ -1050,8 +1063,8 @@ function generarSlideHTML(a, i, usarBannerDinamico = false) {
   return `
     <article class="hero-slide ${i === 0 ? 'active' : ''}" data-id="${a.id}" data-banner="${bannerUrl}">
       <div class="hero-slide__content">
-        ${statusBadge ? `<div class="hero-slide__badges">${statusBadge}</div>` : ''}
-        <h2 class="hero-slide__title">${a.title || 'Sin título'}</h2>
+        ${slideBadgesHtml}
+        <h2 class="hero-slide__title">${tituloHtml}</h2>
         ${syn ? `<p class="hero-slide__synopsis">${syn}</p>` : ''}
         ${customBadgesHtml}
         <div class="hero-slide__actions ${isPE ? 'left-align' : ''}">

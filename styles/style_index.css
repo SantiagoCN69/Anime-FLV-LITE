@@ -1262,6 +1262,21 @@ nav.filtros {
   border: 1px solid rgba(246, 79, 79, 0.3);
 }
 
+/* ===== RATING DEL SLIDE (estrella dorada, como un badge más) ===== */
+.hero-rating {
+  gap: 4px;
+  color: #ffd34d;
+}
+.hero-rating__star {
+  width: 11px;
+  height: 11px;
+  fill: #ffd34d;
+  flex-shrink: 0;
+}
+.hero-slide__title-word {
+  color: var(--btn);
+}
+
 .hero-badge--personalizado {
   background: linear-gradient(135deg,
 
@@ -1359,14 +1374,14 @@ display: flex;
 }
 
 .hero-btn--primary {
-background: var(--btn);
-color: #fff;
+background: #ffffff;
+color: #000000;
   backdrop-filter: blur(8px);
   border-radius: 24px;
 }
 .hero-btn--primary .hero-btn__icon svg,
 .hero-btn--primary .hero-btn__icon svg * {
-  fill: #fff;
+  fill: #000000;
 }
 
 
