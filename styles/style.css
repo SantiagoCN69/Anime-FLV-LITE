@@ -2267,10 +2267,18 @@ h4 {
   opacity: 1;
   pointer-events: auto;
   transition: all .3s;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
 }
-@media (hover: none) {
+/* En táctil no hay hover real: las flechas se ocultan y el desplazamiento
+   se hace arrastrando con el dedo (overflow-x nativo). Los degradados
+   laterales de .scroll-carousel también se ocultan porque el :hover queda
+   "pegado" tras el toque y los mostraría sin forma de usarlos. */
+@media (hover: none), (pointer: coarse) {
   .scroll-btn, .hero-slider__prev, .hero-slider__next {
+    display: none;
+  }
+  .scroll-carousel::before,
+  .scroll-carousel::after {
     display: none;
   }
 }
