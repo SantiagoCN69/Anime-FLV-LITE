@@ -2362,7 +2362,8 @@ h4 {
 
 .scroll-carousel.is-at-start .scroll-btn-prev,
 .scroll-carousel.is-at-end .scroll-btn-next {
-  display: none;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .scroll-carousel::before,
@@ -2397,7 +2398,7 @@ h4 {
 
 .scroll-carousel.is-at-start::before,
 .scroll-carousel.is-at-end::after {
-  display: none;
+  opacity: 0;
 }
 
 @media (max-width: 370px) {
