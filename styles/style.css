@@ -2936,6 +2936,7 @@ textarea {
    style_recomendaciones.css no está enlazado, así que el look mínimo
    vive aquí para que sirva en Sugerencias IA y donde se reutilice. */
 .anime-card.carga {
+  border-radius: var(--border-card);
   cursor: default;
   background: linear-gradient(
     50deg,
