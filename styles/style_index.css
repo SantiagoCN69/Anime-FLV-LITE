@@ -430,7 +430,29 @@ footer {
 }
 
 #populares-preview .ver-todo-card:hover {
-  background: color-mix(in srgb, var(--btn) 12%, var(--p));
+  border-color: var(--btn);
+}
+
+/* En hover aparece una línea bajo "Ver todo" que crece de izquierda a derecha. */
+#populares-preview .ver-todo-card-label {
+  position: relative;
+}
+
+#populares-preview .ver-todo-card-label::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 2px;
+  background: var(--btn);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .3s ease;
+}
+
+#populares-preview .ver-todo-card:hover .ver-todo-card-label::after {
+  transform: scaleX(1);
 }
 
 #populares-preview .ver-todo-card:active {
@@ -438,8 +460,8 @@ footer {
 }
 
 #populares-preview .ver-todo-card svg {
-  width: 25px;
-  height: 25px;
+  width: 22px;
+  height: 22px;
 }
 
 /* Inicio ancho: las cuatro secciones son hermanas. El historial ocupa la
