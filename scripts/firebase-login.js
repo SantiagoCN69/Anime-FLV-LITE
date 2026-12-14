@@ -155,6 +155,7 @@ function updateUIForUser(user) {
   } else {
     btnLogin.innerHTML = '';
     btnLogin.classList.add('nouser');
+    document.body.classList.add('no-user');
   }
 }
 
@@ -199,8 +200,10 @@ async function loginConGoogle() {
 
     await prepararSesionGoogle(user);
 
+    // Sin reload: onAuthStateChanged(user) actualiza la UI y emite
+    // authStateReady; la migración de progreso ya avisó con
+    // progreso-vistos-cambio dentro de prepararSesionGoogle.
     updateUIForUser(user);
-    window.location.reload();
   } catch (error) {
     if (error.code !== 'auth/popup-closed-by-user') {
       console.error("Error en login:", error);
@@ -223,7 +226,9 @@ async function logoutConGoogle() {
     try { await eliminarTokenPushActual(); } catch {}
     try { window.google?.accounts?.id?.disableAutoSelect(); } catch {}
     await signOut(auth);
-    window.location.reload();
+    // Sin reload: onAuthStateChanged(null) actualiza la UI y emite
+    // authStateReady, que ya refresca listas, preferencias y el
+    // "continuar viendo" de forma viva.
   } catch (error) {
     console.error('Error al cerrar sesión:', error);
   }
@@ -410,6 +415,7 @@ onAuthStateChanged(auth, (user) => {
     isFirstLoad = false;
   }
 
+  const usuarioPrevio = userCached;
   userCached = user;
   
   if (!user) {
@@ -420,12 +426,18 @@ onAuthStateChanged(auth, (user) => {
       localStorage.removeItem('cachedUserPhotoURL');
       localStorage.removeItem('userID');
       // Permitir reintentar la carga del tema si otro usuario inicia sesión
-      // en la misma pestaña (sessionStorage sobrevive al reload).
+      // en la misma pestaña (sessionStorage sobrevive a la navegación SPA).
       sessionStorage.removeItem('temaFS');
       localStorage.removeItem(CLAVE_BADGE_SOLICITUDES);
       pintarBadgeSolicitudes(document.getElementById('btn-amigos'), 0);
     } catch (e) {
       console.warn('No se pudo limpiar localStorage:', e);
+    }
+    // Solo si venía de una sesión (logout o expiración): reconstruir el
+    // "continuar viendo" con las marcas anónimas en vez del historial
+    // de Firestore del usuario que acaba de salir.
+    if (usuarioPrevio) {
+      window.dispatchEvent(new Event('progreso-vistos-cambio'));
     }
   } else {
     updateUIForUser(user);
@@ -512,7 +524,8 @@ async function onOneTapCredential(response) {
     const credential = GoogleAuthProvider.credential(response.credential);
     const result = await signInWithCredential(auth, credential);
     await prepararSesionGoogle(result.user);
-    window.location.reload();
+    // Sin reload: igual que loginConGoogle, el estado de auth se propaga
+    // vía onAuthStateChanged → authStateReady.
   } catch (error) {
     console.warn('[OneTap] No se pudo iniciar sesión:', error);
   }

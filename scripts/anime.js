@@ -1944,11 +1944,13 @@ async function manejarEstadoSeleccionado(btnSeleccionado) {
 
 async function refrescarEstadoBotones() {
   const user = localStorage.getItem("userID");
+  // Limpiar siempre: tras un logout sin recarga los botones no deben
+  // quedar marcados con un estado que ya no pertenece a la sesión.
+  [btnViendo, btnPendiente, btnVisto].forEach(btn => btn.classList.remove('active'));
   if (!user) return;
 
   try {
     const estadoActual = await obtenerEstadoActual();
-    [btnViendo, btnPendiente, btnVisto].forEach(btn => btn.classList.remove('active'));
 
     if (estadoActual) {
       const btn = document.getElementById(`btn-${estadoActual.toLowerCase()}`);
@@ -1963,6 +1965,23 @@ async function obtenerEstadoActual() {
   const estados = await obtenerEstadosConAnime();
   return estados.length > 0 ? estados[0].toUpperCase() : null;
 }
+
+// Login/logout sin recarga de página: repintar el anime con la identidad
+// nueva. Los stores de progreso/estados resuelven el uid en cada llamada,
+// así que basta con volver a leer; sin sesión devuelven las marcas
+// anónimas de localStorage.
+document.addEventListener('authStateReady', () => {
+  if (!id || !document.body.classList.contains('pagina-anime')) return;
+  obtenerCapitulosVistos(id).then(lista => {
+    if (lista) {
+      aplicarVistosEnMemoria(lista.map(String));
+      refrescarBotonesVistos();
+    }
+  });
+  refrescarEstadoBotones();
+  actualizarEstadoFavorito();
+});
+
 if (id) {
   cargaEstadoInicial = obtenerEstadoActual();
   cargaEstadoInicial.then(estado => {
