@@ -922,7 +922,7 @@ svg.cta__play {
   list-style-type: none;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap:15px;
+  gap: 1rem;
   width: 100%;
   scroll-behavior: smooth;
   transition: height .5s;
