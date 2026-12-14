@@ -21,7 +21,7 @@
 .lista-nav {
   position: relative;
   display: flex;
-  gap: 2rem;
+  gap: 1.5rem;
   overflow-x: auto;
   scrollbar-width: none;
   margin-block: 1rem;
