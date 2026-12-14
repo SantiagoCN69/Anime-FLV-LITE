@@ -4189,9 +4189,7 @@ body.nav-pc #btn-close-search::after {
     border: none !important;
   }
   body.nav-pc #menu-toggle {
-    width: 0;
-    overflow: hidden;
-    margin-left: -1rem;
+    display: none !important;
   }
   body.nav-pc .content-section {
     margin-left: 2rem !important;
