@@ -368,11 +368,11 @@ body.cv-sidebar #section-continuar-viendo {
 @media (min-width: 601px) {
 
 .content-section {
-  margin-left: calc(220px + 2rem);
+  margin-left: calc(200px + 2rem);
 }
 
 footer {
-  margin-left: 220px;
+  margin-left: 200px;
 }
 }
 
@@ -1750,7 +1750,7 @@ color: #000000;
 #Colapsar-aside {
   display: flex;
   gap: 12px;
-  padding: 1rem 3rem;
+  padding: 1rem 2rem;
   border-radius: 24px;
   margin-inline: 1rem;
   flex: 1;

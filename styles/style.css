@@ -575,7 +575,7 @@ body:has(header.search-active) .logout-modal {
   top: 70px;
   transform: translateX(-100%);
   color: var(--t1);
-  width: 220px;
+  width: 200px;
   height: calc(100dvh - 70px);
   left: 0;
   overflow-x: hidden;
@@ -796,8 +796,8 @@ body.sin-transicion .sidebar {
 }
 @media screen and (min-width: 600px) {
   .hidden {
-    margin-left: calc(220px + 2% + 1rem);
-    width: calc(100% - 220px - 2% - 1rem);
+    margin-left: calc(200px + 2% + 1rem);
+    width: calc(100% - 200px - 2% - 1rem);
   }
 }
 #init-loading-servidores-busqueda {
@@ -861,7 +861,7 @@ body.sin-transicion .sidebar {
 }
 
 .carga-servidor-barra {
-  width: 220px;
+  width: 200px;
   height: 6px;
   background-color: rgba(255, 255, 255, 0.1);
   border-radius: 10px;
