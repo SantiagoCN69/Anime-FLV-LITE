@@ -1707,6 +1707,7 @@ color: #000000;
   overflow: hidden;
   max-height: 17px;
   height: 17px !important;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 
