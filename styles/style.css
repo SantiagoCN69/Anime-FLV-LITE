@@ -1419,9 +1419,7 @@ a.btn-buscar-ia:hover {
   .anime-card:not(.sin-link):hover .play-icon {
     opacity: 1;
   }
-  .anime-card .play-icon:hover {
-    filter: brightness(1.2) !important;
-  }
+
   .anime-card:hover .container-img::after {
     bottom: -50%;
     height: 60%;
