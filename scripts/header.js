@@ -134,7 +134,7 @@ const esBusquedaPC = () => document.body.classList.contains('nav-pc') && window.
 // en el mismo frame); disabled lo saca del tab order. Además lo posiciona
 // desde el botón: al cerrar se conserva el right para que se repliegue
 // hacia él y no salte al borde derecho del header.
-const actualizarBusquedaPC = () => {
+export const actualizarBusquedaPC = () => {
   const enPC = esBusquedaPC();
   const abierto = enPC && !!document.querySelector('header')?.classList.contains('search-active');
   const input = document.getElementById('busqueda');

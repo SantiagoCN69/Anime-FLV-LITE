@@ -5,6 +5,7 @@ import { observerAnimeCards, mostrarPildora as mostrarPildoraUtil, crearAnimeCar
 import { attachIaGridWheelScroll, loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeletonsSugerencias } from "./ai-recommendations.js";
 import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos, guardarVistosAnonimos } from "./progreso.js";
 import { asegurarEstados, fijarEstado, fijarFavorito } from "./estados.js";
+import { actualizarBusquedaPC } from "./header.js";
 
 const paramsUrl = new URLSearchParams(location.search);
 let id = paramsUrl.get("id") || paramsUrl.get("anime");
@@ -1633,6 +1634,7 @@ function mostrarResultadosBusqueda(termino) {
   if (!inputBusqueda || !termino) return;
 
   document.querySelector('header')?.classList.add('search-active');
+  actualizarBusquedaPC();
   inputBusqueda.value = termino;
   inputBusqueda.dispatchEvent(new Event('input'));
 }
