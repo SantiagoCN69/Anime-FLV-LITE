@@ -468,7 +468,7 @@ footer {
    columna derecha desde la primera fila disponible y los carruseles quedan
    a la izquierda. Si el historial es corto, Populares recupera todo el ancho. */
 .layout-horizontal #inicio-secciones {
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   grid-template-rows: auto auto auto;
   gap: 2rem;
   align-items: start;
