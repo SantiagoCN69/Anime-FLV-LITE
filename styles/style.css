@@ -3702,6 +3702,11 @@ textarea {
     /* Cerrado la hoja baja del todo (sigue la transición de
        .amigos-popover); con .show el transform vuelve a none. */
     transform: translateY(100%);
+    /* En móvil se usa una curva sin overshoot: la del desktop
+       (0.34, 1.56, ...) hacía que la hoja rebotara al abrir/cerrar. */
+    transition: opacity 0.3s ease,
+                transform 0.3s cubic-bezier(0.32, 0.72, 0, 1),
+                visibility 0.3s;
   }
 }
 
