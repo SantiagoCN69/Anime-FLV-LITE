@@ -1452,9 +1452,6 @@ a.btn-buscar-ia:hover {
     animation: no-disponible 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
   }
 }
-
-.anime-card.sin-link:active {
-  animation: no-disponible 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 @keyframes no-disponible {
@@ -1474,6 +1471,30 @@ a.btn-buscar-ia:hover {
     transform: translateX(1.5px) rotate(0.4deg);
   }
 }
+
+/* Al presionar la tarjeta (incluido móvil, donde no hay :hover) se repite
+   la misma animación: se usa un keyframes con otro nombre para que el
+   navegador la reinicie aunque el :hover ya la haya ejecutado. */
+.anime-card.sin-link:active {
+  animation: no-disponible-active 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes no-disponible-active {
+  0%, 100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translateX(-2px) rotate(-0.6deg);
+  }
+  40% {
+    transform: translateX(2px) rotate(0.6deg);
+  }
+  60% {
+    transform: translateX(-1.5px) rotate(-0.4deg);
+  }
+  80% {
+    transform: translateX(1.5px) rotate(0.4deg);
+  }
 }
 
 
