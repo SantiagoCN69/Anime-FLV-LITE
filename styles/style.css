@@ -208,9 +208,11 @@ header {
   
   -webkit-backdrop-filter: blur(30px);
   backdrop-filter: blur(30px);
+  background: rgba(var(--bgti), .01);
+}
+.pagina-ver header{
   background: rgba(var(--bgti), .7);
 }
-
 @media (max-width: 700px) {
 body.pagina-anime:not(.animaciones-off) header,
 body.pagina-ver:not(.animaciones-off) header {
@@ -2606,7 +2608,7 @@ h4 {
 
 footer {
   margin-top: auto;
-  background: var(--b);
+  background: color-mix(in srgb, var(--b) 70%, transparent);
   color: #a1a1aa;
   padding: 2rem;
   min-height: 116px;
