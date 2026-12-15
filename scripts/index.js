@@ -683,8 +683,17 @@ document.addEventListener('click', (e) => {
   // salir se espera un momento por si el mouse está cruzando hacia la
   // sidebar (hay un hueco entre el header y ella); :hover confirma al final.
   const titleEl = document.querySelector('.title');
+  const titleSvg = titleEl?.querySelector('.gato-logo');
   let cerrarHoverTitle = null;
   if (titleEl) {
+    titleSvg?.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (!document.body.classList.contains('animaciones-off')) {
+        titleSvg.classList.remove('vibrando');
+        void titleSvg.getBoundingClientRect();
+        titleSvg.classList.add('vibrando');
+      }
+    });
     titleEl.addEventListener('mouseenter', () => {
       if (esSeccionDrawer() && window.innerWidth > 600) {
         sidebar.classList.add('active');

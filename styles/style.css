@@ -258,6 +258,9 @@ header #busqueda{
     height: 30px;
     color: var(--btn);
     filter: drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.2));
+    /* La regla global `svg { pointer-events: none }` impediría el hover
+       del logo (vibración + meow); se reactiva solo aquí. */
+    pointer-events: auto;
   }
 }
 
@@ -268,6 +271,29 @@ header #busqueda{
   padding: 0 !important;
   width: fit-content !important;
   margin: 0 auto !important;
+}
+
+.title .gato-logo {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* El gato es line art: solo el trazo está pintado. Con bounding-box todo
+   el rectángulo que ocupa el gato recibe hover/click, no solo el borde. */
+.title .gato-logo path {
+  pointer-events: bounding-box;
+}
+
+.title .gato-logo.vibrando {
+  animation: title-vibrate .45s ease-in-out;
+}
+
+@keyframes title-vibrate {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-9deg); }
+  40% { transform: rotate(7deg); }
+  60% { transform: rotate(-5deg); }
+  80% { transform: rotate(4deg); }
 }
 
 .btn-header {
