@@ -1,13 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Reglas para la colección de datos de animes
+    // Reglas para la colección de datos de animes.
+    // La escribe el backend (Admin SDK); el frontend solo lee.
     match /datos-animes/{animeId} {
-      // Permitir lectura, escritura y edición a cualquier usuario
-      allow read, write, update: if true;
-      
-      // Bloquear eliminación de documentos
-      allow delete: if false;
+      allow read: if true;
+      allow write, update, delete: if false;
     }
     
     // Reglas para los usuarios
@@ -21,18 +19,21 @@ service cloud.firestore {
     }
 
     match /cache/{document} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if false;
     }
 
-    // Permitir acceso a subcolección /noticias/noticias/items/
+    // Las noticias las sincroniza el backend; el frontend solo lee.
     match /noticias/noticias {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if false;
     }
-    
-    // Reglas para la colección de últimos capítulos
+
+    // Reglas para la colección de últimos capítulos.
+    // La escribe el backend cada 5 minutos; el frontend solo lee.
     match /ultimos-capitulos/{document} {
-      // Permitir lectura, escritura y actualización a cualquier usuario
-      allow read, write, update: if true;
+      allow read: if true;
+      allow write, update, delete: if false;
     }
 
     // Perfil público de usuario (nombre, foto, código de amigo).

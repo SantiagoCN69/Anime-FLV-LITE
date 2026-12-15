@@ -1845,8 +1845,8 @@ function actualizarEstadoBotonDoblado(servidores) {
   }
 }
 
-import { doc, getDoc, setDoc, serverTimestamp, runTransaction, arrayUnion } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
-import { db } from "./firebase-login.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
+import { db, auth } from "./firebase-login.js";
 import { mostrarPildora as mostrarPildoraUtil, crearAnimeCard, observerAnimeCards, scrollFilaUnaTarjeta, scrollContenedorUnaTarjeta, attachWheelScrollHorizontal } from "./utils.js";
 import { attachIaGridWheelScroll, loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeletonsSugerencias } from "./ai-recommendations.js";
 import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos } from "./progreso.js";
@@ -2217,15 +2217,6 @@ async function manejarNoticias() {
     }
   };
 
-  const guardarEnFirestore = async (noticiasAPI) => {
-    try {
-      const noticiasRef = doc(db, "noticias", "noticias");
-      await setDoc(noticiasRef, { noticias: noticiasAPI });
-    } catch (error) {
-
-    }
-  };
-
   const fetchNoticiasAPI = async () => {
     const respuesta = await fetch("https://backend-noticias-anime.onrender.com/api/noticias");
     const payloadAPI = await respuesta.json().catch(() => null);
@@ -2264,8 +2255,8 @@ async function manejarNoticias() {
     // Cuando la API responda, actualizar render y Firestore
     const resultadoFinal = await apiPromise;
     if (resultadoFinal.noticias) {
+      // La escritura en Firestore la hace el backend cada 5 minutos.
       renderizarNoticias(resultadoFinal.noticias);
-      await guardarEnFirestore(resultadoFinal.noticias);
     }
   }
 
@@ -2371,54 +2362,49 @@ async function obtenerServidoresDesdeApi(episodio, idAnime = animeId) {
   return servidoresMapeados;
 }
 
+// Las escrituras en datos-animes las hace el backend (la API es la fuente
+// de verdad). Estos endpoints requieren sesión; sin usuario se omite la
+// persistencia y los datos siguen funcionando vía API/caché.
+const ANIME_API_BASE = 'https://backend-animeflv-lite.onrender.com';
+
+async function postAnimeApi(ruta, cuerpo) {
+  const user = auth.currentUser;
+  if (!user) return { ok: false, status: 0 };
+  try {
+    const token = await user.getIdToken();
+    const res = await fetch(`${ANIME_API_BASE}${ruta}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify(cuerpo)
+    });
+    return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
+  } catch (error) {
+    return { ok: false, status: 0 };
+  }
+}
+
 async function guardarServidoresEnFirestore(ep, servidores, idAnime = animeId) {
   if (firestoreEnPausaPorCuota) return false;
 
   // idAnime explícito: si la llamada quedó en vuelo durante una navegación
   // SPA, animeId global ya apunta a otro anime y escribiríamos los servidores
   // de este episodio en el documento equivocado.
-  const animeDatosRef = doc(db, "datos-animes", idAnime);
-  try {
-    await runTransaction(db, async (transaction) => {
-      const animeDatosSnap = await transaction.get(animeDatosRef);
-      const animeDatos = animeDatosSnap.data() || {};
-      const episodios = Array.isArray(animeDatos.episodios) ? [...animeDatos.episodios] : [];
-      const episodioIndex = episodios.findIndex(e => String(e.number) === String(ep.number));
-      const servidoresExistentes = (episodioIndex === -1
-        ? []
-        : Array.isArray(episodios[episodioIndex].servidores) ? episodios[episodioIndex].servidores : []
-      ).map(normalizarServidor);
+  const resultado = await postAnimeApi('/api/anime/servidores', {
+    animeId: idAnime,
+    number: ep.number,
+    servidores
+  });
 
-      // Conservar todos los servidores ya guardados (incluidos los manuales),
-      // y sumar solamente URLs nuevas de la API.
-      const clavesExistentes = new Set(servidoresExistentes.map(s => s?.url || s?.code).filter(Boolean));
-      const servidoresFinales = [...servidoresExistentes];
-      servidores.forEach(servidor => {
-        const clave = servidor?.url || servidor?.code;
-        if (!clave || !clavesExistentes.has(clave)) {
-          servidoresFinales.push(servidor);
-          if (clave) clavesExistentes.add(clave);
-        }
-      });
-
-      if (episodioIndex !== -1) {
-        episodios[episodioIndex] = { ...episodios[episodioIndex], servidores: servidoresFinales };
-      } else {
-        episodios.push({ number: ep.number, servidores: servidoresFinales });
-      }
-
-      transaction.set(animeDatosRef, { episodios }, { merge: true });
-      // documentoAnimeCache siempre contiene el documento del anime visible;
-      // solo se actualiza si esta escritura sigue siendo de ese anime.
-      if (documentoAnimeCache && idAnime === animeId) {
-        documentoAnimeCache = { ...documentoAnimeCache, episodios };
-      }
-    });
-    return true;
-  } catch (error) {
-    if (activarModoApiDirecta(error)) return false;
-    throw error;
+  // Refrescar la caché local del documento con lo que quedó guardado, solo
+  // si esta escritura sigue siendo del anime visible.
+  const episodiosNuevos = resultado.data?.episodios;
+  if (resultado.ok && Array.isArray(episodiosNuevos) && documentoAnimeCache && idAnime === animeId) {
+    documentoAnimeCache = { ...documentoAnimeCache, episodios: episodiosNuevos };
   }
+  return resultado.ok;
 }
 
 // El formato viejo guardaba el nombre en `nombre`; el actual usa `name`.
@@ -2598,45 +2584,37 @@ async function cargarEpisodios() {
 
     if (!firestoreEnPausaPorCuota) {
       try {
-        const animeRef = doc(db, "datos-animes", targetId);
-        let datosDocumentoPrevio = null;
-        let episodiosFinais = null;
-        await runTransaction(db, async (transaction) => {
-          const actual = await transaction.get(animeRef);
-          datosDocumentoPrevio = actual.exists() ? actual.data() : null;
-          const episodiosGuardados = datosDocumentoPrevio?.episodios || [];
-          const esManual = datosDocumentoPrevio?.manual === true;
-          const guardadosPorNumero = new Map(episodiosGuardados.map(ep => [String(ep.number), ep]));
-          const episodiosFusionados = episodiosApiNuevos.map(ep => {
-            const guardado = guardadosPorNumero.get(String(ep.number));
-            if (!guardado) return ep;
-            guardadosPorNumero.delete(String(ep.number));
-            return {
-              ...guardado,
-              ...ep,
-              ...(Array.isArray(guardado.servidores) && guardado.servidores.length > 0
-                ? { servidores: guardado.servidores }
-                : {})
-            };
-          });
-
-          // Solo se conservan capítulos que la API no devolvió si el anime es
-          // manual o ese capítulo tiene servidores añadidos a mano; un
-          // capítulo fantasma no debe persistir en Firestore ni en /ver.
-          const extras = [...guardadosPorNumero.values()].filter(ep =>
-            esManual || (Array.isArray(ep.servidores) && ep.servidores.length > 0)
-          );
-          episodiosFinais = [...episodiosFusionados, ...extras];
-
-          transaction.set(animeRef, {
-            episodios: episodiosFinais,
-            titulo: data.title || targetId,
-            cover: data.cover || '',
-            banner: data.banner || ''
-          }, { merge: true });
+        // La escritura del documento la hace el backend al responder
+        // /api/anime. Aquí solo se lee para fusionar localmente los
+        // servidores ya guardados con los episodios frescos de la API.
+        const animeDatosSnap = await getDoc(doc(db, "datos-animes", targetId));
+        const datosDocumentoPrevio = animeDatosSnap.exists() ? animeDatosSnap.data() : null;
+        const episodiosGuardados = datosDocumentoPrevio?.episodios || [];
+        const esManual = datosDocumentoPrevio?.manual === true;
+        const guardadosPorNumero = new Map(episodiosGuardados.map(ep => [String(ep.number), ep]));
+        const episodiosFusionados = episodiosApiNuevos.map(ep => {
+          const guardado = guardadosPorNumero.get(String(ep.number));
+          if (!guardado) return ep;
+          guardadosPorNumero.delete(String(ep.number));
+          return {
+            ...guardado,
+            ...ep,
+            ...(Array.isArray(guardado.servidores) && guardado.servidores.length > 0
+              ? { servidores: guardado.servidores }
+              : {})
+          };
         });
-        // Refrescar la caché con lo que quedó en Firestore para que las
-        // funciones siguientes no tengan que volver a leer el documento.
+
+        // Solo se conservan capítulos que la API no devolvió si el anime es
+        // manual o ese capítulo tiene servidores añadidos a mano; un
+        // capítulo fantasma no debe persistir en Firestore ni en /ver.
+        const extras = [...guardadosPorNumero.values()].filter(ep =>
+          esManual || (Array.isArray(ep.servidores) && ep.servidores.length > 0)
+        );
+        const episodiosFinais = [...episodiosFusionados, ...extras];
+
+        // Refrescar la caché con lo fusionado para que las funciones
+        // siguientes no tengan que volver a leer el documento.
         // Si ya navegamos a otro anime, no tocar globals ni la caché.
         if (!obsoleto() && episodiosFinais) {
           episodios = episodiosFinais;
@@ -3426,8 +3404,6 @@ async function resolverDatosTmdbVidrift() {
       return cacheTmdbVidrift;
     }
 
-    const animeDatosRef = doc(db, "datos-animes", animeId);
-
     let temporadaEfectivaPromesa = null;
     const obtenerTemporadaEfectiva = () => {
       temporadaEfectivaPromesa ??= resolverTemporadaEfectivaSlug();
@@ -3478,11 +3454,12 @@ async function resolverDatosTmdbVidrift() {
         true
       );
       ejecutarEnSegundoPlano(
-        setDoc(animeDatosRef, {
+        postAnimeApi('/api/anime/tmdb', {
+          id: animeId,
           tmdbId: seleccion.tmdbId,
           tmdbSeason: seleccion.tmdbSeason,
           tmdbMediaType: seleccion.resultado?.mediaType || "tv"
-        }, { merge: true }),
+        }),
         "No se pudo guardar la asociación TMDB en Firestore"
       );
       return cacheTmdbVidrift;
@@ -3603,7 +3580,7 @@ async function resolverDatosTmdbVidrift() {
       guardarCacheTmdbVidrift(animeDatos.tmdbId, tmdbSeason, animeDatos.tmdbMediaType, temporadaEfectiva, episodioOffsetTemporadaVidrift, true, true, true);
       if (!esPelicula && Number(animeDatos.tmdbSeason) !== tmdbSeason) {
         ejecutarEnSegundoPlano(
-          setDoc(animeDatosRef, { tmdbSeason }, { merge: true }),
+          postAnimeApi('/api/anime/tmdb', { id: animeId, tmdbSeason }),
           "No se pudo actualizar la temporada TMDB en Firestore"
         );
       }

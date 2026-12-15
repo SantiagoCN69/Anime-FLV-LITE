@@ -1,5 +1,5 @@
 import { db, auth } from './firebase-login.js';
-import {collection, doc, getDocs, getDoc, updateDoc, setDoc, query, orderBy, limit, where, startAfter} from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 import { observerAnimeCards, crearAnimeCard, scrollFilaUnaTarjeta, PLAY_ICON_SVG } from './utils.js';
 import { buildFavoritesAnimePrompt, fetchIAResponse, parseAnimeNamesFromResponse, resolveAnimeByName } from './ai-recommendations.js';
 import { fetchMALRanking, MAL_RANKING_TYPES, MAL_RANKING_LABELS } from './mal-api.js';
@@ -1461,41 +1461,14 @@ async function cargarUltimosCapitulos() {
         throw new Error('Formato de respuesta inválido');
       }
   
-      // OPTIMIZACIÓN: Solo escribir en Firestore si los datos cambiaron
+      // La escritura en Firestore la hace el backend cada 5 minutos.
+      // Aquí solo se renderiza lo que devuelve la API como respaldo.
       const datosCambiaron = JSON.stringify(normalizar(apiData)) !== JSON.stringify(normalizar(cached));
       
-      if (datosCambiaron) {
-        if(apiData.length > 0) {
-          render(apiData);
-          guardarCache(cacheKey, apiData);
-          cached = apiData;
-          
-          // Solo escribir si Firestore también tiene datos diferentes.
-          // Se reutiliza la lectura anterior cuando existe para no pagar
-          // una segunda lectura del mismo documento.
-          try {
-            const docRef = doc(db, 'ultimos-capitulos', docId);
-            let firestoreData = null;
-            let firestoreExiste = false;
-            if (datosFirestorePrevios !== undefined) {
-              firestoreExiste = datosFirestorePrevios !== null;
-              firestoreData = datosFirestorePrevios?.items || [];
-            } else {
-              const docSnap = await getDoc(docRef);
-              firestoreExiste = docSnap.exists();
-              firestoreData = firestoreExiste ? docSnap.data().items || [] : [];
-            }
-
-            if (!firestoreExiste || JSON.stringify(normalizar(apiData)) !== JSON.stringify(normalizar(firestoreData))) {
-              await setDoc(docRef, {
-                items: apiData,
-                lastUpdated: new Date().toISOString()
-              }, { merge: true });
-            }
-          } catch (firestoreError) {
-            console.error('Error al actualizar Firestore:', firestoreError);
-          }
-        }
+      if (datosCambiaron && apiData.length > 0) {
+        render(apiData);
+        guardarCache(cacheKey, apiData);
+        cached = apiData;
       }
     } catch (err) {
       console.error('Error al obtener datos de la API:', err);

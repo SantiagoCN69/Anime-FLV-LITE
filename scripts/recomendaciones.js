@@ -1,32 +1,12 @@
 // Importaciones de Firebase y otras dependencias
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-auth.js";
-import { doc, getDoc, runTransaction } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 import { auth, db } from "./firebase-login.js";
 import { observerAnimeCards, crearAnimeCard, attachWheelScrollHorizontal, scrollFilaUnaTarjeta } from "./utils.js";
 import { fetchIAResponse, parseAnimeNamesFromResponse, resolveAnimeByName, buildCustomSearchAnimePrompt, buildFavoritesAnimePrompt } from "./ai-recommendations.js";
 
 let userid = null;
 const busquedaUrl = new URLSearchParams(window.location.search).get('q')?.trim();
-
-function fusionarEpisodiosConGuardados(episodiosApi = [], episodiosGuardados = []) {
-    const guardadosPorNumero = new Map(
-        episodiosGuardados.map(episodio => [String(episodio.number), episodio])
-    );
-
-    const fusionados = episodiosApi.map(episodioApi => {
-        const guardado = guardadosPorNumero.get(String(episodioApi.number));
-        if (!guardado) return episodioApi;
-
-        guardadosPorNumero.delete(String(episodioApi.number));
-        return {
-            ...guardado,
-            ...episodioApi,
-            ...(Array.isArray(guardado.servidores) ? { servidores: guardado.servidores } : {})
-        };
-    });
-
-    return [...fusionados, ...guardadosPorNumero.values()];
-}
 
 (async () => {
     // Cargar caché inicial
@@ -363,25 +343,8 @@ async function mostrarRelacionadosDesdeRespuesta(respuesta, seccion) {
         idsRenderizados.add(anime.id);
 
         if (guardarEnCache) {
-            const animeData = {
-                titulo: anime.title || '',
-                portada: anime.cover || anime.portada || anime.banner || anime.image,
-                descripcion: anime.synopsis || '',
-                score: anime.score || null,
-                episodios: anime.episodes?.map(ep => ({
-                    number: ep.number
-                })) || [],
-            };
-
-            const animeRef = doc(db, 'datos-animes', anime.id);
-            await runTransaction(db, async (transaction) => {
-                const actual = await transaction.get(animeRef);
-                const episodiosGuardados = actual.exists() ? actual.data().episodios || [] : [];
-                transaction.set(animeRef, {
-                    ...animeData,
-                    episodios: fusionarEpisodiosConGuardados(animeData.episodios, episodiosGuardados)
-                }, { merge: true });
-            });
+            // El guardado en datos-animes lo hace el backend al responder
+            // /api/anime; aquí solo queda la caché local.
             animesEncontrados.push({
                 id: anime.id,
                 title: anime.title,

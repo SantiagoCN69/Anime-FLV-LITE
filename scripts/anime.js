@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc, serverTimestamp, arrayUnion, arrayRemove, deleteDoc, query, runTransaction } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
+import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 
 import { auth, db } from "./firebase-login.js";
 import { observerAnimeCards, mostrarPildora as mostrarPildoraUtil, crearAnimeCard, scrollFilaUnaTarjeta, attachWheelScrollHorizontal } from "./utils.js";
@@ -1597,27 +1597,9 @@ async function cargarAnime(idauxiliar) {
     const animeConDatosGuardados = fusionarDatosApiConFirestore(anime, firestoreData);
 
     if (!compararDatos(cached, animeConDatosGuardados) || !compararDatos(firestoreData, animeConDatosGuardados)) {
-      // Intentar guardar en Firestore con transacción, pero continuar si falla por rate limit
-      try {
-        const animeRef = doc(db, 'datos-animes', targetId);
-        const animeGuardado = await runTransaction(db, async (transaction) => {
-          const actual = await transaction.get(animeRef);
-          const datosGuardados = actual.exists() ? actual.data() : {};
-          const animeFusionado = fusionarDatosApiConFirestore(anime, datosGuardados);
-
-          transaction.set(animeRef, { ...animeFusionado, fechaGuardado: serverTimestamp() }, { merge: true });
-          return animeFusionado;
-        });
-
-        if (esObsoleto()) return;
-        actualizarCache(targetId, animeGuardado);
-        renderAnime(animeGuardado);
-      } catch (err) {
-        if (esObsoleto()) return;
-        console.error('Error al guardar en Firestore, renderizando datos fusionados:', err);
-        actualizarCache(targetId, animeConDatosGuardados);
-        renderAnime(animeConDatosGuardados);
-      }
+      // La escritura en Firestore la hace el backend al responder /api/anime.
+      actualizarCache(targetId, animeConDatosGuardados);
+      renderAnime(animeConDatosGuardados);
     }
   }
   catch (err) {
