@@ -1621,6 +1621,7 @@ color: var(--t1);
 }
 /* Contenedor del grid */
 .continuar-viendo-grid {
+  height: 250px;
   display: flex;
   gap: 16px;
   overflow-x: auto; /* Para hacer scroll si hay muchos */
