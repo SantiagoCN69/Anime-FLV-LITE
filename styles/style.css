@@ -994,6 +994,11 @@ body.sin-transicion .sidebar {
   position: absolute;
   display: block !important;
 }
+/* El !important de arriba gana a .hidden: para ocultar el icono dinámico
+   (p. ej. búsqueda sin resultados) hace falta una regla con más especificidad. */
+#content-section-svg-dynamic.svg-dynamic-oculto {
+  display: none !important;
+}
 /* Icono persistente: MorphSVG anima siempre este path aunque la sección visible cambie. */
 .dynamic-header-icon {
   position: absolute;

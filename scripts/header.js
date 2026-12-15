@@ -551,7 +551,10 @@ function mostrarResultados(data, searchTerm, searchId) {
       }
     } else {
       seccionResultados?.classList.remove('hidden');
-      window.dispatchEvent(new CustomEvent('iconoseccion', { detail: 'Busqueda-Resultados' }));
+      // Sin resultados no hay header de sección: el icono dinámico se oculta
+      // con .svg-dynamic-oculto (la sección tiene display:block !important).
+      window.dispatchEvent(new CustomEvent('iconoseccion', { detail: 'Busqueda-Sin-Resultados' }));
+      document.getElementById('content-section-svg-dynamic')?.classList.add('svg-dynamic-oculto');
       const headerBusqueda = document.getElementById('header-section-busqueda');
       if (headerBusqueda) headerBusqueda.style.display = 'none';
       renderSinResultados(resultadosContainer, searchTerm, searchId);
