@@ -363,6 +363,10 @@ window.addEventListener('resize', () => posicionarBusquedasRecientes());
 window.addEventListener('scroll', (e) => {
   const dropdown = document.getElementById('busquedas-recientes-dropdown');
   if (dropdown && e.target instanceof Element && dropdown.contains(e.target)) return;
+  // En PC .search es overflow:hidden y su ancho anima 42px→313px: al
+  // enfocar, el navegador lo desplaza para revelar el input y eso
+  // dispara 'scroll' sin que el usuario haya hecho scroll real.
+  if (e.target instanceof Element && e.target.closest('.search')) return;
   ocultarBusquedasRecientes();
 }, { capture: true, passive: true });
 
