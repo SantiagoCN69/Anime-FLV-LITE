@@ -374,19 +374,7 @@ if (config && !config.flag()) {
   if (suprimirTransicion) {
     void document.body.offsetHeight;
     document.body.classList.remove('sin-transicion');
-    // La marca de carga directa a anime/ver solo aplica a la primera
-    // visita: a partir de aquí las entradas a anime/ver sí animan la
-    // salida de la barra de navegación.
-    document.documentElement.classList.remove('anime-directo');
   }
-
-  // La barra de navegación inferior se oculta en anime/ver: al venir de
-  // una sección normal reproduce la animación de salida; en carga directa
-  // ya está invisible por CSS (html.anime-directo) y no se anima.
-  // En amigos la barra sí permanece visible (es su navegación principal).
-  const esSeccionSinNav = id === 'PaginaAnime' || id === 'PaginaVer';
-  const navBar = document.getElementById('indexpagination');
-  navBar?.classList.toggle('desaparecer', esSeccionSinNav);
 
   // Entrada SPA a un chat de amigos (?amigos=AZ-XXXXXX): abrir el panel
   // de chat antes del paint para que la barra no reaparezca un instante

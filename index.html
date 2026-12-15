@@ -113,7 +113,7 @@
         : '';
       document.body.classList.add(seccion ? 'pagina-' + seccion : 'pagina-index');
       if (!seccion) return;
-      document.documentElement.classList.add('spa-' + seccion, 'anime-directo');
+      document.documentElement.classList.add('spa-' + seccion);
       var css = document.getElementById('css-pagina-' + seccion);
       if (css) css.disabled = false;
     })();

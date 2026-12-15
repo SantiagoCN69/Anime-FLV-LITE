@@ -20,25 +20,6 @@ body.pagina-amigos footer {
     height: 100dvh;
   }
 
-  /* Con el chat abierto a pantalla completa la barra de navegación
-     estorba: reproduce la animación de salida (como en anime/ver) y
-     queda oculta hasta volver a la lista de amigos. En carga directa
-     a un chat (html.anime-directo) nace oculta sin animar. */
-  body.pagina-amigos:has(.amigos-layout.chat-abierto) #indexpagination {
-    animation: desaparecer2 0.3s ease-in-out forwards;
-    pointer-events: none;
-  }
-  body.pagina-amigos:has(.amigos-layout.chat-abierto) #indexpagination.floating ~ #overlay {
-    animation: desaparecerOverlay 0.3s ease-in-out forwards;
-    pointer-events: none;
-  }
-
-  html.anime-directo body.pagina-amigos:has(.amigos-layout.chat-abierto) #indexpagination,
-  html.anime-directo body.pagina-amigos:has(.amigos-layout.chat-abierto) #indexpagination.floating ~ #overlay {
-    animation: none;
-    opacity: 0;
-    pointer-events: none;
-  }
 }
 
 /* #indexpagination es visible en la página de amigos (su navegación

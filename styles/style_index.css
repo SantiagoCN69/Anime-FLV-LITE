@@ -30,7 +30,8 @@
   gap: 10px;
   overflow-x: auto;
   scrollbar-width: none;
-  transition: backdrop-filter .3s, background-color .3s, border-color .3s;
+  transition: backdrop-filter .3s, background-color .3s, border-color .3s,
+              opacity .3s ease-in-out, transform .3s ease-in-out;
   will-change: transform, opacity;
 }
 
@@ -66,6 +67,7 @@
   width: 100vw;
   height: 100px;
   z-index: 1;
+  transition: opacity .3s ease-in-out;
 }
 }
 #indexpagination button:active { transform: scale(.95); }
@@ -122,7 +124,7 @@
   background-color: rgba(var(--bgti), .8);
   backdrop-filter: blur(30px);
   -webkit-backdrop-filter: blur(10px);
-  animation: aparecer2 .3s forwards;
+  animation: aparecer2 .3s;
 }
 
 /* Botones floating */
@@ -247,34 +249,23 @@
   .pagina-index #indexpagination.floating, .pagina-index #indexpagination.bottom {z-index: 1000;}
   .pagina-index #indexpagination.floating ~ #busquedas-recientes-dropdown {max-height: calc(100dvh - 70px - 28px - 70px - 12px);}
 }
-#indexpagination.desaparecer {
-  animation: desaparecer2 0.3s ease-in-out forwards;
-  pointer-events: none;
-}
-#indexpagination.floating.desaparecer ~ #overlay {
-  animation: desaparecerOverlay 0.3s ease-in-out forwards;
-  pointer-events: none;
-}
-/* Carga directa a anime/ver (sin pasar por index): la barra nace oculta,
-   sin reproducir la animación de salida. */
-html.anime-directo body.pagina-anime #indexpagination,
-html.anime-directo body.pagina-ver #indexpagination,
-html.anime-directo #indexpagination.floating ~ #overlay {
+/* Barra oculta: solo existe en index y en la lista de amigos. En
+   anime/ver y en el chat (móvil) se oculta con transition, no
+   animation: oculto→oculto no cambia el estilo computado, así que
+   nunca se "reinicia" (sin flashes al navegar entre secciones) y en
+   carga directa nace oculta sin animar. */
+body.pagina-anime #indexpagination,
+body.pagina-ver #indexpagination,
+body.pagina-amigos:has(.amigos-layout.chat-abierto) #indexpagination {
   animation: none;
   opacity: 0;
+  transform: translate(-50%, 100%) scale(.8);
   pointer-events: none;
 }
-
-/* La barra inferior solo existe en index y amigos: en anime/ver (y su
-   chat) queda oculta en todos los tamaños, no solo opacity 0. Al venir
-   de index reproduce la animación de salida; en carga directa
-   (html.anime-directo) ya nace oculta sin animar. */
-body:not(.pagina-index):not(.pagina-amigos) #indexpagination {
-  animation: desaparecer2 0.3s ease-in-out forwards;
-  pointer-events: none;
-}
-body:not(.pagina-index):not(.pagina-amigos) #indexpagination.floating ~ #overlay {
-  animation: desaparecerOverlay 0.3s ease-in-out forwards;
+body.pagina-anime #indexpagination.floating ~ #overlay,
+body.pagina-ver #indexpagination.floating ~ #overlay,
+body.pagina-amigos:has(.amigos-layout.chat-abierto) #indexpagination.floating ~ #overlay {
+  opacity: 0;
   pointer-events: none;
 }
 /* ================= ANIMACIONES ================= */
@@ -287,24 +278,6 @@ body:not(.pagina-index):not(.pagina-amigos) #indexpagination.floating ~ #overlay
     transform: translate(-50%, 0) scale(1); /* Mantiene el translateX(-50%) original */
     opacity: 1;
   }
-}
-
-@keyframes desaparecer2 {
-  from {
-    transform: translate(-50%, 0) scale(1);
-    opacity: 1;
-  }
-  to {
-    transform: translate(-50%, 100%) scale(.8);
-    opacity: 0;
-  }
-}
-
-/* El overlay no está centrado con translateX(-50%): solo necesita
-   desvanecerse, no desplazarse como la barra. */
-@keyframes desaparecerOverlay {
-  from { opacity: .7; }
-  to { opacity: 0; }
 }
 
 @keyframes aparecer {
@@ -1915,15 +1888,6 @@ body.pagina-anime #content-section-svg-dynamic,
 body.pagina-ver #content-section-svg-dynamic {
   display: none !important;
 }
-
-
-/* La barra de navegación inferior de index nunca aplica aquí: el acceso
-   a las secciones es el sidebar drawer, siempre disponible por el toggle. */
-/* body.pagina-anime #indexpagination,
-body.pagina-ver #indexpagination {
-  /* animation: desaparecer2 0.3s ease-in-out forwards; 
-  display: none !important;
-} */
 
 /* El indicador deslizante del menú no aplica en anime/ver. */
 body.pagina-anime .active-indicator,
