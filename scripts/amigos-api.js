@@ -269,48 +269,54 @@ function normalizarNombre(nombre) {
     .trim();
 }
 
+// El código AZ-XXXXXX vive como campo dentro de usuariosPublicos/{uid}:
+// resolverlo es una query por ese campo (1 lectura, igual que antes).
+async function uidPorCodigoAmigo(codigo) {
+  const snap = await getDocs(query(
+    collection(db, 'usuariosPublicos'),
+    where('codigo', '==', codigo),
+    limit(1)
+  ));
+  return snap.empty ? null : snap.docs[0].id;
+}
+
 export async function asegurarPerfilPublico() {
   const user = auth.currentUser;
   if (!user) return null;
 
   const refDoc = doc(db, 'usuariosPublicos', user.uid);
-  // El código se reserva en un documento propio dentro de la misma
-  // transacción: no puede haber dos perfiles con el mismo AZ-XXXXXX.
-  for (let intento = 0; intento < 12; intento++) {
-    const resultado = await runTransaction(db, async (transaction) => {
-      const perfilSnap = await transaction.get(refDoc);
-      const datos = perfilSnap.exists() ? perfilSnap.data() : {};
-      const codigo = datos.codigo || generarCodigoAmigo();
-      const codigoRef = doc(db, 'codigosAmigo', codigo);
-      const codigoSnap = await transaction.get(codigoRef);
+  const perfilSnap = await getDoc(refDoc);
+  const datos = perfilSnap.exists() ? perfilSnap.data() : {};
 
-      if (codigoSnap.exists() && codigoSnap.data().uid !== user.uid) return null;
-
-      const nombre = user.displayName || datos.nombre || 'Usuario';
-      const foto = user.photoURL || datos.foto || '';
-      const perfil = {
-        nombre,
-        foto,
-        codigo,
-        nombreKey: normalizarNombre(nombre),
-        actualizado: serverTimestamp()
-      };
-
-      if (!codigoSnap.exists()) {
-        transaction.set(codigoRef, { uid: user.uid, creado: serverTimestamp() });
-      }
-      if (!perfilSnap.exists()
-          || datos.nombre !== nombre
-          || datos.foto !== foto
-          || datos.codigo !== codigo
-          || datos.nombreKey !== perfil.nombreKey) {
-        transaction.set(refDoc, perfil, { merge: true });
-      }
-      return { uid: user.uid, nombre, foto, codigo, nombreKey: perfil.nombreKey };
-    });
-    if (resultado) return resultado;
+  // La unicidad del código se verifica con una búsqueda previa; si otro
+  // uid ya lo tiene se genera otro. Sin colección aparte ni transacción.
+  let codigo = datos.codigo || '';
+  if (!codigo) {
+    for (let intento = 0; intento < 12; intento++) {
+      const candidato = generarCodigoAmigo();
+      const uidDueño = await uidPorCodigoAmigo(candidato);
+      if (!uidDueño || uidDueño === user.uid) { codigo = candidato; break; }
+    }
+    if (!codigo) throw new Error('No se pudo generar un código de amigo único.');
   }
-  throw new Error('No se pudo reservar un código de amigo único.');
+
+  const nombre = user.displayName || datos.nombre || 'Usuario';
+  const foto = user.photoURL || datos.foto || '';
+  const perfil = {
+    nombre,
+    foto,
+    codigo,
+    nombreKey: normalizarNombre(nombre),
+    actualizado: serverTimestamp()
+  };
+
+  const cambio = !perfilSnap.exists()
+    || datos.nombre !== nombre
+    || datos.foto !== foto
+    || datos.codigo !== codigo
+    || datos.nombreKey !== perfil.nombreKey;
+  if (cambio) await setDoc(refDoc, perfil, { merge: true });
+  return { uid: user.uid, nombre, foto, codigo, nombreKey: perfil.nombreKey };
 }
 
 export async function cambiarNombrePublico(nombre) {
@@ -378,8 +384,7 @@ export async function obtenerPerfilPublico(uid) {
 export async function resolverUidPorCodigoAmigo(codigo) {
   const limpio = (codigo || '').trim().toUpperCase();
   if (!/^AZ-[A-Z0-9]{6}$/.test(limpio)) return null;
-  const snap = await getDoc(doc(db, 'codigosAmigo', limpio));
-  return snap.exists() ? snap.data().uid : null;
+  return uidPorCodigoAmigo(limpio);
 }
 
 export async function buscarUsuarios(texto) {
@@ -391,9 +396,8 @@ export async function buscarUsuarios(texto) {
 
   const resultados = new Map();
   if (/^az-[a-z0-9]{6}$/i.test(limpio)) {
-    const codigoSnap = await getDoc(doc(db, 'codigosAmigo', limpio.toUpperCase()));
-    if (codigoSnap.exists()) {
-      const uid = codigoSnap.data().uid;
+    const uid = await uidPorCodigoAmigo(limpio.toUpperCase());
+    if (uid) {
       const perfil = await obtenerPerfilPublico(uid);
       if (perfil) resultados.set(uid, perfil);
     }

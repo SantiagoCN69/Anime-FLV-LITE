@@ -47,14 +47,8 @@ service cloud.firestore {
       allow write: if request.auth != null && request.auth.uid == uid;
     }
 
-    // Reserva inmutable del código AZ-XXXXXX. El perfil puede cambiar, pero
-    // el código que resuelve la búsqueda queda asociado a un único uid.
-    match /codigosAmigo/{codigo} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
-        && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if false;
-    }
+    // El código AZ-XXXXXX vive como campo dentro de usuariosPublicos;
+    // no hay colección aparte de códigos.
 
     // Solicitudes de amistad entre usuarios.
     match /solicitudes/{solicitudId} {
