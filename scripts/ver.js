@@ -3848,7 +3848,7 @@ async function mostrarVideo(link, botonSeleccionado) {
     // Logo de marca según el tema activo (mismo criterio que tema.js)
     const temaActivo = localStorage.getItem('theme') || window.AniZenThemes?.DEFAULT_THEME || 'sakura';
     const brandLogo = `https://ani.zenlite.workers.dev/icons/temas/outline-${temaActivo}.png`;
-    const posterTema = `https://ani.zenlite.workers.dev/icons/temas/poster-anizen.png`;
+    const posterTema = `https://ani.zenlite.workers.dev/img/fondo-carga.png`;
 
     // Función para cargar el iframe con el ID de TMDB
     const cargarIframeConTMDB = (tmdbId, tmdbSeason, mediaType) => {
