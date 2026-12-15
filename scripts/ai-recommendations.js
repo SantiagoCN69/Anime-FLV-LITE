@@ -326,17 +326,22 @@ async function cargarMasSugerencias(grid, est) {
     // El prompt excluye lo que ya está en la fila, pero solo los
     // últimos `maxExcluidos` títulos para no inflar el prompt: la IA
     // rara vez repite a esa distancia y el resto queda deduplicado
-    // por data-id al pintar.
+    // por data-id al pintar. El tope debe cubrir al menos la carga
+    // inicial (15) + varias tandas, si no los títulos viejos vuelven
+    // a salir y el dedup deja la fila casi vacía.
     const excluidos = [...new Set(
       [...(grid.__nombresSugeridos || []), ...est.excluidos].filter(Boolean)
     )].slice(-est.maxExcluidos);
     const prompt = buildFavoritesAnimePrompt(est.favoritos, excluidos, '', est.cantidadMas);
     const animes = await fetchRecommendationsFromPrompt(prompt, est.getSignal(), est.cantidadMas);
 
-    skeletons.forEach(card => card.remove());
-    if (est.isStale()) return;
+    if (est.isStale()) {
+      skeletons.forEach(card => card.remove());
+      return;
+    }
 
     if (!animes.length) {
+      skeletons.forEach(card => card.remove());
       est.agotado = true;
       return;
     }
@@ -344,7 +349,6 @@ async function cargarMasSugerencias(grid, est) {
     const ids = new Set(
       [...grid.querySelectorAll('.anime-card[data-id]')].map(card => card.dataset.id)
     );
-    const fragment = document.createDocumentFragment();
     const agregadas = [];
     const nombresNuevos = [];
 
@@ -361,8 +365,18 @@ async function cargarMasSugerencias(grid, est) {
       agregadas.push(est.crearAnimeCard(anime));
     }
 
-    agregadas.forEach(card => fragment.appendChild(card));
-    grid.appendChild(fragment);
+    // Las nuevas ocupan el lugar exacto de los skeletons: se insertan
+    // antes del primero y recién después se quitan los placeholders.
+    // Así no depende de que los skeletons sigan siendo los últimos hijos
+    // y la fila no "salta" al reemplazarlos.
+    const referencia = skeletons.find(card => card.isConnected) || null;
+    if (referencia) {
+      agregadas.forEach(card => grid.insertBefore(card, referencia));
+    } else {
+      agregadas.forEach(card => grid.appendChild(card));
+    }
+    skeletons.forEach(card => card.remove());
+
     grid.__nombresSugeridos = [...(grid.__nombresSugeridos || []), ...nombresNuevos];
     est.observerAnimeCards?.();
 
@@ -376,6 +390,27 @@ async function cargarMasSugerencias(grid, est) {
   } finally {
     est.cargando = false;
   }
+
+  // Si tras agregar la tanda sigue habiendo poco margen por delante del
+  // scroll, se encadena la siguiente de inmediato: así la fila siempre
+  // mantiene un buffer de tarjetas cargadas y el usuario no llega al
+  // borde antes de que llegue la nueva remesa.
+  if (!est.agotado && !est.isStale() && !grid.querySelector('.anime-card.carga')) {
+    const restante = grid.scrollWidth - (grid.scrollLeft + grid.clientWidth);
+    if (restante < umbralCarga(grid, est)) {
+      cargarMasSugerencias(grid, est);
+    }
+  }
+}
+
+// Umbral de disparo del scroll infinito. Si no se pasa uno explícito se
+// calcula a partir del ancho de una tarjeta (~4 tarjetas de margen), para
+// que la siguiente tanda llegue antes de que el usuario vea el borde.
+function umbralCarga(grid, est) {
+  if (est.umbral > 0) return est.umbral;
+  const tarjeta = grid.querySelector('.anime-card:not(.carga)');
+  const ancho = tarjeta ? tarjeta.getBoundingClientRect().width : 0;
+  return Math.max(360, ancho * 4);
 }
 
 // Scroll infinito de la fila de sugerencias: al llegar al borde derecho
@@ -391,8 +426,8 @@ export function attachSugerenciasInfiniteScroll({
   isStale = () => false,
   getSignal = () => undefined,
   cantidadMas = 5,
-  umbral = 24,
-  maxExcluidos = 10
+  umbral = 0,
+  maxExcluidos = 120
 }) {
   if (!grid) return;
 
@@ -412,7 +447,7 @@ export function attachSugerenciasInfiniteScroll({
     if (!est || est.cargando || est.agotado || est.isStale()) return;
     // Mientras la primera tanda sigue en skeletons no se pide nada más.
     if (grid.querySelector('.anime-card.carga')) return;
-    if (grid.scrollLeft + grid.clientWidth < grid.scrollWidth - est.umbral) return;
+    if (grid.scrollLeft + grid.clientWidth < grid.scrollWidth - umbralCarga(grid, est)) return;
     cargarMasSugerencias(grid, est);
   }, { passive: true });
 }
