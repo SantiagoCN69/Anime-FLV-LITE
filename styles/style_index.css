@@ -318,6 +318,7 @@ body.cv-sidebar #section-continuar-viendo {
 
 #section-continuar-viendo {
   min-height: 0;
+  height: 320px;
 }
 /* La visibilidad de "Continuar viendo" la gestiona el JS con .hidden /
    .cv-oculto según haya datos; ya no depende de la sesión. */
@@ -1621,7 +1622,6 @@ color: var(--t1);
 }
 /* Contenedor del grid */
 .continuar-viendo-grid {
-  height: 250px;
   display: flex;
   gap: 16px;
   overflow-x: auto; /* Para hacer scroll si hay muchos */

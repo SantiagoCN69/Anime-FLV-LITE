@@ -131,7 +131,7 @@ body.pagina-anime header {
 
 .anime-container1 img {
   cursor: pointer;
-  border-radius: 12px;
+  border-radius: var(--border-card);
   position: relative;
   z-index: 1;
   aspect-ratio: 5 / 7;
