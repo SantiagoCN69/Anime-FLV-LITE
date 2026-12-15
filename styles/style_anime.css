@@ -181,7 +181,7 @@ body.pagina-anime header {
 }
 #botones-estado, #botones-estados-sp {
   display: flex;
-  flex-wrap: wrap;
+  /* flex-wrap: wrap; */
   gap: 8px;
   width: 100%;
   min-height: 40px;
@@ -191,20 +191,26 @@ body.pagina-anime header {
     margin-top: unset;
     width: unset;
   }
+  @media (max-width: 450px) {
+    #botones-estados-sp{
+      flex: 1;
+    }
+    #botones-estados-sp button{
+      flex: 1;
+    }
+  }
 .btn-estado {
   opacity: 0.4;
   pointer-events: none;
-  padding: 15px;
+  padding-inline: 4px;
   border-radius: 12px;
   color: var(--t1);
   transition: background 0.3s ease, transform 0.2s ease, box-shadow 0.2s ease;
   height: 40px !important;
-  background: var(--p);
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  background: var(--br);
   cursor: not-allowed;
 }
 .btn-estado.cargado {
@@ -213,8 +219,8 @@ body.pagina-anime header {
   pointer-events: auto;
 }
 .btn-estado svg {
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   }
 
 .btn-estado::after {
@@ -343,7 +349,7 @@ svg.cta__play {
   opacity: .92;
 }
 /* sin cargar */
-@media (max-width: 431px) {
+/* @media (max-width: 431px) {
   #botones-estado, #botones-estados-sp {
     gap: 6.5px;
     flex-wrap: nowrap;
@@ -376,14 +382,14 @@ svg.cta__play {
 }
 @media (max-width: 381px) {
  
-}
+} */
 @media (hover: hover) and (pointer: fine) {
   .btn-estado:hover::after {
     opacity: 1;
     visibility: visible;
   }
   .btn-estado:not(#contenedor-barra-progreso):hover {
-    transform: translateY(-5px);
+    transform: scale(1.06);
   }
   /* .btn-estado:not(#contenedor-barra-progreso):hover {
     transform: translateY(-2px);
@@ -401,41 +407,37 @@ svg.cta__play {
 } */
 
 
-#btn-fav.favorito {
-  background: #fb3447; 
+#btn-fav.favorito svg {
+  color: #fb3447; 
 }
 
-#btn-viendo.active {
-  background: #22cee9;
+#btn-viendo.active svg {
+  color: #22cee9;
 }
-#btn-pendiente.active {
-  background: #ffc107;
+#btn-pendiente.active svg {
+  color: #ffc107;
 }
 
-#btn-visto.active {
-  background: #00c853;
+#btn-visto.active svg {
+  color: #00c853;
 }
 @media (hover: hover) and (pointer: fine), (active) {
   #btn-fav:not(.active):hover {
-    background: rgba(255, 77, 90, 0.25);
     svg {
       color: #ff4d5a;
     }
   }
   #btn-viendo:not(.active):hover {
-    background-color: rgba(34, 206, 233, 0.25);
     svg {
       color: #22cee9;
     }
   }
   #btn-pendiente:not(.active):hover {
-    background-color: rgba(255, 193, 7, 0.25);
     svg {
       color: #ffc107;
     }
   }
   #btn-visto:not(.active):hover {
-    background-color: rgba(0, 200, 83, 0.25);
     svg {
       color: #00c853;
     }
