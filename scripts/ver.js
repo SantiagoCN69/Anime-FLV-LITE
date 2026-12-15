@@ -1848,7 +1848,7 @@ function actualizarEstadoBotonDoblado(servidores) {
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 import { db, auth } from "./firebase-login.js";
 import { mostrarPildora as mostrarPildoraUtil, crearAnimeCard, observerAnimeCards, scrollFilaUnaTarjeta, scrollContenedorUnaTarjeta, attachWheelScrollHorizontal } from "./utils.js";
-import { attachIaGridWheelScroll, loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeletonsSugerencias } from "./ai-recommendations.js";
+import { loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeletonsSugerencias, attachSugerenciasInfiniteScroll } from "./ai-recommendations.js";
 import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos } from "./progreso.js";
 import { abrirPopoverAmigos } from "./amigos-popover.js";
 import { publicarActividadVer, limpiarActividadVer } from "./amigos-api.js";
@@ -2671,20 +2671,19 @@ async function cargarSugerenciasIA() {
   sugerenciasController = new AbortController();
   const signal = sugerenciasController.signal;
 
-  attachIaGridWheelScroll(grid);
-
   // Mismo patrón que "Continuar Viendo": botones que desplazan la fila.
+  // La rueda no se captura: el scroll vertical sigue moviendo la página.
   ['prev', 'next'].forEach(dir => {
     const btn = section.querySelector(`.scroll-btn-${dir}`);
     if (btn) btn.onclick = () => scrollFilaUnaTarjeta(grid, dir);
   });
 
   const tituloActual = tituloAnime || animeId.replaceAll('-', ' ');
-  const prompt = buildFavoritesAnimePrompt([tituloActual], [tituloActual], '', 7);
+  const prompt = buildFavoritesAnimePrompt([tituloActual], [tituloActual], '', 15);
 
   // Skeletons de carga en lugar de las tarjetas del anime anterior;
   // loadIaRecommendationsIntoGrid las reemplaza al llegar la respuesta.
-  pintarSkeletonsSugerencias(grid, 7);
+  pintarSkeletonsSugerencias(grid, 15);
 
   await loadIaRecommendationsIntoGrid({
     prompt,
@@ -2693,10 +2692,22 @@ async function cargarSugerenciasIA() {
     signal,
     crearAnimeCard,
     observerAnimeCards,
-    max: 7,
+    max: 15,
     // Misma clave que usa la ficha de anime: con el mismo id las
     // sugerencias salen de la caché compartida sin otra llamada.
     cacheKey: animeId
+  });
+
+  // Al llegar al borde derecho de la fila se piden 10 más (con skeletons
+  // .carga) excluyendo los títulos que ya están visibles.
+  attachSugerenciasInfiniteScroll({
+    grid,
+    favoritos: [tituloActual],
+    crearAnimeCard,
+    observerAnimeCards,
+    isStale: () => ultimoIdSugerencias !== animeId,
+    getSignal: () => signal,
+    cantidadMas: 10
   });
 }
 // cargarSugerenciasIA() se invoca desde iniciarVer() por cada anime.
@@ -4690,7 +4701,7 @@ function reiniciarEstadoVer() {
   sugerenciasController = null;
   const gridSugerencias = document.getElementById('anime-grid-sugerencias-ver')
     || document.getElementById('anime-grid-sugerencias');
-  if (gridSugerencias) pintarSkeletonsSugerencias(gridSugerencias, 7);
+  if (gridSugerencias) pintarSkeletonsSugerencias(gridSugerencias, 15);
   // Invalidar cualquier carga/reproducción en curso del anime anterior.
   reproduccionActualId++;
 }

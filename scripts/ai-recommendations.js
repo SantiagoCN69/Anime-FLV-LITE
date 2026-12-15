@@ -30,30 +30,11 @@ export const IA_SECTION_HTML = `
 </div>`;
 
 export function buildSimilarAnimePrompt(searchTerm) {
-  return `Actúa como un recomendador de anime.
+  return `Recomendador de anime. "${searchTerm}" puede ser un título de anime o un género/tema (p. ej. "yaoi", "isekai").
 
-1. Analiza "${searchTerm}":
+Devuelve exactamente 5 títulos de animes romaji oficiales, similares en género, tono y público (o afines al criterio si no es un título; si es título, el primero debe ser ese anime corregido).
 
-* Si es un título de anime (o una búsqueda de título), identifica el título oficial en japonés (romaji), corrige errores ortográficos y nombres incompletos, e interpreta traducciones o nombres alternativos.
-* Si NO es un título sino un género, tema, tono o tipo de historia (por ejemplo "yaoi", "isekai", "romance escolar"), úsalo directamente como criterio de búsqueda. No intentes convertirlo en un título.
-
-2. Genera:
-
-* Exactamente 5 nombres de animes en romaji oficial.
-* Si "${searchTerm}" era un título, el primer elemento debe ser ese anime corregido y los otros 4 deben ser similares en género, tono y público objetivo.
-* Si "${searchTerm}" no era un título, devuelve solo 5 recomendaciones afines al criterio.
-
-Reglas:
-
-* Devuelve únicamente los 5 nombres separados por comas.
-* Formato: kebab-case (minúsculas y guiones en lugar de espacios).
-* Sin espacios después de las comas.
-* Sin explicaciones, texto adicional, saludos ni saltos de línea.
-* Nunca uses títulos en español ni en inglés.
-
-Ejemplo:
-kaoru-hana-wa-rin-to-saku,horimiya,kimi-ni-todoke,blue-box,skip-to-loafer
-`;
+Reglas: solo los 5 nombres en kebab-case (minúsculas, guiones), separados por comas, sin espacios, explicaciones ni saltos de línea. Nunca en español ni inglés.`;
 }
 
 // Un título válido no contiene puntuación de frase. Se admiten palabras
@@ -175,10 +156,14 @@ export async function fetchRecommendationsFromPrompt(prompt, signal, max = 5) {
   const idsVistos = new Set();
   const animes = [];
 
-  for (const anime of resultados) {
+  for (let i = 0; i < resultados.length; i++) {
+    const anime = resultados[i];
     if (!anime || idsVistos.has(anime.id)) continue;
 
     idsVistos.add(anime.id);
+    // El nombre que la IA generó queda disponible para excluirlo de
+    // lotes posteriores sin depender del título ya traducido.
+    if (nombres[i]) anime.__nombreIa = nombres[i];
     animes.push(anime);
   }
 
@@ -245,6 +230,12 @@ export async function loadIaRecommendationsIntoGrid({
 
     if (isStale?.()) return;
 
+    // Nombres con los que la IA resolvió esta tanda: el scroll infinito
+    // los usa para pedir exclusiones en el siguiente prompt.
+    grid.__nombresSugeridos = animes.map(a =>
+      a.__nombreIa || a.title || a.titulo || a.name || ''
+    );
+
     grid.innerHTML = '';
 
     if (!animes.length) {
@@ -274,44 +265,31 @@ export function buildFavoritesAnimePrompt(favoritos, excluidos = [], filtroExtra
   const listaExcluidos = excluidos.length ? excluidos.join(', ') : 'Ninguno';
   const instruccionExtra = filtroExtra ? `\n* Considera esta especificación clave: ${filtroExtra}.` : '';
 
-  return `Actúa como un recomendador experto de anime.
-
-1. Analiza los siguientes animes favoritos: ${listaFavoritos}.
-2. Genera ${cantidad} recomendaciones de animes similares en género, tono o temática.
+  return `Recomendador de anime. Basándote en los favoritos: ${listaFavoritos}, genera ${cantidad} títulos de animes similares en género, tono o temática.
 
 Reglas:
-* NUNCA recomiendes animes de esta lista de excluidos: ${listaExcluidos}.${instruccionExtra}
-* Usa exclusivamente el título oficial en japonés (romaji). Nunca en español ni inglés.
-* Formato obligatorio: kebab-case (minúsculas y guiones en lugar de espacios).
-* Devuelve exactamente ${cantidad} nombres separados por comas.
-* Sin explicaciones, introducciones ni saltos de línea.
-
-Ejemplo:
-shingeki-no-kyojin,fullmetal-alchemist-brotherhood,jujutsu-kaisen,kimetsu-no-yaiba,hunter-x-hunter`;
+* NUNCA incluyas animes de esta lista: ${listaExcluidos}.${instruccionExtra}
+* Solo títulos oficiales en romaji japonés, nunca en español ni inglés.
+* Formato kebab-case (minúsculas, guiones en vez de espacios).
+* Responde solo los ${cantidad} nombres separados por comas, sin explicaciones ni saltos de línea.`;
 }
 
 export function buildCustomSearchAnimePrompt(descripcion, excluidos = []) {
   const listaExcluidos = excluidos.length ? excluidos.join(', ') : 'Ninguno';
 
-  return `Actúa como un buscador y recomendador de anime.
-
-1. Encuentra 5 animes que coincidan con esta descripción: "${descripcion}".
+  return `Buscador de anime. Encuentra 5 animes que coincidan con: "${descripcion}".
 
 Reglas:
 * NUNCA incluyas animes de esta lista: ${listaExcluidos}.
-* Usa exclusivamente el título oficial en japonés (romaji). Nunca en español ni inglés.
-* Formato obligatorio: kebab-case (minúsculas y guiones en lugar de espacios).
-* Devuelve exactamente 5 nombres separados por comas.
-* Sin explicaciones, introducciones ni saltos de línea.
-
-Ejemplo:
-solo-leveling,sword-art-online,tower-of-god,the-daily-life-of-the-immortal-king,overlord`;
+* Solo títulos oficiales en romaji japonés, nunca en español ni inglés.
+* Formato kebab-case (minúsculas, guiones en vez de espacios).
+* Responde solo los 5 nombres separados por comas, sin explicaciones ni saltos de línea.`;
 }
 // Skeleton de carga para las filas de sugerencias IA: mismas clases que el
 // estado "Generando..." de Recomendaciones (.anime-card.carga.generando).
 // Se pintan al pedir sugerencias de un anime nuevo y loadIaRecommendationsIntoGrid
 // las reemplaza con las tarjetas reales (o con el mensaje de error).
-export function pintarSkeletonsSugerencias(grid, cantidad = 7) {
+export function pintarSkeletonsSugerencias(grid, cantidad = 15) {
   if (!grid) return;
   grid.innerHTML = '';
   const fragment = document.createDocumentFragment();
@@ -322,4 +300,119 @@ export function pintarSkeletonsSugerencias(grid, cantidad = 7) {
     fragment.appendChild(card);
   }
   grid.appendChild(fragment);
+}
+
+// Skeletons de carga al final de la fila mientras llega la siguiente
+// tanda del scroll infinito (misma clase .carga.generando que el estado
+// "Generando..." de Recomendaciones).
+function pintarSkeletonsCargaFinal(grid, cantidad) {
+  const fragment = document.createDocumentFragment();
+  const skeletons = [];
+  for (let i = 0; i < cantidad; i++) {
+    const card = document.createElement('div');
+    card.className = 'anime-card show carga generando';
+    card.innerHTML = '<div class="container-img"></div><strong></strong>';
+    fragment.appendChild(card);
+    skeletons.push(card);
+  }
+  grid.appendChild(fragment);
+  return skeletons;
+}
+
+async function cargarMasSugerencias(grid, est) {
+  est.cargando = true;
+  const skeletons = pintarSkeletonsCargaFinal(grid, est.cantidadMas);
+  try {
+    // El prompt excluye lo que ya está en la fila, pero solo los
+    // últimos `maxExcluidos` títulos para no inflar el prompt: la IA
+    // rara vez repite a esa distancia y el resto queda deduplicado
+    // por data-id al pintar.
+    const excluidos = [...new Set(
+      [...(grid.__nombresSugeridos || []), ...est.excluidos].filter(Boolean)
+    )].slice(-est.maxExcluidos);
+    const prompt = buildFavoritesAnimePrompt(est.favoritos, excluidos, '', est.cantidadMas);
+    const animes = await fetchRecommendationsFromPrompt(prompt, est.getSignal(), est.cantidadMas);
+
+    skeletons.forEach(card => card.remove());
+    if (est.isStale()) return;
+
+    if (!animes.length) {
+      est.agotado = true;
+      return;
+    }
+
+    const ids = new Set(
+      [...grid.querySelectorAll('.anime-card[data-id]')].map(card => card.dataset.id)
+    );
+    const fragment = document.createDocumentFragment();
+    const agregadas = [];
+    const nombresNuevos = [];
+
+    for (const anime of animes) {
+      const clave = String(anime.id);
+      if (ids.has(clave)) continue;
+      ids.add(clave);
+
+      const nombre = anime.__nombreIa || anime.title || anime.titulo || anime.name || '';
+      if (nombre) {
+        est.excluidos.add(nombre);
+        nombresNuevos.push(nombre);
+      }
+      agregadas.push(est.crearAnimeCard(anime));
+    }
+
+    agregadas.forEach(card => fragment.appendChild(card));
+    grid.appendChild(fragment);
+    grid.__nombresSugeridos = [...(grid.__nombresSugeridos || []), ...nombresNuevos];
+    est.observerAnimeCards?.();
+
+    if (!agregadas.length) est.agotado = true;
+  } catch (error) {
+    skeletons.forEach(card => card.remove());
+    if (error.name === 'AbortError' || est.isStale()) return;
+
+    console.warn('[AI] Error al cargar más sugerencias:', error);
+    est.agotado = true;
+  } finally {
+    est.cargando = false;
+  }
+}
+
+// Scroll infinito de la fila de sugerencias: al llegar al borde derecho
+// se piden `cantidadMas` animes más (por defecto 5) mientras se muestran
+// skeletons con clase .carga. El listener es único por grid —el nodo
+// sobrevive a la navegación SPA— y cada llamada solo reemplaza el estado
+// que consulta, así el anime nuevo no acumula listeners ni exclusiones.
+export function attachSugerenciasInfiniteScroll({
+  grid,
+  favoritos = [],
+  crearAnimeCard,
+  observerAnimeCards,
+  isStale = () => false,
+  getSignal = () => undefined,
+  cantidadMas = 5,
+  umbral = 24,
+  maxExcluidos = 10
+}) {
+  if (!grid) return;
+
+  grid.__sugInfEstado = {
+    favoritos, crearAnimeCard, observerAnimeCards, isStale, getSignal,
+    cantidadMas, umbral, maxExcluidos,
+    cargando: false,
+    agotado: false,
+    excluidos: new Set()
+  };
+
+  if (grid.__sugInfEscuchando) return;
+  grid.__sugInfEscuchando = true;
+
+  grid.addEventListener('scroll', () => {
+    const est = grid.__sugInfEstado;
+    if (!est || est.cargando || est.agotado || est.isStale()) return;
+    // Mientras la primera tanda sigue en skeletons no se pide nada más.
+    if (grid.querySelector('.anime-card.carga')) return;
+    if (grid.scrollLeft + grid.clientWidth < grid.scrollWidth - est.umbral) return;
+    cargarMasSugerencias(grid, est);
+  }, { passive: true });
 }
