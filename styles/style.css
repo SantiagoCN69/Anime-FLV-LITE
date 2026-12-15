@@ -2622,23 +2622,6 @@ footer {
   transition: margin-left 0.3s ease;
   position: relative;
 }
-@media (min-width: 601px) {
-  .footer-bg {
-    display: none;
-  }
-}
-/* Decoración de fondo en la esquina superior derecha del footer */
-footer .footer-bg {
-  position: absolute;
-  top: 0;
-  right: 0;
-  height: 140px;
-  width: auto;
-  opacity: .4;
-  pointer-events: none;
-  z-index: 0;
-}
-
 footer > div,
 footer nav,
 footer button {
@@ -2924,9 +2907,6 @@ textarea {
   footer button {
     width: 100%;
     justify-content: center;
-  }
-  footer .footer-bg.hidden {
-    display: block !important;
   }
 }
 
