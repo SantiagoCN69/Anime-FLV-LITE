@@ -2295,6 +2295,7 @@ function mapearServidoresApi(servidoresApi) {
 function reordenarServidores(servidores) {
   if (!servidores || servidores.length === 0) return servidores;
 
+  const zillaPriority = [];
   const jkanimePriority = [];
   const priority = [];
   const other = [];
@@ -2309,9 +2310,12 @@ function reordenarServidores(servidores) {
 
     const url = srv.url.toLowerCase();
 
-    // Zilla-Networks filtrado completamente (no funciona por hotlinking)
+    // Zilla-Networks ya no se filtra: el player funciona y tiene la
+    // máxima prioridad, por encima de jkanime/jkplayer. La ruta /play/
+    // se reescribe a /m3u8/ para obtener el stream directo.
     if (url.includes('zilla-networks.com')) {
-      return; // Omitir este servidor
+      const urlM3u8 = srv.url.replace('/play/', '/m3u8/');
+      zillaPriority.push({ ...srv, url: urlM3u8, preferido: true });
     }
     // jkanime/jkplayer con ?e= (/umv?e=, /um?e=, etc.) tiene prioridad máxima.
     else if ((url.includes('jkanime.net') || url.includes('jkplayer')) &&
@@ -2341,7 +2345,7 @@ function reordenarServidores(servidores) {
     }
   });
 
-  return [...jkanimePriority, ...priority, ...mp4uploadList, ...other, ...mediafire];
+  return [...zillaPriority, ...jkanimePriority, ...priority, ...mp4uploadList, ...other, ...mediafire];
 }
 
 async function obtenerServidoresDesdeApi(episodio, idAnime = animeId) {
