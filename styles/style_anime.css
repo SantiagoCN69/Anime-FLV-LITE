@@ -25,7 +25,7 @@ body.pagina-anime::before {
   background-position-y: 48%;
   z-index: -2;
   opacity: 1;
-  transform: scale(1.05) translateX(120px);
+  transform: scale(1.03) translateX(120px);
   transform-origin: left bottom;
   filter: blur(0px) brightness(0.7) saturate(1.2);
 }
