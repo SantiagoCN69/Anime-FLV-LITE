@@ -24,9 +24,12 @@ body.pagina-amigos footer {
      estorba: reproduce la animación de salida (como en anime/ver) y
      queda oculta hasta volver a la lista de amigos. En carga directa
      a un chat (html.anime-directo) nace oculta sin animar. */
-  body.pagina-amigos:has(.amigos-layout.chat-abierto) #indexpagination,
-  body.pagina-amigos:has(.amigos-layout.chat-abierto) #indexpagination.floating ~ #overlay {
+  body.pagina-amigos:has(.amigos-layout.chat-abierto) #indexpagination {
     animation: desaparecer2 0.3s ease-in-out forwards;
+    pointer-events: none;
+  }
+  body.pagina-amigos:has(.amigos-layout.chat-abierto) #indexpagination.floating ~ #overlay {
+    animation: desaparecerOverlay 0.3s ease-in-out forwards;
     pointer-events: none;
   }
 

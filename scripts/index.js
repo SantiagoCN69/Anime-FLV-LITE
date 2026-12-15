@@ -388,6 +388,18 @@ if (config && !config.flag()) {
   const navBar = document.getElementById('indexpagination');
   navBar?.classList.toggle('desaparecer', esSeccionSinNav);
 
+  // Entrada SPA a un chat de amigos (?amigos=AZ-XXXXXX): abrir el panel
+  // de chat antes del paint para que la barra no reaparezca un instante
+  // (en anime/ver ya estaba oculta). Si el código no resuelve, la
+  // reconciliación de amigos.js llama a cerrarChat() y vuelve la lista.
+  if (id === 'PaginaAmigos') {
+    const codigoChat = (new URLSearchParams(location.search).get('amigos') || '')
+      .trim().toUpperCase();
+    if (/^AZ-[A-Z0-9]{6}$/.test(codigoChat)) {
+      document.querySelector('.amigos-layout')?.classList.add('chat-abierto');
+    }
+  }
+
   // Los CSS de página se cargan bajo demanda la primera vez que se entra.
   if (id === 'PaginaAnime') {
     const cssAnime = document.getElementById('css-pagina-anime');

@@ -991,7 +991,7 @@ async function abrirChat(amigo) {
   }
 }
 
-function cerrarChat() {
+function cerrarChat(saliendo = false) {
   cerrarMenuChat();
   establecerChatAbierto(null);
   els.layoutAmigos?.classList.remove('chat-abierto');
@@ -1000,7 +1000,10 @@ function cerrarChat() {
   // lista ya es una navegación normal: se retira para que las próximas
   // entradas/salidas del chat animen #indexpagination. Quitarla con el
   // chat abierto reiniciaría desaparecer2 con su keyframe visible.
-  document.documentElement.classList.remove('anime-directo');
+  // Al salir de la sección (saliendo) se conserva: index.js la retira
+  // solo al entrar a una sección normal, y anime/ver la necesitan para
+  // no reanimar la barra que ya estaba oculta.
+  if (!saliendo) document.documentElement.classList.remove('anime-directo');
   ajustarAlturaTeclado();
   // La suscripción queda viva en chatsVivos (LRU): volver al chat es
   // instantáneo y los mensajes nuevos actualizan el caché igual.
@@ -2009,7 +2012,7 @@ window.__amigosNav = () => {
 window.__amigosLeave = () => {
   clearTimeout(timerBusqueda);
   clearTimeout(timerBusquedaAnime);
-  cerrarChat();
+  cerrarChat(true);
   descartarNoLeidos?.();
   descartarNoLeidos = null;
   descartarBandeja?.();

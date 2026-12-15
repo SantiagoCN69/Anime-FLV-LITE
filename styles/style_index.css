@@ -247,9 +247,12 @@
   .pagina-index #indexpagination.floating, .pagina-index #indexpagination.bottom {z-index: 1000;}
   .pagina-index #indexpagination.floating ~ #busquedas-recientes-dropdown {max-height: calc(100dvh - 70px - 28px - 70px - 12px);}
 }
-#indexpagination.desaparecer, 
-#indexpagination.floating.desaparecer ~ #overlay {
+#indexpagination.desaparecer {
   animation: desaparecer2 0.3s ease-in-out forwards;
+  pointer-events: none;
+}
+#indexpagination.floating.desaparecer ~ #overlay {
+  animation: desaparecerOverlay 0.3s ease-in-out forwards;
   pointer-events: none;
 }
 /* Carga directa a anime/ver (sin pasar por index): la barra nace oculta,
@@ -266,9 +269,12 @@ html.anime-directo #indexpagination.floating ~ #overlay {
    chat) queda oculta en todos los tamaños, no solo opacity 0. Al venir
    de index reproduce la animación de salida; en carga directa
    (html.anime-directo) ya nace oculta sin animar. */
-body:not(.pagina-index):not(.pagina-amigos) #indexpagination, 
+body:not(.pagina-index):not(.pagina-amigos) #indexpagination {
+  animation: desaparecer2 0.3s ease-in-out forwards;
+  pointer-events: none;
+}
 body:not(.pagina-index):not(.pagina-amigos) #indexpagination.floating ~ #overlay {
-    animation: desaparecer2 0.3s ease-in-out forwards;
+  animation: desaparecerOverlay 0.3s ease-in-out forwards;
   pointer-events: none;
 }
 /* ================= ANIMACIONES ================= */
@@ -292,6 +298,13 @@ body:not(.pagina-index):not(.pagina-amigos) #indexpagination.floating ~ #overlay
     transform: translate(-50%, 100%) scale(.8);
     opacity: 0;
   }
+}
+
+/* El overlay no está centrado con translateX(-50%): solo necesita
+   desvanecerse, no desplazarse como la barra. */
+@keyframes desaparecerOverlay {
+  from { opacity: .7; }
+  to { opacity: 0; }
 }
 
 @keyframes aparecer {
