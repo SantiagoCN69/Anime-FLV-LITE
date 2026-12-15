@@ -2315,7 +2315,7 @@ function reordenarServidores(servidores) {
     // se reescribe a /m3u8/ para obtener el stream directo.
     if (url.includes('zilla-networks.com')) {
       const urlM3u8 = srv.url.replace('/play/', '/m3u8/');
-      zillaPriority.push({ ...srv, url: urlM3u8, preferido: true });
+      zillaPriority.push({ ...srv, nombreVisible: "HLS", url: urlM3u8, preferido: true });
     }
     // jkanime/jkplayer con ?e= (/umv?e=, /um?e=, etc.) tiene prioridad máxima.
     else if ((url.includes('jkanime.net') || url.includes('jkplayer')) &&
@@ -3173,7 +3173,8 @@ function nombreServidorDesdeUrl(url, fallback) {
 }
 
 function nombreBaseServidor(srv) {
-  return nombreServidorDesdeUrl(srv?.url, "")
+  return srv?.nombreVisible
+    || nombreServidorDesdeUrl(srv?.url, "")
     || String(srv?.name || "").split(" ")[0];
 }
 
