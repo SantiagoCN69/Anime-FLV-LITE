@@ -181,6 +181,28 @@ function guardarCacheAmigos(uid, lista) {
   } catch {}
 }
 
+// Destino de chat recordado por código AZ-XXXXXX: permite abrir el chat
+// de un deep link al instante aunque la lista de amigos cacheada ya no
+// lo tenga. Se reconcilia contra la lista fresca al cargar, así que si
+// la persona ya no es amiga el chat se cierra igual que antes.
+function guardarDestinoChat(amigo) {
+  try {
+    const codigo = (amigo.codigo || '').toUpperCase();
+    if (!codigo) return;
+    const destino = { uid: amigo.uid, nombre: amigo.nombre, foto: amigo.foto, codigo };
+    localStorage.setItem(`azChatDestino:${codigo}`, JSON.stringify(destino));
+  } catch {}
+}
+
+function leerDestinoChat(codigo) {
+  try {
+    const data = JSON.parse(localStorage.getItem(`azChatDestino:${codigo}`));
+    return data && data.uid ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 function ordenarAmigosPorReciente(lista) {
   return [...lista].sort((a, b) => {
     const tsA = bandejaMapa.get(a.uid)?.actualizado || 0;
@@ -886,6 +908,7 @@ async function abrirChat(amigo) {
     chatEntradaActiva = null;
   }
   amigoActivo = amigo;
+  guardarDestinoChat(amigo);
 
   // La URL refleja el chat abierto con el código AZ-XXXXXX. En móvil el
   // chat es una vista aparte: venir de la lista crea una entrada nueva
@@ -972,6 +995,12 @@ function cerrarChat() {
   cerrarMenuChat();
   establecerChatAbierto(null);
   els.layoutAmigos?.classList.remove('chat-abierto');
+  // La marca de carga directa (html.anime-directo) solo debe ocultar la
+  // barra sin animar en el primer paint del deep link. Al volver a la
+  // lista ya es una navegación normal: se retira para que las próximas
+  // entradas/salidas del chat animen #indexpagination. Quitarla con el
+  // chat abierto reiniciaría desaparecer2 con su keyframe visible.
+  document.documentElement.classList.remove('anime-directo');
   ajustarAlturaTeclado();
   // La suscripción queda viva en chatsVivos (LRU): volver al chat es
   // instantáneo y los mensajes nuevos actualizan el caché igual.
@@ -1921,10 +1950,17 @@ async function iniciarAmigos() {
     };
 
     // Pintado instantáneo con la caché local; si el amigo no está ahí,
-    // se reintenta cuando cargue la lista fresca.
+    // se reintenta cuando cargue la lista fresca. Si la lista cacheada
+    // no lo tiene, se usa el destino de chat recordado la última vez
+    // que se abrió esa conversación.
     const temprano = buscarAmigoEnUrl(amigosCache);
-    if (temprano.hayChat && temprano.amigo && amigoActivo?.uid !== temprano.amigo.uid) {
-      abrirChat(temprano.amigo);
+    let amigoTemprano = temprano.amigo;
+    if (temprano.hayChat && !amigoTemprano) {
+      const codigoTemprano = codigoAmigoDeValor(new URLSearchParams(location.search).get('amigos'));
+      amigoTemprano = codigoTemprano ? leerDestinoChat(codigoTemprano) : null;
+    }
+    if (temprano.hayChat && amigoTemprano && amigoActivo?.uid !== amigoTemprano.uid) {
+      abrirChat(amigoTemprano);
     }
 
     await Promise.all([
@@ -1944,7 +1980,10 @@ async function iniciarAmigos() {
     // caché local no tenía (o confirmar que ya no es amigo).
     const { hayChat: hayChatEnUrl, amigo } = buscarAmigoEnUrl(amigosCache);
     if (!hayChatEnUrl) {
-      if (amigoActivo) cerrarChat();
+      // Incondicional: la clase chat-abierto puede venir puesta del
+      // script inline de index.html (deep link) aunque abrirChat
+      // nunca corriera.
+      cerrarChat();
     } else if (amigo && amigoActivo?.uid !== amigo.uid) {
       // El param se mantiene en la URL mientras el chat está abierto;
       // solo se reabre si el chat activo es otro (popstate/adelante).
@@ -1952,7 +1991,7 @@ async function iniciarAmigos() {
     } else if (!amigo) {
       // Si se abrió de forma optimista desde la caché y la lista fresca
       // dice que ya no es amigo, se cierra; si nunca se abrió, solo aviso.
-      if (amigoActivo) cerrarChat();
+      cerrarChat();
       mostrarPildora('Ese amigo ya no está en tu lista', 'error');
       quitarParamUrl('amigo');
       quitarParamUrl('amigos');

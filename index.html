@@ -101,31 +101,20 @@
     })();
   </script>
   <script>
-    // SPA: si la URL pide una sección de página (?anime= / ?ver=), marcar
-    // <html> y <body> y habilitar su CSS antes del primer paint para que
-    // no se vea un flash de index. index.js confirma el estado luego en
+    // SPA: si la URL pide una sección de página (?anime= / ?ver= / ?amigos=),
+    // marcar <html> y <body> y habilitar su CSS antes del primer paint para
+    // que no se vea un flash de index. index.js confirma el estado luego en
     // mostrarSeccionDesdesearch() y retira estas clases al navegar.
     (function () {
       var params = new URLSearchParams(location.search);
-      var esAmigos = params.has('amigos') || params.has('PaginaAmigos');
-      if (esAmigos) {
-        document.documentElement.classList.add('spa-amigos');
-        document.documentElement.classList.add('anime-directo');
-        document.body.classList.add('pagina-amigos');
-        return;
-      }
-      var esAnime = params.has('anime');
-      var esVer = !esAnime && params.has('ver');
-      if (!esAnime && !esVer) {
-        document.body.classList.add('pagina-index');
-        return;
-      }
-      document.documentElement.classList.add(esAnime ? 'spa-anime' : 'spa-ver');
-      // Marca permanente de "carga directa a anime/ver": permite ocultar
-      // #indexpagination sin animación (en navegación SPA sí se anima).
-      document.documentElement.classList.add('anime-directo');
-      document.body.classList.add(esAnime ? 'pagina-anime' : 'pagina-ver');
-      var css = document.getElementById(esAnime ? 'css-pagina-anime' : 'css-pagina-ver');
+      var seccion = params.has('amigos') || params.has('PaginaAmigos') ? 'amigos'
+        : params.has('anime') ? 'anime'
+        : params.has('ver') ? 'ver'
+        : '';
+      document.body.classList.add(seccion ? 'pagina-' + seccion : 'pagina-index');
+      if (!seccion) return;
+      document.documentElement.classList.add('spa-' + seccion, 'anime-directo');
+      var css = document.getElementById('css-pagina-' + seccion);
       if (css) css.disabled = false;
     })();
   </script>
@@ -840,6 +829,47 @@ if (indexpagination) {
           </div>
         </section>
       </div>
+      <script>
+        // Deep link a un chat (?amigos=AZ-XXXXXX): abrir el
+        // panel de chat antes del primer paint para que en móvil no se
+        // vea la lista de amigos mientras cargan sesión y datos. Si el
+        // código no resuelve, amigos.js llama a cerrarChat() y vuelve la
+        // lista.
+        (function () {
+          var params = new URLSearchParams(location.search);
+          var codigoParam = (params.get('amigos') || '').trim().toUpperCase();
+          if (!/^AZ-[A-Z0-9]{6}$/.test(codigoParam)) return;
+          var layout = document.querySelector('.amigos-layout');
+          if (layout) layout.classList.add('chat-abierto');
+
+          // Si el destino está en la caché de amigos.js, pintar el chat al
+          // instante (header + skeleton) en vez del estado "selecciona un
+          // amigo"; abrirChat() lo rellena con datos reales después.
+          var destino = null;
+          try { destino = JSON.parse(localStorage.getItem('azChatDestino:' + codigoParam) || 'null'); } catch (e) {}
+          if (!destino || !destino.uid) return;
+          var vacio = document.getElementById('chat-vacio');
+          var activo = document.getElementById('chat-activo');
+          if (vacio) vacio.classList.add('hidden');
+          if (activo) activo.classList.remove('hidden');
+          var foto = document.getElementById('chat-amigo-foto');
+          if (foto) {
+            foto.src = destino.foto || 'icons/user.svg';
+            foto.onerror = function () { this.src = 'icons/user.svg'; };
+          }
+          var nombre = document.getElementById('chat-amigo-nombre');
+          if (nombre) nombre.textContent = destino.nombre || '';
+          var mensajes = document.getElementById('mensajes');
+          if (mensajes) {
+            mensajes.innerHTML =
+              '<div class="sk-msg suyo" style="width:55%"></div>' +
+              '<div class="sk-msg mio" style="width:40%"></div>' +
+              '<div class="sk-msg suyo" style="width:65%"></div>' +
+              '<div class="sk-msg mio" style="width:45%"></div>';
+            mensajes.scrollTop = mensajes.scrollHeight;
+          }
+        })();
+      </script>
       <div id="toast-amigos" class="toast-amigos hidden"></div>
 
       <div id="modal-confirmar" class="modal-confirmar hidden">

@@ -263,10 +263,13 @@ html.anime-directo #indexpagination.floating ~ #overlay {
 }
 
 /* La barra inferior solo existe en index y amigos: en anime/ver (y su
-   chat) queda display:none en todos los tamaños, no solo opacity 0. */
+   chat) queda oculta en todos los tamaños, no solo opacity 0. Al venir
+   de index reproduce la animación de salida; en carga directa
+   (html.anime-directo) ya nace oculta sin animar. */
 body:not(.pagina-index):not(.pagina-amigos) #indexpagination, 
 body:not(.pagina-index):not(.pagina-amigos) #indexpagination.floating ~ #overlay {
-  display: none;
+    animation: desaparecer2 0.3s ease-in-out forwards;
+  pointer-events: none;
 }
 /* ================= ANIMACIONES ================= */
 @keyframes aparecer2 {
