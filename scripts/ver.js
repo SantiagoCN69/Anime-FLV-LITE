@@ -2836,8 +2836,11 @@ function combinarServidores(guardados, recibidos) {
 function aplicarServidoresDeApi(ep, servidores, mantenerReproduccion) {
   ep.servidores = guardarServidoresEnCache(ep, servidores);
   renderizarServidores(ep.servidores, { mantenerReproduccion });
+  // Se persiste la lista cruda: ep.servidores ya pasó por reordenarServidores
+  // y lleva campos de presentación (nombreVisible, preferido) y la URL
+  // reescrita a /m3u8/ que el backend no espera.
   ejecutarEnSegundoPlano(
-    guardarServidoresEnFirestore(ep, ep.servidores),
+    guardarServidoresEnFirestore(ep, servidores),
     "No se pudieron guardar los servidores obtenidos de la API"
   );
 }
