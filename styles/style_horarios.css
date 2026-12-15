@@ -153,7 +153,7 @@
 }
 
 .day-name {
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.2;
 }
@@ -165,7 +165,7 @@
 }
 
 .anime-count {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--t2);
