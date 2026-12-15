@@ -775,6 +775,32 @@ const videoContenedorGlobal = document.getElementById("video");
 let miniReproductor = null;
 let miniReproductorPausado = false;
 let animacionesActivas = [];
+let handlerClickMini = null;
+let timeoutClickMini = null;
+
+// Al soltar el puntero sin arrastrar se expande el reproductor en
+// pointerup; el click que sigue puede caer sobre la noticia/tarjeta que
+// queda bajo el dedo una vez restaurada la vista. Se suprime ese único click.
+function suprimirProximoClickMini() {
+  if (handlerClickMini) {
+    document.removeEventListener("click", handlerClickMini, true);
+    clearTimeout(timeoutClickMini);
+  }
+  handlerClickMini = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    document.removeEventListener("click", handlerClickMini, true);
+    handlerClickMini = null;
+    clearTimeout(timeoutClickMini);
+  };
+  document.addEventListener("click", handlerClickMini, true);
+  timeoutClickMini = setTimeout(() => {
+    if (handlerClickMini) {
+      document.removeEventListener("click", handlerClickMini, true);
+      handlerClickMini = null;
+    }
+  }, 500);
+}
 
 const mqMovil = window.matchMedia("(max-width: 600px)");
 const mqSinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -1135,6 +1161,7 @@ function vincularGestosMini(contenedor) {
       aplicarPosicionMini();
       guardarPosicionMini();
     } else {
+      suprimirProximoClickMini();
       volverAlReproductorDesdeMini();
     }
   };
