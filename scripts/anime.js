@@ -1221,7 +1221,7 @@ async function manejarEstadoEpisodio(btn, icon, ep) {
   // UI Optimista
   btn.classList.toggle('ep-visto', marcandoComoVisto);
   btn.classList.toggle('ep-no-visto', !marcandoComoVisto);
-  icon.src = marcandoComoVisto ? '/icons/eye-solid.svg' : '/icons/eye-slash-solid.svg';
+  icon.src = marcandoComoVisto ? '/icons/eye.svg' : '/icons/eye-slash.svg';
 
   try {
     await toggleCapituloVisto(animeId, tituloAnime, ep.number, marcandoComoVisto);
@@ -1230,7 +1230,7 @@ async function manejarEstadoEpisodio(btn, icon, ep) {
     // Reversión local si falla
     btn.classList.toggle('ep-visto', !marcandoComoVisto);
     btn.classList.toggle('ep-no-visto', marcandoComoVisto);
-    icon.src = !marcandoComoVisto ? '/icons/eye-solid.svg' : '/icons/eye-slash-solid.svg';
+    icon.src = !marcandoComoVisto ? '/icons/eye.svg' : '/icons/eye-slash.svg';
   } finally {
     // Liberar el botón pase lo que pase (éxito o error)
     delete btn.dataset.loading;

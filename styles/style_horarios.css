@@ -30,8 +30,8 @@
   width: 15px;
   height: 15px;
   background-color: var(--t2);
-  -webkit-mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
-  mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
+  -webkit-mask: url('../icons/search.svg') no-repeat center / contain;
+  mask: url('../icons/search.svg') no-repeat center / contain;
   pointer-events: none;
 }
 

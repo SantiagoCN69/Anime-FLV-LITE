@@ -173,7 +173,7 @@ body.pagina-anime header {
   
 .anime-rating::before {
   content: "";
-  background-image: url('../icons/star-solid.svg');
+  background-image: url('../icons/star.svg');
   background-size: cover;
   width: 19px;
   height: 17px;
@@ -523,8 +523,8 @@ svg.cta__play {
   color: #ffc107;
 }
 #scorecargado::before {
-  -webkit-mask: url('../icons/star-solid.svg') no-repeat center;
-  mask: url('../icons/star-solid.svg') no-repeat center;
+  -webkit-mask: url('../icons/star.svg') no-repeat center;
+  mask: url('../icons/star.svg') no-repeat center;
   -webkit-mask-size: contain;
   mask-size: contain;
   background-color: #ffc107;
@@ -542,8 +542,8 @@ svg.cta__play {
   mask-size: contain;
 }
 #statuscargado::before {
-  -webkit-mask: url('../icons/señal.svg') no-repeat center;
-  mask: url('../icons/señal.svg') no-repeat center;
+  -webkit-mask: url('../icons/signal.svg') no-repeat center;
+  mask: url('../icons/signal.svg') no-repeat center;
   -webkit-mask-size: contain;
   mask-size: contain;
 }
@@ -765,8 +765,8 @@ svg.cta__play {
   margin-left: 5px;
   display: inline-block;
   vertical-align: middle;
-  -webkit-mask: url('../icons/arrow-down-svgrepo-com.svg') no-repeat center;
-  mask: url('../icons/arrow-down-svgrepo-com.svg') no-repeat center;
+  -webkit-mask: url('../icons/arrow-down.svg') no-repeat center;
+  mask: url('../icons/arrow-down.svg') no-repeat center;
   -webkit-mask-size: contain;
   mask-size: contain;
   background-color: var(--t2);
@@ -1230,19 +1230,19 @@ svg.cta__play {
 }
 .ep-visto .icon-eye::before {
   background-color: var(--t1); 
-  -webkit-mask: url('../icons/eye-solid.svg') no-repeat center;
-  mask: url('../icons/eye-solid.svg') no-repeat center;
+  -webkit-mask: url('../icons/eye.svg') no-repeat center;
+  mask: url('../icons/eye.svg') no-repeat center;
  }
 .ep-no-visto .icon-eye::before {
   background-color: rgb(var(--bgt),.4); 
-  -webkit-mask: url('../icons/eye-slash-solid.svg') no-repeat center;
-  mask: url('../icons/eye-slash-solid.svg') no-repeat center;
+  -webkit-mask: url('../icons/eye-slash.svg') no-repeat center;
+  mask: url('../icons/eye-slash.svg') no-repeat center;
 }
 .play-icon-anime {
   border: none !important;
 }
 .play-icon-anime {
-   background-image: url('../icons/play-solid-trasparent.svg');
+   background-image: url('../icons/play.svg');
   background-repeat: no-repeat;
   background-position: center;
   background-size: contain; 
@@ -1809,8 +1809,8 @@ z-index: 0;
     width: 20px;
     height: 20px;
     background-color: var(--t1);
-    -webkit-mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
-    mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
+    -webkit-mask: url('../icons/close.svg') no-repeat center / contain;
+    mask: url('../icons/close.svg') no-repeat center / contain;
   }
 
   /* Input */
@@ -1833,8 +1833,8 @@ z-index: 0;
   width: 20px;
   height: 20px;
   background-color: var(--t1); /* Color del SVG */
-  -webkit-mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
-  mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
+  -webkit-mask: url('../icons/search.svg') no-repeat center / contain;
+  mask: url('../icons/search.svg') no-repeat center / contain;
 }
 }
 

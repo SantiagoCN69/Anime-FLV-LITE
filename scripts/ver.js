@@ -2138,7 +2138,7 @@ if (btnShare) {
         // Fallback para navegadores que no soportan Web Share API
         navigator.clipboard.writeText(window.location.href).then(() => {
           const originalText = btnShare.innerHTML;
-          btnShare.innerHTML = '<img src="icons/check-solid.svg" alt="Copiado">';
+          btnShare.innerHTML = '<img src="icons/check-alt.svg" alt="Copiado">';
           setTimeout(() => {
             btnShare.innerHTML = originalText;
           }, 2000);

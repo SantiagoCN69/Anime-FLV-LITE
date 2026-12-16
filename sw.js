@@ -160,9 +160,9 @@ const STATIC_ASSETS = [
   '/img/loading.png',
   '/img/fondo.png',
   '/img/cat.png',
-  '/icons/eye-solid.svg',
-  '/icons/eye-slash-solid.svg',
-  '/icons/arrows-counter-clockwise-bold.svg',
+  '/icons/eye.svg',
+  '/icons/eye-slash.svg',
+  '/icons/sync.svg',
   '/icons/cerebro.svg',
   '/icons/pencil.svg',
   

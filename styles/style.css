@@ -404,8 +404,8 @@ header div {
   pointer-events: none;
   background-color: var(--t1);
   opacity: 0.7; 
-  -webkit-mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
-  mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
+  -webkit-mask: url('../icons/search.svg') no-repeat center / contain;
+  mask: url('../icons/search.svg') no-repeat center / contain;
 }
 
 
@@ -443,8 +443,8 @@ header div {
   width: 24px;
   height: 24px;
   background-color: var(--t1);
-  -webkit-mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
-  mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
+  -webkit-mask: url('../icons/search.svg') no-repeat center / contain;
+  mask: url('../icons/search.svg') no-repeat center / contain;
 }
 
 /* Al hacer clic en el search */
@@ -499,8 +499,8 @@ body:has(header.search-active) .logout-modal {
   width: 22px;
   height: 22px;
   background-color: var(--t1);
-  -webkit-mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
-  mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
+  -webkit-mask: url('../icons/close.svg') no-repeat center / contain;
+  mask: url('../icons/close.svg') no-repeat center / contain;
 }
 }
 
@@ -1611,15 +1611,15 @@ a.btn-buscar-ia:hover {
   color: var(--t1);
 }
 
-.anime-card .card-badges .estado:has(img[src="/icons/circle-solid-blue.svg"]) {
+.anime-card .card-badges .estado:has(img[src="/icons/circle-blue.svg"]) {
   color: #63e6be;
 }
 
-.anime-card .card-badges .estado:has(img[src="/icons/circle-solid.svg"]) {
+.anime-card .card-badges .estado:has(img[src="/icons/circle.svg"]) {
   color: #ff6b6b;
 }
 
-.anime-card .card-badges .estado:has(img[src="/icons/circle-solid-yellow.svg"]) {
+.anime-card .card-badges .estado:has(img[src="/icons/circle-yellow.svg"]) {
   color: #fbbf24;
 }
 
@@ -2795,8 +2795,8 @@ footer button::after {
   display: inline-block;
   width: 14px;
   height: 14px;
-  -webkit-mask: url('../icons/arrow-left-solid.svg') no-repeat center / contain;
-  mask: url('../icons/arrow-left-solid.svg') no-repeat center / contain;
+  -webkit-mask: url('../icons/arrow-left.svg') no-repeat center / contain;
+  mask: url('../icons/arrow-left.svg') no-repeat center / contain;
   background-color: #f4f4f5;
   rotate:90deg;
 }
@@ -4152,8 +4152,8 @@ body.nav-pc #btn-search::before {
   width: 24px;
   height: 24px;
   background-color: var(--t1);
-  -webkit-mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
-  mask: url('../icons/magnifying-glass-solid.svg') no-repeat center / contain;
+  -webkit-mask: url('../icons/search.svg') no-repeat center / contain;
+  mask: url('../icons/search.svg') no-repeat center / contain;
 }
 
 body.nav-pc header.search-active .search {
@@ -4175,8 +4175,8 @@ body.nav-pc #btn-close-search::after {
   width: 22px;
   height: 22px;
   background-color: var(--t1);
-  -webkit-mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
-  mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
+  -webkit-mask: url('../icons/close.svg') no-repeat center / contain;
+  mask: url('../icons/close.svg') no-repeat center / contain;
 }
 
 @media (min-width: 601px) {
@@ -4249,8 +4249,8 @@ body.nav-pc #btn-close-search::after {
   body.nav-pc header.search-active #btn-search::before {
     width: 18px;
     height: 18px;
-    -webkit-mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
-    mask: url('../icons/xmark-solid.svg') no-repeat center / contain;
+    -webkit-mask: url('../icons/close.svg') no-repeat center / contain;
+    mask: url('../icons/close.svg') no-repeat center / contain;
   }
   body.nav-pc #btn-close-search {
     display: none;

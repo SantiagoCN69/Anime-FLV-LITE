@@ -53,12 +53,12 @@ function normalizarEstado(estado) {
   if (!estado) return null;
   const norm = estado.toLowerCase().trim();
   if (norm.includes('emisión') || norm.includes('emision') || norm.includes('currently') || norm.startsWith('en ')) {
-    return { tipo: 'emision', icon: 'circle-solid-blue.svg', texto: 'En emisión' };
+    return { tipo: 'emision', icon: 'circle-blue.svg', texto: 'En emisión' };
   }
   if (norm.includes('estrenar') || norm.includes('proximamente') || norm.includes('próximamente') || norm.startsWith('por ')) {
-    return { tipo: 'proximamente', icon: 'circle-solid-yellow.svg', texto: 'Próximamente' };
+    return { tipo: 'proximamente', icon: 'circle-yellow.svg', texto: 'Próximamente' };
   }
-  return { tipo: 'finalizado', icon: 'circle-solid.svg', texto: 'Finalizado' };
+  return { tipo: 'finalizado', icon: 'circle.svg', texto: 'Finalizado' };
 }
 
 // Icono de play compartido por las tarjetas (badges y "Continuar viendo").
@@ -104,7 +104,7 @@ export function crearAnimeCard(anime, opciones = {}) {
   if (!esProximamente && !Number.isNaN(rawRating) && rawRating > 0) {
     const formattedRating = Math.round(rawRating * 10) / 10;
     const displayRating = anime.score ? `${formattedRating}/10` : `${formattedRating}`;
-    ratingHtml = `<span class="rating"><img src="/icons/star-solid.svg" alt="Calificación">${displayRating}</span>`;
+    ratingHtml = `<span class="rating"><img src="/icons/star.svg" alt="Calificación">${displayRating}</span>`;
   }
 
   // SVG inline (no <img>) para que herede currentColor y tome el color del tema.

@@ -272,12 +272,12 @@ h1.Recomendaciones-section-title {
 
 
 .btn-agregar::before {
-  -webkit-mask: url('../icons/plus-solid.svg') no-repeat center;
-  mask: url('../icons/plus-solid.svg') no-repeat center;
+  -webkit-mask: url('../icons/plus.svg') no-repeat center;
+  mask: url('../icons/plus.svg') no-repeat center;
 }
 #text-random::before {
-  -webkit-mask: url('../icons/arrows-counter-clockwise-bold.svg') no-repeat center;
-  mask: url('../icons/arrows-counter-clockwise-bold.svg') no-repeat center;
+  -webkit-mask: url('../icons/sync.svg') no-repeat center;
+  mask: url('../icons/sync.svg') no-repeat center;
 }
 .btn-generar::before {
 -webkit-mask: url('../icons/pencil.svg') no-repeat center;
