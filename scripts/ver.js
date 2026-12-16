@@ -2595,6 +2595,7 @@ async function cargarEpisodios() {
       animeId, slugComoTitulo: animeId?.replaceAll("-", " "), tituloAnime
     });
     publicarActividadVerActual();
+    if (!portadaAnime) portadaAnime = data.cover || data.portada || '';
 
     // Snapshot local: el callback de la transacción tiene awaits y el global
     // `episodios` puede haber sido reemplazado por otro anime a mitad.
@@ -2820,6 +2821,7 @@ async function recuperarEpisodioFaltanteDesdeApi(numeroEpisodio) {
       documentoAnimeCache = undefined;
     }
 
+    if (!portadaAnime) portadaAnime = data.cover || data.portada || '';
     aplicarFondoAnime({ cover: data.cover || '', banner: data.banner || '' });
     dropdownGenerado = false;
     generarDropdownCapitulos();
@@ -3296,6 +3298,11 @@ function guardarCacheTmdbVidrift(
 function recordarDocumentoAnime(datos) {
   if (!datos) return;
   documentoAnimeCache = datos;
+  // La portada también alimenta el poster del embed de Vidrift; se toma del
+  // documento en cuanto llega, antes de que termine cargarEpisodios().
+  if (!portadaAnime) {
+    portadaAnime = datos.portada || datos.cover || '';
+  }
 }
 
 // Algunos enlaces llegan con el ID numérico de TMDB directamente en `id`
@@ -3898,6 +3905,14 @@ async function mostrarVideo(link, botonSeleccionado) {
 
     // Función para cargar el iframe con el ID de TMDB
     const cargarIframeConTMDB = (tmdbId, tmdbSeason, mediaType) => {
+      // La portada llega por Firestore mientras se resuelve el TMDB: se lee
+      // aquí (ya con el documento disponible) y si no hay se usa el fondo
+      // de carga genérico.
+      const posterVidrift = portadaAnime
+        || documentoAnimeCache?.portada
+        || documentoAnimeCache?.cover
+        || documentoAnimeCache?.banner
+        || posterTema;
       if (reproduccionId !== reproduccionActualId) return;
       // debugLog(tSalto(), "TMDB resuelto, creando iframe Vidrift ep", episodioActualIndex);
       cancelarFallbackDeCarga();
@@ -3920,7 +3935,7 @@ async function mostrarVideo(link, botonSeleccionado) {
         brand: "Anizen",
         brandColor: brandColor,
         brandLogo,
-        poster: posterTema,
+        poster: posterVidrift,
         watermark: "1",
         showTitle: "1",
         // hide: "episodes",
