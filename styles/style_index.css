@@ -1565,7 +1565,7 @@ color: var(--t1);
   flex:1;
 }
 .hero-btn--secondary {
-  flex:2;
+  flex:1;
 }
 .hero-slider {
   margin-inline: -1rem;
