@@ -161,7 +161,7 @@ body.pagina-ver .title {
   height: 100%;
   object-position: center;
   object-fit: cover;
-  border-radius: 14px;
+  border-radius: calc(var(--border-card) + 2px);
 }
 .tarjeta-noticia.noticia-cargando {
   cursor: default;

@@ -347,6 +347,23 @@ function initPreferencias() {
     });
   }
 
+  const toggleBorderCard = document.getElementById('toggle-border-card');
+  if (toggleBorderCard) {
+    const guardado = localStorage.getItem('borderCard');
+    const redondeadasOff = guardado === '0' || guardado === '0';
+    toggleBorderCard.checked = !redondeadasOff;
+    toggleBorderCard.addEventListener('change', () => {
+      const valor = toggleBorderCard.checked ? '12px' : '0';
+      localStorage.setItem('borderCard', valor);
+      // 'initial' deja la variable sin valor: border-radius y los
+      // calc(var(--border-card) + Npx) resuelven a 0 sin sumar píxeles.
+      document.documentElement.style.setProperty(
+        '--border-card', toggleBorderCard.checked ? '12px' : 'initial'
+      );
+      window.dispatchEvent(new CustomEvent('borderCardCambiado'));
+    });
+  }
+
   const toggleModoMaraton = document.getElementById('toggle-modo-maraton');
   if (toggleModoMaraton) {
     toggleModoMaraton.checked = localStorage.getItem('modoMaraton') === 'true';

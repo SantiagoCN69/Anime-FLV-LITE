@@ -86,6 +86,19 @@
 
     applyTheme(localStorage.getItem('theme') || DEFAULT_THEME);
 
+    // Esquinas redondeadas de las tarjetas: preferencia visual independiente
+    // del tema. Apagado = 'initial': la variable queda sin valor útil y los
+    // border-radius que la usan (incluidos los calc(+1px/+2px)) resuelven a 0.
+    const aplicarBorderCard = () => {
+        const guardado = localStorage.getItem('borderCard');
+        const valor = guardado === '0' || guardado === '0px' ? 'initial' : '12px';
+        document.documentElement.style.setProperty('--border-card', valor);
+    };
+
+    aplicarBorderCard();
+    addEventListener('storage', e => e.key === 'borderCard' && aplicarBorderCard());
+    addEventListener('borderCardCambiado', aplicarBorderCard);
+
     addEventListener('storage', e => e.key === 'theme' && applyTheme(e.newValue || DEFAULT_THEME));
     addEventListener('themeChanged', e => applyTheme(e.detail?.theme || DEFAULT_THEME));
 
