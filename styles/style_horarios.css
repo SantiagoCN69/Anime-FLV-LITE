@@ -434,6 +434,7 @@
   }
 
   .btn-day {
+    justify-content: center;
     flex: 0 0 auto;
     flex-direction: row;
     align-items: center;
@@ -444,6 +445,12 @@
     border: 1px solid var(--br);
     border-radius: 999px;
     white-space: nowrap;
+  }
+
+  /* En móvil el contador está oculto: si el día no es hoy, .day-meta queda
+     vacío pero sigue ocupando el gap y descuadra el centrado del nombre. */
+  .btn-day .day-meta:not(:has(.day-hoy)) {
+    display: none;
   }
 
   .anime-count {
