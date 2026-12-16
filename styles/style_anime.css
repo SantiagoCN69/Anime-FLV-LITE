@@ -218,11 +218,6 @@ body.pagina-anime header {
   cursor: pointer;
   pointer-events: auto;
 }
-.btn-estado svg {
-  width: 32px;
-  height: 32px;
-  }
-
 .btn-estado::after {
   font-weight: bold;
   content: attr(data-text);
@@ -421,6 +416,29 @@ svg.cta__play {
 #btn-visto.active svg {
   color: #00c853;
 }
+
+/* Icono "activo" (versión rellena): oculto por defecto, se muestra
+   cuando el botón tiene su clase de estado y se oculta el outline. */
+.btn-estado .icon-on {
+  display: none;
+}
+#btn-fav.favorito > svg:not(.icon-on),
+#btn-viendo.active > svg:not(.icon-on),
+#btn-pendiente.active > svg:not(.icon-on),
+#btn-visto.active > svg:not(.icon-on) {
+  display: none;
+}
+#btn-fav.favorito .icon-on,
+#btn-viendo.active .icon-on,
+#btn-pendiente.active .icon-on,
+#btn-visto.active .icon-on {
+  display: block;
+}
+/* El ojo es más plano que el resto: se renderiza un poco más grande
+   para que su presencia visual iguale a los demás iconos. */
+
+
+
 @media (hover: hover) and (pointer: fine), (active) {
   #btn-fav:not(.active):hover {
     svg {
@@ -502,14 +520,7 @@ svg.cta__play {
 #info1 a:nth-child(3) {
   position: relative;
 }
-#scorecargado::after {
-  content: "";
-  margin-left: 16px;
-  display: inline-block;
-  width: 1px;
-  height: auto;
-  border-right: 2px solid var(--br);
-}
+
 #anocargado::before, #categoriacargado::before, #statuscargado::before, #scorecargado::before {
   content: "";
   display: inline-block;
