@@ -136,12 +136,12 @@ body.pagina-ver .title {
   margin-inline: auto;
   width: 250px;
   height: 137px;
-  border-radius: 14px;
   box-shadow: 0 4px 6px #0000001a;
   position: relative;
   overflow: hidden;
   scroll-snap-align: start;
   flex-shrink: 0;
+  border-radius: calc(var(--border-card) + 2px);
 }
 .tarjeta-noticia::after {
   content: "";
@@ -161,7 +161,6 @@ body.pagina-ver .title {
   height: 100%;
   object-position: center;
   object-fit: cover;
-  border-radius: calc(var(--border-card) + 2px);
 }
 .tarjeta-noticia.noticia-cargando {
   cursor: default;
