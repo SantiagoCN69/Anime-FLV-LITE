@@ -807,37 +807,35 @@ svg.cta__play {
 #filtro-caps {
   height: 41px;
   display: flex;
-  gap: 5px;
+  gap: 8px;
   justify-content: space-between;
-  width: 226.5px;
-  background: var(--p);
   filter: brightness(1.2);
-  padding: 6px;
   border-radius: 24px;
 }
 
 .btn-filtro-cap {
   min-width: 51px;
   overflow: hidden;
-  padding: 2px 11px;
+  padding: 2px 8px;
   padding-block: unset;
   border: none;
-  border-radius: 24px;
-  background: transparent;
   color: var(--t1);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.3s ease;
   font-family: 'Manrope', sans-serif;
+  border-bottom: 2px solid transparent;
+  opacity: 0.7;
 }
 
 .btn-filtro-cap:hover {
-  background: var(--br);
+  opacity: 1;
 }
 
 .btn-filtro-cap.active {
-  background: var(--btn);
+  border-bottom: 2px solid var(--btn);
+  opacity: 1;
 }
 
 
@@ -871,9 +869,9 @@ svg.cta__play {
 }
 
 #filtro-caps2 button {
+  border: 1px solid var(--br);
   height: 41px;
   aspect-ratio: 1;
-  background: var(--p);
   filter: brightness(1.2);
   border-radius: 24px;
   color: var(--t1);
@@ -887,8 +885,8 @@ svg.cta__play {
 }
 
 #filtro-caps2 button svg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -901,10 +899,9 @@ svg.cta__play {
 #filtro-episodio {
   width: 100%;
   padding: 12px 15px;
-  border: none;
+  border: 1px solid var(--br);
   filter: brightness(1.2);
   border-radius: 24px;
-  background-color: var(--p);
   color: var(--t1);
   font-size: .9rem;
   transition: box-shadow 0.3s;
@@ -1136,7 +1133,7 @@ svg.cta__play {
   padding: 8px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
   opacity: 0;
   pointer-events: none;
   transform: translateY(-10px);
@@ -1655,7 +1652,7 @@ grid-template-columns: 1fr;
   width: 100vw;
   left: -1rem;
   height: unset;
-  max-height: 560px;
+  max-height: 500px;
 z-index: 0;
   margin-bottom: calc(-50px - 190px); /*190 fijo + 50 que es 1lh del titulo*/
 }
@@ -1751,6 +1748,7 @@ z-index: 0;
     display: block;
   }
 #filtro-caps2 button {
+  border: none;
   padding: 7px;
 }
 
@@ -1778,9 +1776,11 @@ z-index: 0;
   .header-caps .search-caps {
     position: absolute;
     bottom: 0;
+    left: 0;
     width: 100%;
     gap: 10px;
     display: flex;
+    justify-content: flex-end;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.3s ease, transform 0.3s ease;
@@ -1816,6 +1816,8 @@ z-index: 0;
   /* Input */
   #filtro-episodio {
     padding: 9px;
+    flex: 1;
+    min-width: 0;
   }
 
   /* Botón lupa */
