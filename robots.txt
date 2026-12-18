@@ -9,19 +9,6 @@ Disallow: /admin/
 Disallow: /private/
 Disallow: /config/
 
-# Bloquear archivos específicos
-Disallow: /*.json$
-Disallow: /*.js$
-Disallow: /*.css$
-
-# Permitir acceso a recursos importantes
-Allow: /*.png$
-Allow: /*.jpg$
-Allow: /*.jpeg$
-Allow: /*.gif$
-Allow: /*.webp$
-Allow: /*.svg$
-
 # Sitemap
 Sitemap: https://ani.zenlite.workers.dev/sitemap.xml
 
