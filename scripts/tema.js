@@ -71,7 +71,7 @@
 
         const manifiesto = document.querySelector('link[rel="manifest"]');
         if (manifiesto && manifiesto.dataset.theme !== clave) {
-            manifiesto.href = `/manifests/manifest-${clave}.json`;
+            manifiesto.href = `/manifests/manifest-${clave}.json?v=2`;
             manifiesto.dataset.theme = clave;
         }
 

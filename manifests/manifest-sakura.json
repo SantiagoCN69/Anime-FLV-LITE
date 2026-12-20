@@ -52,10 +52,23 @@
             ]
         },
         {
-            "name": "Recomendaciones",
-            "short_name": "Recomendaciones",
+            "name": "IA",
+            "short_name": "IA",
             "description": "Ver animes recomendados para ti",
             "url": "/index.html?Recomendaciones",
+            "icons": [
+                {
+                    "src": "/icons/temas/relleno-sakura-192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "Horarios",
+            "short_name": "Horarios",
+            "description": "Ver horarios de estreno de anime",
+            "url": "/index.html?Horarios",
             "icons": [
                 {
                     "src": "/icons/temas/relleno-sakura-192.png",
