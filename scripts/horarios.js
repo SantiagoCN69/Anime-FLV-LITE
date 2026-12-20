@@ -126,7 +126,7 @@ const renderButtons = () => {
   if (!DOM.buttons) return;
   DOM.buttons.innerHTML = '';
   const hoy = getTodayName();
-  
+
   scheduleData.forEach(item => {
     const isToday = item.day.toLowerCase() === hoy.toLowerCase();
     const btn = document.createElement('button');
@@ -134,7 +134,7 @@ const renderButtons = () => {
     btn.className = `btn-day ${item.day === currentDay ? 'active' : ''}`;
     btn.dataset.day = item.day;
     btn.setAttribute('aria-pressed', item.day === currentDay ? 'true' : 'false');
-    
+
     const dayText = document.createElement('span');
     dayText.className = 'day-name';
     dayText.textContent = item.day;
@@ -156,17 +156,24 @@ const renderButtons = () => {
 
     btn.appendChild(dayText);
     btn.appendChild(meta);
-    
+
     btn.addEventListener('click', () => {
       currentDay = item.day;
       if (DOM.search) DOM.search.value = '';
       applyFilter();
+      btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     });
-    
+
     DOM.buttons.appendChild(btn);
   });
 
   updateScheduleHeader();
+
+  // Scroll al botón activo en el contenedor con scroll
+  const activeBtn = DOM.buttons.querySelector('.btn-day.active');
+  if (activeBtn) {
+    activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }
 };
 
 const renderInitialGrid = () => {
