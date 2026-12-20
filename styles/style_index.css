@@ -1905,8 +1905,10 @@ body.pagina-ver .active-indicator {
    cubre el drawer abierto en ambas secciones. */
 body.pagina-anime:has(.sidebar.active) header,
 body.pagina-ver:has(.sidebar.active) header {
-  background: var(--b);
+  background: rgba(var(--bgti), .7);
   border-color: var(--br);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
 }
 
 /* ===== Anti-flash en carga directa ?anime= / ?ver= =====
