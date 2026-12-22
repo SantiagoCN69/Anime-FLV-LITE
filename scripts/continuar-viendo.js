@@ -10,7 +10,7 @@
 import { db } from './firebase-login.js';
 import { collection, doc, getDoc, getDocs, limit, query, startAfter, where } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 import { listarVistosAnonimos } from './progreso.js';
-import { obtenerDatosAnimeCache, guardarDatosAnimeCache } from './cache-animes.js';
+import { obtenerDatosAnimeCache, guardarDatosAnimeCache, normalizarDatosAnime } from './cache-animes.js';
 
 const MAX_VALIDOS = 10;
 const BATCH_SIZE = 20;
@@ -24,7 +24,7 @@ export function obtenerDatosAnimeFirestore(animeId) {
 
   return getDoc(doc(db, 'datos-animes', animeId))
     .then(snap => {
-      const datos = snap.exists() ? snap.data() : null;
+      const datos = snap.exists() ? normalizarDatosAnime(snap.data()) : null;
       if (datos) guardarDatosAnimeCache(animeId, datos);
       return datos;
     })

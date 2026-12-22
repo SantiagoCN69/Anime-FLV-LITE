@@ -1,7 +1,7 @@
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 
 import { auth, db } from "./firebase-login.js";
-import { obtenerDatosAnimeCache, guardarDatosAnimeCache } from "./cache-animes.js";
+import { obtenerDatosAnimeCache, guardarDatosAnimeCache, normalizarDatosAnime } from "./cache-animes.js";
 import { observerAnimeCards, mostrarPildora as mostrarPildoraUtil, crearAnimeCard, scrollFilaUnaTarjeta, attachWheelScrollHorizontal } from "./utils.js";
 import { loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeletonsSugerencias, attachSugerenciasInfiniteScroll } from "./ai-recommendations.js";
 import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos, guardarVistosAnonimos } from "./progreso.js";
@@ -1536,7 +1536,7 @@ async function cargarAnime(idauxiliar) {
       if (esObsoleto()) return;
 
       if (docSnap.exists()) {
-        firestoreData = docSnap.data();
+        firestoreData = normalizarDatosAnime(docSnap.data());
         guardarDatosAnimeCache(targetId, firestoreData);
       }
     } catch (err) {

@@ -1931,7 +1931,7 @@ import { loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeleto
 import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos } from "./progreso.js";
 import { abrirPopoverAmigos } from "./amigos-popover.js";
 import { publicarActividadVer, limpiarActividadVer } from "./amigos-api.js";
-import { obtenerDatosAnimeCache, guardarDatosAnimeCache, invalidarDatosAnimeCache } from "./cache-animes.js";
+import { obtenerDatosAnimeCache, guardarDatosAnimeCache, invalidarDatosAnimeCache, normalizarDatosAnime } from "./cache-animes.js";
 
 // En la SPA el reproductor es una sección de index: las píldoras de
 // acciones async ("Actualizando...", capítulo visto, etc.) que terminan
@@ -2924,7 +2924,7 @@ async function obtenerDatosAnimeParaServidores() {
     promesasDatosAnime.set(targetId, (async () => {
       try {
         const animeDatosSnap = await getDoc(doc(db, "datos-animes", targetId));
-        const datos = animeDatosSnap.data() || {};
+        const datos = normalizarDatosAnime(animeDatosSnap.data() || {});
         guardarDatosAnimeCache(targetId, datos);
         if (targetId === animeId) recordarDocumentoAnime(datos);
         return datos;

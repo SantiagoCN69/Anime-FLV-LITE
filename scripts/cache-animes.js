@@ -4,6 +4,30 @@
 const cacheAnimes = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos
 
+// `episodios` puede llegar como array (formato viejo) o como mapa
+// { ep_N: {...} } (formato nuevo que escribe el backend). Todo el
+// frontend trabaja con array, así que se normaliza una sola vez al leer
+// el documento. El orden es numérico; los no numéricos van al final.
+export function normalizarEpisodios(episodios) {
+  if (episodios === undefined || episodios === null) return episodios;
+  if (Array.isArray(episodios)) return episodios;
+  if (typeof episodios !== 'object') return [];
+  const peso = n => {
+    const v = Number(n);
+    return Number.isFinite(v) ? v : Number.MAX_SAFE_INTEGER;
+  };
+  return Object.values(episodios)
+    .filter(ep => ep && typeof ep === 'object' && ep.number !== undefined)
+    .sort((a, b) => peso(a.number) - peso(b.number)
+      || String(a.number).localeCompare(String(b.number)));
+}
+
+// Devuelve el documento con `episodios` siempre en formato array.
+export function normalizarDatosAnime(datos) {
+  if (!datos || typeof datos !== 'object') return datos;
+  return { ...datos, episodios: normalizarEpisodios(datos.episodios) };
+}
+
 export function obtenerDatosAnimeCache(animeId) {
   if (!animeId) return null;
   const entry = cacheAnimes.get(animeId);
@@ -20,7 +44,7 @@ export function obtenerDatosAnimeCache(animeId) {
 export function guardarDatosAnimeCache(animeId, datos) {
   if (!animeId || !datos) return;
   cacheAnimes.set(animeId, {
-    datos,
+    datos: normalizarDatosAnime(datos),
     timestamp: Date.now()
   });
 }
