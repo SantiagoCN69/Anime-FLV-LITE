@@ -1150,6 +1150,7 @@ html.video-fs-simulado #video.video--mini {
 #btn-toggle-preferencias {
   flex: 1;
   min-width: 100px;
+  justify-content: start;
 }
 
 #btn-toggle-preferencias::before {
@@ -1158,7 +1159,6 @@ html.video-fs-simulado #video.video--mini {
   width: 18px;
   height: 18px;
   vertical-align: middle;
-  margin-right: 8px;
   background-color: currentColor;
   -webkit-mask-image: url('/icons/settings.svg');
   -webkit-mask-size: contain;
@@ -1178,6 +1178,7 @@ html.video-fs-simulado #video.video--mini {
   width: 16px;
   height: 16px;
   transition: transform 0.3s ease;
+  margin-left: auto;
 }
 
 .btn-selector-episodio {
