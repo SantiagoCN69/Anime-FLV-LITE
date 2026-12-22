@@ -1718,11 +1718,14 @@ function init() {
     alternarPopoverAmigos();
   });
 
+  // Se cierra con cualquier click (dentro o fuera del popover): los
+  // enlaces internos navegan por SPA sin recargar, así que sin esto el
+  // popover quedaba abierto sobre la página destino. La única excepción
+  // es el propio botón, que alterna abrir/cerrar en su propio listener.
   document.addEventListener('click', (e) => {
     if (!popoverAbierto()) return;
-    if (!popover.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
-      cerrarPopover();
-    }
+    if (e.target === btn || btn.contains(e.target)) return;
+    cerrarPopover();
   });
 
   document.addEventListener('keydown', (e) => {
