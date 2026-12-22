@@ -1444,7 +1444,7 @@ let cambioEpisodioVidriftEnCurso = false;
 let saltoOutroVidriftEnCurso = false;
 let cacheTmdbVidrift = null;
 let promesaTmdbVidrift = null;
-let documentoAnimeCache = undefined;
+// documentoAnimeCache ahora usa el caché compartido de cache-animes.js
 
 const CACHE_TTL = 5 * 60 * 1000;
 const serverCache = new Map();
@@ -1931,6 +1931,7 @@ import { loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeleto
 import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos } from "./progreso.js";
 import { abrirPopoverAmigos } from "./amigos-popover.js";
 import { publicarActividadVer, limpiarActividadVer } from "./amigos-api.js";
+import { obtenerDatosAnimeCache, guardarDatosAnimeCache, invalidarDatosAnimeCache } from "./cache-animes.js";
 
 // En la SPA el reproductor es una sección de index: las píldoras de
 // acciones async ("Actualizando...", capítulo visto, etc.) que terminan
@@ -2482,7 +2483,7 @@ async function guardarServidoresEnFirestore(ep, servidores, idAnime = animeId) {
   if (firestoreEnPausaPorCuota) return false;
 
   // No guardar si los servidores ya existen en el documento cacheado
-  const datosCache = idAnime === animeId ? documentoAnimeCache : null;
+  const datosCache = idAnime === animeId ? obtenerDatosAnimeCache(animeId) : null;
   if (datosCache?.episodios) {
     const episodioGuardado = datosCache.episodios.find(e => String(e.number) === String(ep.number));
     const servidoresGuardados = episodioGuardado?.servidores || [];
@@ -2509,8 +2510,11 @@ async function guardarServidoresEnFirestore(ep, servidores, idAnime = animeId) {
   // Refrescar la caché local del documento con lo que quedó guardado, solo
   // si esta escritura sigue siendo del anime visible.
   const episodiosNuevos = resultado.data?.episodios;
-  if (resultado.ok && Array.isArray(episodiosNuevos) && documentoAnimeCache && idAnime === animeId) {
-    documentoAnimeCache = { ...documentoAnimeCache, episodios: episodiosNuevos };
+  if (resultado.ok && Array.isArray(episodiosNuevos) && idAnime === animeId) {
+    const cacheActual = obtenerDatosAnimeCache(animeId);
+    if (cacheActual) {
+      guardarDatosAnimeCache(animeId, { ...cacheActual, episodios: episodiosNuevos });
+    }
   }
   return resultado.ok;
 }
@@ -2583,7 +2587,7 @@ async function sincronizarServidoresConApi(ep, datosFirestore = undefined) {
   // y solo consultar Firestore cuando todavía no se haya leído.
   if (!firestoreEnPausaPorCuota) try {
     if (!datosFirestore) {
-      datosFirestore = documentoAnimeCache;
+      datosFirestore = obtenerDatosAnimeCache(animeId);
     }
     if (!datosFirestore) {
       datosFirestore = await obtenerDatosAnimeParaServidores();
@@ -2690,7 +2694,7 @@ async function cargarEpisodios() {
       try {
         // Reutilizar los datos ya leídos por obtenerDatosAnimeParaServidores()
         // para evitar una segunda lectura de Firestore.
-        const datosDocumentoPrevio = documentoAnimeCache || await obtenerDatosAnimeParaServidores();
+        const datosDocumentoPrevio = obtenerDatosAnimeCache(animeId) || await obtenerDatosAnimeParaServidores();
         const episodiosGuardados = datosDocumentoPrevio?.episodios || [];
         const esManual = datosDocumentoPrevio?.manual === true;
         const guardadosPorNumero = new Map(episodiosGuardados.map(ep => [String(ep.number), ep]));
@@ -2889,7 +2893,7 @@ async function recuperarEpisodioFaltanteDesdeApi(numeroEpisodio) {
     if (hayEpisodioNuevo) {
       // El capítulo nuevo puede haber llegado a Firestore con sus servidores;
       // soltar la caché para que la siguiente lectura no use datos viejos.
-      documentoAnimeCache = undefined;
+      invalidarDatosAnimeCache(animeId);
     }
 
     if (!portadaAnime) portadaAnime = data.cover || data.portada || '';
@@ -2905,31 +2909,34 @@ async function recuperarEpisodioFaltanteDesdeApi(numeroEpisodio) {
 }
 
 // La carga temprana de Vidrift y la de servidores pueden pedir el documento
-// al mismo tiempo: una sola promesa evita dos lecturas de Firestore.
-let promesaDatosAnime = null;
+// al mismo tiempo: una sola promesa por animeId evita dos lecturas de
+// Firestore. Un Map (no una promesa única) porque durante la navegación SPA
+// pueden coexistir lecturas del anime saliente y del entrante.
+const promesasDatosAnime = new Map();
 
 async function obtenerDatosAnimeParaServidores() {
   if (firestoreEnPausaPorCuota) return null;
-  if (documentoAnimeCache) return documentoAnimeCache;
-  if (!promesaDatosAnime) {
-    // Congelar el id: si esta lectura resuelve después de una navegación SPA,
-    // su documento no debe quedar cacheado como si fuera del anime actual.
-    const targetId = animeId;
-    promesaDatosAnime = (async () => {
+  const targetId = animeId;
+  const cache = obtenerDatosAnimeCache(targetId);
+  if (cache) return cache;
+
+  if (!promesasDatosAnime.has(targetId)) {
+    promesasDatosAnime.set(targetId, (async () => {
       try {
         const animeDatosSnap = await getDoc(doc(db, "datos-animes", targetId));
         const datos = animeDatosSnap.data() || {};
+        guardarDatosAnimeCache(targetId, datos);
         if (targetId === animeId) recordarDocumentoAnime(datos);
         return datos;
       } catch (error) {
         activarModoApiDirecta(error);
         return null;
       } finally {
-        promesaDatosAnime = null;
+        promesasDatosAnime.delete(targetId);
       }
-    })();
+    })());
   }
-  return promesaDatosAnime;
+  return promesasDatosAnime.get(targetId);
 }
 
 function sonElMismoServidor(a, b) {
@@ -3376,7 +3383,7 @@ function guardarCacheTmdbVidrift(
 
 function recordarDocumentoAnime(datos) {
   if (!datos) return;
-  documentoAnimeCache = datos;
+  guardarDatosAnimeCache(animeId, datos);
   // La portada también alimenta el poster del embed de Vidrift; se toma del
   // documento en cuanto llega, antes de que termine cargarEpisodios().
   if (!portadaAnime) {
@@ -3409,7 +3416,7 @@ async function obtenerAsociacionTmdbInicial() {
     return cacheTmdbVidrift;
   }
 
-  const animeDatos = documentoAnimeCache || await obtenerDatosAnimeParaServidores();
+  const animeDatos = obtenerDatosAnimeCache(animeId) || await obtenerDatosAnimeParaServidores();
   const tmdbId = Number(animeDatos?.tmdbId);
   if (!Number.isInteger(tmdbId) || tmdbId <= 0) {
     debugLog("[Vidrift] Ruta rápida: Firestore no tiene tmdbId; se resolverá por TMDB", {
@@ -3587,7 +3594,7 @@ async function resolverDatosTmdbVidrift() {
       );
 
       // No guardar si la asociación ya existe en el documento cacheado
-      const datosCache = documentoAnimeCache;
+      const datosCache = obtenerDatosAnimeCache(animeId);
       if (datosCache?.tmdbId === seleccion.tmdbId &&
           datosCache?.tmdbSeason === seleccion.tmdbSeason &&
           datosCache?.tmdbMediaType === seleccion.resultado?.mediaType) {
@@ -3692,7 +3699,7 @@ async function resolverDatosTmdbVidrift() {
     // La carga inicial puede haber pedido el mismo documento para crear el
     // iframe. Reutilizarlo aquí evita la carrera en la que la marca de
     // "consultado" hacía que la validación acabara buscando de nuevo en TMDB.
-    const animeDatos = documentoAnimeCache || await obtenerDatosAnimeParaServidores();
+    const animeDatos = obtenerDatosAnimeCache(animeId) || await obtenerDatosAnimeParaServidores();
     if (animeDatos?.tmdbId) {
       const esPelicula = animeDatos.tmdbMediaType === "movie";
       debugLog("[Vidrift] ID de TMDB encontrado en Firestore", {
@@ -3726,7 +3733,7 @@ async function resolverDatosTmdbVidrift() {
       guardarCacheTmdbVidrift(animeDatos.tmdbId, tmdbSeason, animeDatos.tmdbMediaType, temporadaEfectiva, episodioOffsetTemporadaVidrift, true, true, true);
       if (!esPelicula && Number(animeDatos.tmdbSeason) !== tmdbSeason) {
         // No guardar si la temporada ya está actualizada en el cache
-        if (documentoAnimeCache?.tmdbSeason !== tmdbSeason) {
+        if (obtenerDatosAnimeCache(animeId)?.tmdbSeason !== tmdbSeason) {
           ejecutarEnSegundoPlano(
             postAnimeApi('/api/anime/tmdb', { id: animeId, tmdbSeason }),
             "No se pudo actualizar la temporada TMDB en Firestore"
@@ -4011,10 +4018,11 @@ async function mostrarVideo(link, botonSeleccionado) {
       // La portada llega por Firestore mientras se resuelve el TMDB: se lee
       // aquí (ya con el documento disponible) y si no hay se usa el fondo
       // de carga genérico.
+      const datosCache = obtenerDatosAnimeCache(animeId);
       const posterVidrift = portadaAnime
-        || documentoAnimeCache?.portada
-        || documentoAnimeCache?.cover
-        || documentoAnimeCache?.banner
+        || datosCache?.portada
+        || datosCache?.cover
+        || datosCache?.banner
         || posterTema;
       if (reproduccionId !== reproduccionActualId) return;
       // debugLog(tSalto(), "TMDB resuelto, creando iframe Vidrift ep", episodioActualIndex);
@@ -4830,7 +4838,7 @@ function reiniciarEstadoVer() {
   saltoOutroVidriftEnCurso = false;
   cacheTmdbVidrift = null;
   promesaTmdbVidrift = null;
-  documentoAnimeCache = undefined;
+  invalidarDatosAnimeCache(animeId);
   episodioOffsetTemporadaVidrift = 0;
   promesaOffsetTemporada = null;
   promesaCadenaTemporadas = null;
@@ -4842,7 +4850,7 @@ function reiniciarEstadoVer() {
   episodioCargadoIndex = null;
   cargaEpisodio = null;
   cargaEpisodioId++;
-  promesaDatosAnime = null;
+  promesasDatosAnime.clear();
   ultimoIdSugerencias = null;
   sugerenciasController?.abort();
   sugerenciasController = null;

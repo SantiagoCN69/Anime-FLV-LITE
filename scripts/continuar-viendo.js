@@ -10,58 +10,29 @@
 import { db } from './firebase-login.js';
 import { collection, doc, getDoc, getDocs, limit, query, startAfter, where } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 import { listarVistosAnonimos } from './progreso.js';
+import { obtenerDatosAnimeCache, guardarDatosAnimeCache } from './cache-animes.js';
 
 const MAX_VALIDOS = 10;
 const BATCH_SIZE = 20;
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos de TTL para datos de animes
-
-// Cache de promesas para desduplicar peticiones a Firestore y evitar lecturas repetidas
-const cacheAnimesFirestore = new Map();
 // Una misma carga puede ser solicitada por el inicio y el sidebar al mismo
 // tiempo. Compartir la promesa evita duplicar la consulta de caps-vistos.
 const cargasContinuarEnCurso = new Map();
 
 export function obtenerDatosAnimeFirestore(animeId) {
-  const cachedEntry = cacheAnimesFirestore.get(animeId);
+  const cached = obtenerDatosAnimeCache(animeId);
+  if (cached) return Promise.resolve(cached);
 
-  // OPTIMIZACIÓN: Verificar si el cache aún es válido (TTL)
-  if (cachedEntry) {
-    const edad = Date.now() - cachedEntry.timestamp;
-    if (edad < CACHE_TTL_MS) {
-      return cachedEntry.promise;
-    } else {
-      // Cache expirado, eliminar
-      cacheAnimesFirestore.delete(animeId);
-    }
-  }
-
-  const promesaLectura = getDoc(doc(db, 'datos-animes', animeId))
-    .then(snap => snap.exists() ? snap.data() : null)
+  return getDoc(doc(db, 'datos-animes', animeId))
+    .then(snap => {
+      const datos = snap.exists() ? snap.data() : null;
+      if (datos) guardarDatosAnimeCache(animeId, datos);
+      return datos;
+    })
     .catch(error => {
-      // Un error de red no debe bloquear futuros intentos de esta portada.
-      cacheAnimesFirestore.delete(animeId);
       console.warn(`[Firestore] Error al consultar datos de ${animeId}:`, error);
       return null;
     });
-
-  // Guardar con timestamp para TTL
-  cacheAnimesFirestore.set(animeId, {
-    promise: promesaLectura,
-    timestamp: Date.now()
-  });
-
-  return promesaLectura;
 }
-
-// OPTIMIZACIÓN: Limpieza periódica del cache para evitar crecimiento indefinido
-setInterval(() => {
-  const ahora = Date.now();
-  for (const [animeId, entry] of cacheAnimesFirestore.entries()) {
-    if (ahora - entry.timestamp > CACHE_TTL_MS) {
-      cacheAnimesFirestore.delete(animeId);
-    }
-  }
-}, CACHE_TTL_MS);
 
 function leerCacheJSON(clave) {
   try {

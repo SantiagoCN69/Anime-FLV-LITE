@@ -1,6 +1,7 @@
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 
 import { auth, db } from "./firebase-login.js";
+import { obtenerDatosAnimeCache, guardarDatosAnimeCache } from "./cache-animes.js";
 import { observerAnimeCards, mostrarPildora as mostrarPildoraUtil, crearAnimeCard, scrollFilaUnaTarjeta, attachWheelScrollHorizontal } from "./utils.js";
 import { loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeletonsSugerencias, attachSugerenciasInfiniteScroll } from "./ai-recommendations.js";
 import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos, guardarVistosAnonimos } from "./progreso.js";
@@ -1527,28 +1528,32 @@ async function cargarAnime(idauxiliar) {
     renderAnime(cached);
   }
 
-  // 2. Cargar desde Firestore siempre (optimización: guardar resultado para reutilizar)
-  let firestoreData = null;
-  try {
-    const docSnap = await getDoc(doc(db, 'datos-animes', targetId));
-    if (esObsoleto()) return;
+  // 2. Cargar desde Firestore siempre (optimización: usar caché compartida)
+  let firestoreData = obtenerDatosAnimeCache(targetId);
+  if (!firestoreData) {
+    try {
+      const docSnap = await getDoc(doc(db, 'datos-animes', targetId));
+      if (esObsoleto()) return;
 
-    if (docSnap.exists()) {
-      firestoreData = docSnap.data();
-      if (!compararDatos(cached, firestoreData)) {
-        actualizarCache(targetId, firestoreData);
-        cached = firestoreData;
-        renderAnime(firestoreData);
+      if (docSnap.exists()) {
+        firestoreData = docSnap.data();
+        guardarDatosAnimeCache(targetId, firestoreData);
+      }
+    } catch (err) {
+      if (esObsoleto()) return;
+      // Manejar error 429 (Too Many Requests) y otros errores de Firestore
+      if (err.code === 'resource-exhausted' || err.code === 429) {
+        console.warn('Firestore rate limit alcanzado, usando caché o API:', err);
+      } else {
+        console.error('Error al cargar desde Firestore:', err);
       }
     }
-  } catch (err) {
-    if (esObsoleto()) return;
-    // Manejar error 429 (Too Many Requests) y otros errores de Firestore
-    if (err.code === 'resource-exhausted' || err.code === 429) {
-      console.warn('Firestore rate limit alcanzado, usando caché o API:', err);
-    } else {
-      console.error('Error al cargar desde Firestore:', err);
-    }
+  }
+
+  if (firestoreData && !compararDatos(cached, firestoreData)) {
+    actualizarCache(targetId, firestoreData);
+    cached = firestoreData;
+    renderAnime(firestoreData);
   }
 
   // 3. Cargar desde API externa y actualizar todo
@@ -2301,7 +2306,9 @@ async function ejecutarMantenimientoUnaVez() {
     }
   }
 }
-ejecutarMantenimientoUnaVez();
+// ejecutarMantenimientoUnaVez(); // Desactivado temporalmente para reducir uso de Firestore
+// Resetear flag por si ya estaba marcado en localStorage
+try { localStorage.removeItem("mantenimiento_bd_completado_v2"); } catch {}
 
 // ===== Navegación SPA (sección PaginaAnime dentro de index.html) =====
 // En anime.html standalone el módulo arranca solo con ?id=; en index.html
