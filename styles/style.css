@@ -362,8 +362,8 @@ header #busqueda{
 #btn-login.nouser::before {
   content: "";
   display: inline-block;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   background-color: var(--t1);
 
   -webkit-mask: url("../icons/menu-login.svg") no-repeat center / contain;
@@ -508,8 +508,8 @@ body:has(header.search-active) .logout-modal {
 
 #btn-amigos::before {
   content: "";
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   background-color: var(--t1);
   -webkit-mask: url('../icons/users.svg') no-repeat center / contain;
   mask: url('../icons/users.svg') no-repeat center / contain;
@@ -536,8 +536,8 @@ body:has(header.search-active) .logout-modal {
     background: none;
   }
   #btn-amigos::before {
-    width: 25px;
-    height: 25px;
+    width: 24px;
+    height: 24px;
   }
 }
 
@@ -4130,8 +4130,8 @@ body.nav-pc #btn-listas {
   display: flex;
 }
 #btn-listas svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 @media (max-width: 600px) {
   #btn-listas {
@@ -4315,8 +4315,8 @@ body.nav-pc #setting-row-sidebar-colap {
     height: 40px;
   }
   body.nav-pc #btn-listas svg {
-    width: 21px;
-    height: 21px;
+    width: 24px;
+    height: 24px;
   }
   body.nav-pc #btn-login img {
     width: 28px;

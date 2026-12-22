@@ -495,58 +495,97 @@ overflow: hidden;
   from { background-position: 100% 0%; }
   to { background-position: 0% 100%; }
 }
-/* Los servidores son pills individuales (como los switch-btn), ya no una
-   barra segmentada: cada botón flota con su propio fondo redondeado. */
-#controles {
-  height: 44px;
+/* Servidores: #btn-toggle-servidores (dentro de #controles-switch) abre y
+   cierra #controles, la lista que queda bajo los controles del episodio. */
+#btn-toggle-servidores {
+  min-width: 0;
+}
+#btn-toggle-servidores .icon-chevron {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  transition: transform .3s;
+}
+#btn-toggle-servidores[aria-expanded="true"] .icon-chevron {
+  transform: rotate(180deg);
+}
+.servidor-activo-nombre {
+  flex: 1;
+  min-width: 0;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t2);
+  font-size: .75rem;
+  font-weight: 500;
+  text-align: right;
+}
+
+/* Menú de servidores: popup hacia arriba sobre el reproductor, igual que
+   .dropdown-capitulos. #btn-toggle-servidores lo abre/cierra. */
+#controles.lista-servidores {
+  position: absolute;
+  bottom: calc(100% + 30px);
+  right: 1rem;
+  width: 260px;
+  max-width: calc(100vw - 2rem);
   display: flex;
-  align-items: center;
-  /* gap: 8px; */
-  flex-wrap: nowrap;
-  /* margin-bottom: 8px; */
-  border-top-left-radius: 14px;
-border-top-right-radius: 14px;
-  overflow-x: auto;
-  scrollbar-width: none;      /* Firefox */
-  -ms-overflow-style: none;   /* IE/Edge viejo */
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background-color: var(--p);
+  border: 1px solid var(--br);
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  max-height: 320px;
+  overflow-y: auto;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px) scale(.98);
+  transition: opacity .25s ease, transform .25s ease;
+}
+#controles.lista-servidores:not(.oculto) {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+#controles.lista-servidores.oculto {
+  display: flex;
 }
 #controles:empty {
   display: none;
 }
-#controles::-webkit-scrollbar {
-  display: none;              /* Chrome/Safari */
+/* Mientras carga solo contiene el spinner absoluto: sin alto propio el
+   spinner quedaría fuera de vista. */
+#controles:has(> #cargando-servidores) {
+  min-height: 64px;
 }
 #controles button {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  flex: 1;
-  min-width: 100px;
+  width: 100%;
   height: 44px;
+  min-height: 40px;  
   padding: 0 14px;
-  border: none;
-  border-right: 1px solid var(--b);
-  /* border-radius: 14px; */
-  background: var(--br);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
   color: var(--t1);
   font-family: 'Zen Kaku Gothic New', sans-serif;
-  /* font-weight: 600; */
-  font-size: 12px;
+  font-size: .8rem;
   white-space: nowrap;
   cursor: pointer;
-  transition: min-width .3s ease, background-color .3s, color .3s,
-    filter .3s, transform .3s, opacity .3s;
-}
-
-#controles button:last-child {
-  border-right: none
+  transition: background-color .3s, color .3s, filter .3s,
+    transform .3s, opacity .3s, border-color .3s;
 }
 
 #controles button .server-name {
+  min-width: 0;
   padding-top: 1.5px;
-  max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -626,32 +665,19 @@ border-top-right-radius: 14px;
   transform: translate(-50%, 0);
 }
 
-/* Misma animación de antes: el servidor activo arranca ocupando el 100%
-   del ancho y se encoge a su parte cuando llega .cargado-otros. */
+/* Servidor activo: borde y fondo destacados dentro de la lista. */
 #controles button.servidor-activo {
-  min-width: 100%;
-  border-bottom: 2px solid var(--btn);
   color: var(--t1);
   background: color-mix(in srgb, var(--btn) 30%, transparent);
 }
 
-#controles.cargado-otros button.servidor-activo {
-  min-width: 100px;
-}
-
-@media (hover: hover) {
-  #controles button:hover {
-    filter: brightness(1.25);
-  }
-}
 #video {
   display: flex;
   min-height: 0;
   overflow: hidden;
   aspect-ratio: 16 / 9;
   max-height: 70vh;
-  border-bottom-left-radius: 14px;
-  border-bottom-right-radius: 14px;
+  border-radius: 14px;
 }
 
 :root {
@@ -1005,6 +1031,7 @@ html.video-fs-simulado #video.video--mini {
   width: auto;
   min-width: 97px;
   flex-shrink: 0;
+  flex: 0.5 !important;
 }
 .btn-anterior svg, .btn-siguiente svg {
   width: 24px;
@@ -1030,10 +1057,11 @@ html.video-fs-simulado #video.video--mini {
   width: 36px;
   height: 20px;
   border-radius: 99px;
-  background: var(--p);
+  background: rgba(255, 255, 255, .2);
   position: relative;
   flex-shrink: 0;
   transition: background .3s, border-color .3s;
+  margin-left: 1.5rem;
 }
 .switch-btn .switch-thumb {
   position: absolute;
@@ -1059,7 +1087,6 @@ html.video-fs-simulado #video.video--mini {
 }
 .switch-btn.activo .switch-thumb {
   transform: translateX(16px);
-  background: var(--br);
   opacity: 1;
 }
 .switch-btn:disabled {
@@ -1078,8 +1105,84 @@ html.video-fs-simulado #video.video--mini {
   opacity: .45;
 }
 
+/* Drawer de preferencias (Doblado, Maratón, AdBlock) */
+.drawer-preferencias {
+  position: absolute;
+  bottom: calc(100% + 30px);
+  right: 1rem;
+  left: auto;
+  transform: none;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background-color: var(--p);
+  border: 1px solid var(--br);
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  opacity: 1;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  min-width: 150px;
+}
+
+.drawer-preferencias.oculto {
+  display: none;
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+.drawer-preferencias .switch-btn {
+  justify-content: space-between;
+  border-radius: 12px;
+  height: 44px;
+  background: transparent;
+  padding-block: 10px;
+  font-weight: 100;
+}
+@media (hover: hover) {
+  .drawer-preferencias .switch-btn:hover:not(:disabled),
+  #controles button:hover:not(.desactivado):not(:disabled) {
+    background: rgba(255, 255, 255, .2);
+  }
+}
+/* Botón toggle de preferencias */
+#btn-toggle-preferencias {
+  flex: 1;
+  min-width: 100px;
+}
+
+#btn-toggle-preferencias::before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  margin-right: 8px;
+  background-color: currentColor;
+  -webkit-mask-image: url('/icons/settings.svg');
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-image: url('/icons/settings.svg');
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+#btn-toggle-preferencias[aria-expanded="true"] .icon-chevron {
+  transform: rotate(180deg);
+}
+
+#btn-toggle-preferencias .icon-chevron {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.3s ease;
+}
+
 .btn-selector-episodio {
-  flex: 2;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .btn-selector-episodio.open {
   background-color: var(--br);
@@ -1102,12 +1205,13 @@ html.video-fs-simulado #video.video--mini {
 .dropdown-capitulos {
   position: absolute !important;
   bottom: calc(100% + 30px);
-  left: 15px;
+  left: 1rem;
   background-color: var(--p);
   border: 1px solid var(--br);
   border-radius: 14px;
   max-height: 350px;
-  width: 485px;
+  width: 100%;
+  max-width: 485px;
   overflow-y: auto;
   z-index: 2;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
@@ -1252,7 +1356,6 @@ mask: url('/icons/check-alt.svg') no-repeat center / contain;
   width: 20px;
   height: 20px;
   vertical-align: middle;
-  margin-right: 8px;
 
   background-color: currentColor;
   -webkit-mask-image: url('/icons/marathon.svg');
@@ -1274,7 +1377,6 @@ mask: url('/icons/check-alt.svg') no-repeat center / contain;
   width: 20px;
   height: 20px;
   vertical-align: middle;
-  margin-right: 8px; /* Espaciado entre icono y texto */
 
   /* El color se hereda automáticamente del estado del botón */
   background-color: currentColor; 
@@ -1291,6 +1393,27 @@ mask: url('/icons/check-alt.svg') no-repeat center / contain;
   mask-repeat: no-repeat;
   mask-position: center;
 }
+
+#btn-toggle-servidores::before {
+  content: "";
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+
+  background-color: currentColor;
+
+  -webkit-mask-image: url('/icons/servers.svg');
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+
+  mask-image: url('/icons/servers.svg');
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
 
 @media screen and (max-width:1100px) {
   #main-ver {

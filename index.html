@@ -633,9 +633,7 @@ if (indexpagination) {
     </div>
 
     <div class="reproductor-container">
-      <div id="controles">
-        <div id="reproductor-container-carga"></div>
-      </div>
+      <div id="reproductor-container-carga"></div>
       <div id="video"></div>
     </div>
 
@@ -664,19 +662,35 @@ if (indexpagination) {
      </a>
     </div>
    <div id="controles-switch">
-     <button type="button" id="btn-cambio-servers" class="switch-btn" role="switch" aria-checked="false" disabled>
-       <span class="switch-label">Doblado</span>
-       <span class="switch" aria-hidden="true"><span class="switch-thumb"></span></span>
-     </button>
-     <button type="button" id="btn-modo-maraton" class="switch-btn" role="switch" aria-checked="false">
-       <span class="switch-label">Maratón</span>
-       <span class="switch" aria-hidden="true"><span class="switch-thumb"></span></span>
-     </button>
-     <button type="button" id="btn-bloquear-anuncios" class="switch-btn" role="switch" aria-checked="false">
-       <span class="switch-label">AdBlock</span>
-       <span class="switch" aria-hidden="true"><span class="switch-thumb"></span></span>
+       <button type="button" id="btn-toggle-preferencias" class="switch-btn" aria-expanded="false" aria-controls="drawer-preferencias">
+         <span class="switch-label">Opciones</span>
+         <svg class="icon-chevron" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+           <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+         </svg>
+       </button>
+       <div id="drawer-preferencias" class="drawer-preferencias oculto">
+         <button type="button" id="btn-cambio-servers" class="switch-btn" role="switch" aria-checked="false" disabled>
+           <span class="switch-label">Doblado</span>
+           <span class="switch" aria-hidden="true"><span class="switch-thumb"></span></span>
+         </button>
+         <button type="button" id="btn-modo-maraton" class="switch-btn" role="switch" aria-checked="false">
+           <span class="switch-label">Maratón</span>
+           <span class="switch" aria-hidden="true"><span class="switch-thumb"></span></span>
+         </button>
+         <button type="button" id="btn-bloquear-anuncios" class="switch-btn" role="switch" aria-checked="false">
+           <span class="switch-label">AdBlock</span>
+           <span class="switch" aria-hidden="true"><span class="switch-thumb"></span></span>
+         </button>
+       </div>
+     <button type="button" id="btn-toggle-servidores" class="switch-btn" aria-expanded="false" aria-controls="controles">
+       <span class="switch-label">Server</span>
+       <span id="servidor-activo-nombre" class="servidor-activo-nombre"></span>
+       <svg class="icon-chevron" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+         <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+       </svg>
      </button>
    </div>
+   <div id="controles" class="lista-servidores oculto"></div>
    </div>
 </section>
 <section>

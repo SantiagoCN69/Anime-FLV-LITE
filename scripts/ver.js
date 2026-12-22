@@ -1745,19 +1745,14 @@ if (btnSelectorCapitulo && dropdownCapitulos) {
   // Toggle del dropdown
   btnSelectorCapitulo.addEventListener("click", (e) => {
     e.stopPropagation();
+    // Cerrar otros dropdowns
+    setServidoresDesplegados(false);
+    setPreferenciasDesplegadas(false);
     // El dropdown se genera una sola vez: al abrirlo se repintan las clases
     // "visto"/"activo" desde capitulosVistosGlobales, que ya está en memoria.
     actualizarEstadoActivoDropdown();
     dropdownCapitulos.classList.toggle("oculto");
     btnSelectorCapitulo.classList.toggle("open");
-  });
-
-  // Cerrar dropdown al hacer clic fuera
-  document.addEventListener("click", (e) => {
-    if (!btnSelectorCapitulo.contains(e.target) && !dropdownCapitulos.contains(e.target)) {
-      dropdownCapitulos.classList.add("oculto");
-      btnSelectorCapitulo.classList.remove("open");
-    }
   });
 }
 
@@ -1835,6 +1830,62 @@ if (btnModoMaraton) {
     }
   });
 }
+
+// Lista desplegable de servidores: #btn-toggle-servidores pliega/despliega
+// #controles, que ahora vive bajo los controles del episodio.
+const btnToggleServidores = document.getElementById("btn-toggle-servidores");
+const listaServidoresEl = document.getElementById("controles");
+
+function setServidoresDesplegados(desplegado) {
+  if (!listaServidoresEl || !btnToggleServidores) return;
+  listaServidoresEl.classList.toggle("oculto", !desplegado);
+  btnToggleServidores.setAttribute("aria-expanded", String(desplegado));
+}
+
+btnToggleServidores?.addEventListener("click", () => {
+  // Cerrar otros dropdowns
+  if (dropdownCapitulos) {
+    dropdownCapitulos.classList.add("oculto");
+    btnSelectorCapitulo?.classList.remove("open");
+  }
+  setPreferenciasDesplegadas(false);
+  setServidoresDesplegados(Boolean(listaServidoresEl?.classList.contains("oculto")));
+});
+
+// Drawer de preferencias: #btn-toggle-preferencias pliega/despliega
+// #drawer-preferencias con los switches de Doblado, Maratón y AdBlock.
+const btnTogglePreferencias = document.getElementById("btn-toggle-preferencias");
+const drawerPreferenciasEl = document.getElementById("drawer-preferencias");
+
+function setPreferenciasDesplegadas(desplegado) {
+  if (!drawerPreferenciasEl || !btnTogglePreferencias) return;
+  drawerPreferenciasEl.classList.toggle("oculto", !desplegado);
+  btnTogglePreferencias.setAttribute("aria-expanded", String(desplegado));
+}
+
+btnTogglePreferencias?.addEventListener("click", () => {
+  // Cerrar otros dropdowns
+  if (dropdownCapitulos) {
+    dropdownCapitulos.classList.add("oculto");
+    btnSelectorCapitulo?.classList.remove("open");
+  }
+  setServidoresDesplegados(false);
+  setPreferenciasDesplegadas(Boolean(drawerPreferenciasEl?.classList.contains("oculto")));
+});
+
+// Cerrar los menús al hacer clic fuera, igual que el dropdown de capítulos.
+document.addEventListener("click", (e) => {
+  if (!btnToggleServidores?.contains(e.target) && !listaServidoresEl?.contains(e.target)) {
+    setServidoresDesplegados(false);
+  }
+  if (!btnTogglePreferencias?.contains(e.target) && !drawerPreferenciasEl?.contains(e.target)) {
+    setPreferenciasDesplegadas(false);
+  }
+  if (!btnSelectorCapitulo?.contains(e.target) && !dropdownCapitulos?.contains(e.target)) {
+    dropdownCapitulos.classList.add("oculto");
+    btnSelectorCapitulo?.classList.remove("open");
+  }
+});
 
 function actualizarEstadoBotonDoblado(servidores) {
   const btn = document.getElementById("btn-cambio-servers");
@@ -2920,6 +2971,9 @@ async function cargarVideoDesdeEpisodioInterno(index, cargaId) {
   const t0Carga = performance.now();
   const controles = document.getElementById("controles");
   controles.innerHTML = "<span id='cargando-servidores'></span>";
+  // La lista arranca plegada: se despliega para mostrar la carga y los
+  // servidores del episodio.
+  setServidoresDesplegados(false);
   btnCap.textContent = `Episodio ${index}`;
 
   const tEp = performance.now();
@@ -3020,8 +3074,6 @@ async function cargarVideoDesdeEpisodioInterno(index, cargaId) {
 }
 
 let animacionInicialCompletada = false;
-
-attachWheelScrollHorizontal(document.getElementById("controles"));
 
 // Tooltip de los badges de servidor: hover en escritorio, mantén presionado en táctil.
 const BADGE_TIPS = {
@@ -3143,7 +3195,11 @@ function renderizarServidores(todosLosServidores, opciones = {}) {
     );
     btn.appendChild(badge);
 
-    btn.onclick = () => mostrarVideo(srv, btn);
+    btn.onclick = () => {
+      mostrarVideo(srv, btn);
+      // El menú se cierra al elegir servidor.
+      setServidoresDesplegados(false);
+    };
     controles.appendChild(btn);
     cantidadBotones++;
   });
@@ -3886,6 +3942,13 @@ async function mostrarVideo(link, botonSeleccionado) {
   if (botonSeleccionado) {
     botonSeleccionado.classList.add("servidor-activo");
     servidorActualIndex = Number(botonSeleccionado.dataset.serverIndex);
+  }
+
+  const nombreServidorActivoEl = document.getElementById("servidor-activo-nombre");
+  if (nombreServidorActivoEl) {
+    nombreServidorActivoEl.textContent = botonSeleccionado
+      ? nombreVisibleServidor(embeds[servidorActualIndex] || link, servidorActualIndex)
+      : "";
   }
 
   const videoDiv = videoContenedorGlobal;
