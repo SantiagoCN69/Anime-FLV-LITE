@@ -286,7 +286,7 @@ body.pagina-ver .title {
   transition: width 0.3s ease;
 }
 .buttons-container.con-descarga {
-  width: calc(163px + 31px + 8px);
+  width: fit-content;
 }
 .buttons-container, #share {
   display: flex;
@@ -294,7 +294,7 @@ body.pagina-ver .title {
   margin-left: auto;
   gap: 8px;
 }
-#share, #cine, #descargar, #btn-estado-episodio {
+#share, #descargar, #btn-estado-episodio {
   background: color-mix(in srgb, var(--p) 50%, var(--br) 50%);
   border: none;
   border-radius: 99px;
@@ -352,14 +352,11 @@ body.pagina-ver .title {
   mask: url('../icons/eye.svg') no-repeat center;
 }
 @media (hover: hover) {
-  #btn-estado-episodio:hover, #share:hover, #cine:hover, #descargar:hover {
+  #btn-estado-episodio:hover, #share:hover, #descargar:hover {
     filter: brightness(1.2);
   }
 }
 
-#cine {
-  padding-left: 8px;
-}
 .cine {
   cursor:alias
 }
@@ -392,7 +389,7 @@ body.pagina-ver .title {
   transition: z-index 0s linear 0s;
 }
 
-#share svg, #cine svg, #descargar svg {
+#share svg, #descargar svg {
   width: 21px;
   height: 21px;
   transform: translateX(-.6px);
@@ -498,7 +495,7 @@ overflow: hidden;
 /* Servidores: #btn-toggle-servidores (dentro de #controles-switch) abre y
    cierra #controles, la lista que queda bajo los controles del episodio. */
 #btn-toggle-servidores {
-  min-width: 180px;
+  min-width: 161px;
 }
 #btn-toggle-servidores .icon-chevron {
   width: 16px;
@@ -512,7 +509,6 @@ overflow: hidden;
 .servidor-activo-nombre {
   flex: 1;
   min-width: 0;
-  max-width: 110px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -995,7 +991,11 @@ html.video-fs-simulado #video.video--mini {
     flex-wrap: wrap;
   }
 }
-
+@media (min-width: 721px) {
+  #controles-switch {
+    flex: .6;
+  }
+}
 /* Base común de los controles del reproductor: todos son pills iguales;
    los switches solo agregan la pista visual a la derecha. */
 #botones-reproductor1 > button,
@@ -1330,70 +1330,38 @@ mask: url('/icons/check-alt.svg') no-repeat center / contain;
   mask-image: url('/icons/next.svg');
 }
 }
-#btn-bloquear-anuncios::before {
+/* Iconos de los switches del drawer de preferencias: misma técnica para
+   los cuatro; solo cambia la máscara de cada botón. */
+.drawer-preferencias .switch-btn::before {
   content: "";
   display: inline-block;
   width: 20px;
   height: 20px;
   vertical-align: middle;
-
-  /* El color del icono (Usa currentColor para heredar el color del texto del botón) */
-  background-color: currentColor; 
-
-  /* Soporte WebKit (Safari / Chrome iOS) */
-  -webkit-mask-image: url('/icons/shield.svg');
+  background-color: currentColor;
   -webkit-mask-size: contain;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-position: center;
-
-  /* Estándar W3C */
-  mask-image: url('/icons/shield.svg');
   mask-size: contain;
   mask-repeat: no-repeat;
   mask-position: center;
+}
+
+#btn-bloquear-anuncios::before {
+  -webkit-mask-image: url('/icons/shield.svg');
+  mask-image: url('/icons/shield.svg');
 }
 #btn-modo-maraton::before {
-  content: "";
-  display: inline-block;
-  width: 20px;
-  height: 20px;
-  vertical-align: middle;
-
-  background-color: currentColor;
   -webkit-mask-image: url('/icons/marathon.svg');
-  -webkit-mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-
   mask-image: url('/icons/marathon.svg');
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  mask-position: center;
 }
-
-/* Botón Cambio de Servidores (Tono Azul Celeste Pastel) */
-
+#btn-modo-cine::before {
+  -webkit-mask-image: url('/icons/movie.svg');
+  mask-image: url('/icons/movie.svg');
+}
 #btn-cambio-servers::before {
-  content: "";
-  display: inline-block;
-  width: 20px;
-  height: 20px;
-  vertical-align: middle;
-
-  /* El color se hereda automáticamente del estado del botón */
-  background-color: currentColor; 
-
-  /* Soporte WebKit (Safari / Chrome en iOS) */
   -webkit-mask-image: url('/icons/language.svg');
-  -webkit-mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-
-  /* Estándar W3C */
   mask-image: url('/icons/language.svg');
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  mask-position: center;
 }
 
 #btn-toggle-servidores::before {

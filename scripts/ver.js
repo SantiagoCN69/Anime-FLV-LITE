@@ -1831,6 +1831,17 @@ if (btnModoMaraton) {
   });
 }
 
+// Modo cine: mismo interruptor que en Preferencias, ahora dentro del drawer.
+const btnModoCine = document.getElementById("btn-modo-cine");
+if (btnModoCine) {
+  // body.cine se restaura en iniciarVer desde esta misma preferencia.
+  actualizarEstadoSwitch(btnModoCine, localStorage.getItem("cineActivo") === "true");
+
+  btnModoCine.addEventListener("click", function() {
+    establecerModoCine(!document.body.classList.contains("cine"));
+  });
+}
+
 // Lista desplegable de servidores: #btn-toggle-servidores pliega/despliega
 // #controles, que ahora vive bajo los controles del episodio.
 const btnToggleServidores = document.getElementById("btn-toggle-servidores");
@@ -3113,6 +3124,7 @@ function posicionarTipServidor(badge) {
   const below = rect.top < 48;
   serverTipEl.classList.toggle("below", below);
   serverTipEl.style.left = `${rect.left + rect.width / 2}px`;
+  serverTipEl.style.width = "120px";
   serverTipEl.style.top = below ? `${rect.bottom + 6}px` : `${rect.top - 6}px`;
 }
 
@@ -4926,7 +4938,7 @@ async function iniciarVer() {
   }
   document.title = "AniZen - " + animeId.replaceAll("-", " ") + " - " + (episodeNumber || "");
   // El modo cine es una preferencia persistente: se restaura al volver.
-  document.body.classList.toggle("cine", localStorage.getItem("cineActivo") === "true");
+  establecerModoCine(localStorage.getItem("cineActivo") === "true");
 
   const videoDiv = videoContenedorGlobal;
   if (videoDiv) videoDiv.innerHTML = "";
@@ -5031,6 +5043,10 @@ if (esPaginaVerStandalone) iniciarVer();
 function establecerModoCine(activo) {
   document.body.classList.toggle("cine", activo);
   localStorage.setItem("cineActivo", String(activo));
+  // Sincroniza el switch del drawer: el modo también se apaga con el
+  // primer clic (fase de captura) fuera del propio botón.
+  const btn = document.getElementById("btn-modo-cine");
+  if (btn) actualizarEstadoSwitch(btn, activo);
 }
 
 const ORIGEN_VIDRIFT = "https://embed.vidrift.net";
@@ -5184,14 +5200,8 @@ window.addEventListener('message', async (event) => {
 
 
 // No usar DOMContentLoaded: en la SPA ver.js se importa después de que el
-// evento ya disparó y el botón cine quedaría sin listener. Como módulo, este
-// código corre con el DOM ya parseado.
-const cineBtn = document.getElementById('cine');
-
-cineBtn?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  establecerModoCine(!document.body.classList.contains('cine'));
-});
+// evento ya disparó y los switches del drawer quedarían sin listener. Como
+// módulo, este código corre con el DOM ya parseado.
 
 // En fase de captura: el primer clic con el modo cine activo solo lo
 // cierra y no llega al elemento pulsado (botones, enlaces, etc.).
