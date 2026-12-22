@@ -1298,6 +1298,7 @@ nav.filtros {
 
 }
 .hero-slide__title {
+  display: block !important;
   gap: 0 !important;
   padding-bottom: 5px;
   margin: 0 !important;
