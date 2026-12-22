@@ -1120,15 +1120,17 @@ html.video-fs-simulado #video.video--mini {
   border: 1px solid var(--br);
   border-radius: 14px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  opacity: 1;
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
   min-width: 150px;
 }
 
-.drawer-preferencias.oculto {
-  display: none;
-  opacity: 0;
-  transform: translateY(-10px);
+.drawer-preferencias:not(.oculto) {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
 }
 
 .drawer-preferencias .switch-btn {
