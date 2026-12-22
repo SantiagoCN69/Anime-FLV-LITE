@@ -1031,7 +1031,6 @@ html.video-fs-simulado #video.video--mini {
   width: auto;
   min-width: 97px;
   flex-shrink: 0;
-  flex: 0.5 !important;
 }
 .btn-anterior svg, .btn-siguiente svg {
   width: 24px;
