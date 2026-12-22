@@ -540,7 +540,7 @@ overflow: hidden;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   max-height: 320px;
   overflow-y: auto;
-  z-index: 20;
+  z-index: 1;
   opacity: 0;
   pointer-events: none;
   transform: translateY(8px) scale(.98);
@@ -1111,7 +1111,7 @@ html.video-fs-simulado #video.video--mini {
   right: 1rem;
   left: auto;
   transform: none;
-  z-index: 100;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 8px;
