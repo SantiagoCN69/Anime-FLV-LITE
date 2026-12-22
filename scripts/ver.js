@@ -2561,10 +2561,7 @@ async function sincronizarServidoresConApi(ep, datosFirestore = undefined) {
       datosFirestore = documentoAnimeCache;
     }
     if (!datosFirestore) {
-      const animeDatosRef = doc(db, "datos-animes", targetId);
-      const animeDatosSnap = await getDoc(animeDatosRef);
-      datosFirestore = animeDatosSnap.data() || {};
-      if (targetId === animeId) recordarDocumentoAnime(datosFirestore);
+      datosFirestore = await obtenerDatosAnimeParaServidores();
     }
 
     const servidoresFirestore = obtenerServidoresValidosDeFirestore(datosFirestore, ep);
@@ -2668,11 +2665,9 @@ async function cargarEpisodios() {
 
     if (!firestoreEnPausaPorCuota) {
       try {
-        // La escritura del documento la hace el backend al responder
-        // /api/anime. Aquí solo se lee para fusionar localmente los
-        // servidores ya guardados con los episodios frescos de la API.
-        const animeDatosSnap = await getDoc(doc(db, "datos-animes", targetId));
-        const datosDocumentoPrevio = animeDatosSnap.exists() ? animeDatosSnap.data() : null;
+        // Reutilizar los datos ya leídos por obtenerDatosAnimeParaServidores()
+        // para evitar una segunda lectura de Firestore.
+        const datosDocumentoPrevio = documentoAnimeCache || await obtenerDatosAnimeParaServidores();
         const episodiosGuardados = datosDocumentoPrevio?.episodios || [];
         const esManual = datosDocumentoPrevio?.manual === true;
         const guardadosPorNumero = new Map(episodiosGuardados.map(ep => [String(ep.number), ep]));
