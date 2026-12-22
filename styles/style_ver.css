@@ -1184,7 +1184,7 @@ html.video-fs-simulado #video.video--mini {
 
 .btn-selector-episodio {
   flex: 1 1 auto;
-  min-width: 0;
+  min-width: 135px;
 }
 .btn-selector-episodio.open {
   background-color: var(--br);
