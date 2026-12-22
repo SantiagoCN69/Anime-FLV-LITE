@@ -2695,6 +2695,9 @@ async function cargarSugerenciasIA() {
 
   if (ultimoIdSugerencias === animeId) return;
   ultimoIdSugerencias = animeId;
+  // Id capturado: animeId es mutable y cambia al navegar, así que los
+  // guards isStale deben compararse contra este valor fijo.
+  const idSugerencias = animeId;
 
   if (sugerenciasController) sugerenciasController.abort();
   sugerenciasController = new AbortController();
@@ -2717,14 +2720,14 @@ async function cargarSugerenciasIA() {
   await loadIaRecommendationsIntoGrid({
     prompt,
     grid,
-    isStale: () => ultimoIdSugerencias !== animeId,
+    isStale: () => ultimoIdSugerencias !== idSugerencias,
     signal,
     crearAnimeCard,
     observerAnimeCards,
     max: 15,
     // Misma clave que usa la ficha de anime: con el mismo id las
     // sugerencias salen de la caché compartida sin otra llamada.
-    cacheKey: animeId
+    cacheKey: idSugerencias
   });
 
   // Al llegar al borde derecho de la fila se piden 10 más (con skeletons
@@ -2734,7 +2737,7 @@ async function cargarSugerenciasIA() {
     favoritos: [tituloActual],
     crearAnimeCard,
     observerAnimeCards,
-    isStale: () => ultimoIdSugerencias !== animeId,
+    isStale: () => ultimoIdSugerencias !== idSugerencias,
     getSignal: () => signal,
     cantidadMas: 10
   });

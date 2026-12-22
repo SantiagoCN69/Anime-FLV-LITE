@@ -18,6 +18,7 @@ let episodiosFiltrados = []; // Episodios después de aplicar filtro y orden
 let vistosCache = []; // Cache de episodios vistos para evitar llamadas repetidas
 let vistosCargados = false; // true cuando vistosCache refleja el estado real de Firestore
 let primeraCarga = true; // Bandera para mostrar overlay solo en la primera carga
+let episodiosApiConfirmados = false; // true cuando la API ya respondió: la lista de episodios está al día
 let skipScrollAlPrimerNoVisto = false; // Para evitar scroll cuando viene de búsqueda/paginación manual
 let sugerenciasController = null; // AbortController de la sección Sugerencias
 let ultimoIdSugerencias = null; // Slug del anime para el que ya se pidieron sugerencias
@@ -799,6 +800,24 @@ function mostrarOverlayCapitulosCompletados() {
   return true;
 }
 
+// Celebración "Al día"/"Felicidades": se llama una sola vez desde cargarAnime
+// cuando la API ya confirmó la lista de episodios. Con datos de caché o
+// Firestore podría faltar el capítulo recién estrenado.
+async function celebrarCapitulosCompletados(anime, targetId) {
+  if (!primeraCarga || filtroActual !== 'todos') return;
+  const episodios = Array.isArray(anime?.episodios) ? anime.episodios : [];
+  if (!episodios.length) return;
+
+  const vistos = (vistosCargados ? vistosCache : await obtenerCapitulosVistos(targetId)) || [];
+  if (targetId !== id) return; // el usuario navegó a otro anime mientras tanto
+
+  const vistosStr = vistos.map(String);
+  if (episodios.every(ep => vistosStr.includes(String(ep.number))) &&
+      mostrarOverlayCapitulosCompletados()) {
+    primeraCarga = false;
+  }
+}
+
 // ==========================================
 // 1. FUNCIONES AUXILIARES GLOBALES
 // ==========================================
@@ -957,18 +976,6 @@ async function crearBotonesEpisodios(anime, resetPagina = true) {
 
     // Scroll automático al primer no visto
     scrollAlPrimerNoVisto(vistos);
-
-    // Verificar si TODOS los episodios del anime están vistos para mostrar el overlay
-    // Solo en la primera carga y si no hay filtro aplicado
-    const totalVistos = vistos.length;
-    const totalEpisodiosAnime = episodios.length;
-    const todosCompletados = totalVistos === totalEpisodiosAnime && totalEpisodiosAnime > 0;
-    const sinFiltro = filtroActual === 'todos';
-
-    if (todosCompletados && sinFiltro && primeraCarga && typeof mostrarOverlayCapitulosCompletados === 'function') {
-        mostrarOverlayCapitulosCompletados();
-        primeraCarga = false;
-    }
 }
 
 // Función para cambiar a la página del primer episodio no visto
@@ -985,16 +992,7 @@ function scrollAlPrimerNoVisto(vistosParam) {
     // Buscar el primer episodio no visto en la lista global filtrada
     const primerNoVistoGlobal = episodiosFiltrados.find(ep => !vistos.includes(ep.number.toString()));
 
-    if (!primerNoVistoGlobal) {
-        // Mostrar overlay solo si: no hay filtro + todos los episodios FILTRADOS están vistos + primera carga
-        const todosVistos = episodiosFiltrados.every(ep => vistos.includes(ep.number.toString()));
-        const sinFiltro = filtroActual === 'todos';
-        if (episodiosFiltrados.length >= 1 && todosVistos && sinFiltro && primeraCarga && typeof mostrarOverlayCapitulosCompletados === 'function') {
-            mostrarOverlayCapitulosCompletados();
-            primeraCarga = false;
-        }
-        return;
-    }
+    if (!primerNoVistoGlobal) return;
 
     // Calcular en qué página está el primer no visto
     const itemsPerPage = 10;
@@ -1521,6 +1519,7 @@ async function cargarAnime(idauxiliar) {
   // Firestore ni renderizar datos del anime anterior bajo la clave nueva.
   const targetId = id;
   const esObsoleto = () => targetId !== id;
+  episodiosApiConfirmados = false;
 
   // 1. Cargar desde caché (si existe)
   let cached = cargarDatosDesdeCache(targetId);
@@ -1563,12 +1562,18 @@ async function cargarAnime(idauxiliar) {
     const data = await res.json();
     if (esObsoleto()) return;
 
+    // La API ya contestó: a partir de aquí la lista de episodios se considera
+    // confirmada (incluye el caso 404/manual, donde Firestore es la fuente).
+    episodiosApiConfirmados = true;
+
     if (!data || res.status === 404 || data.message === 'Anime no encontrado en ninguna fuente') {
       console.warn('[Anime] Anime no encontrado; revisando su estado guardado:', targetId);
       localStorage.removeItem(getCacheKey(targetId));
 
       if (firestoreData && firestoreData.manual === true) {
         renderAnime(firestoreData);
+        // La API ya respondió (404): para un anime manual Firestore es la fuente.
+        celebrarCapitulosCompletados(firestoreData, targetId);
         return;
       }
 
@@ -1597,6 +1602,7 @@ async function cargarAnime(idauxiliar) {
     if (!anime || !anime.id || !anime.titulo) {
       if (firestoreData && firestoreData.manual === true) {
         renderAnime(firestoreData);
+        celebrarCapitulosCompletados(firestoreData, targetId);
       } else {
         mostrarResultadosBusqueda(targetId);
       }
@@ -1607,11 +1613,22 @@ async function cargarAnime(idauxiliar) {
     // servidores por episodio, etc.) también en el render y en la caché.
     const animeConDatosGuardados = fusionarDatosApiConFirestore(anime, firestoreData);
 
-    if (!compararDatos(cached, animeConDatosGuardados) || !compararDatos(firestoreData, animeConDatosGuardados)) {
+    const hayCambios = !compararDatos(cached, animeConDatosGuardados) || !compararDatos(firestoreData, animeConDatosGuardados);
+    if (hayCambios) {
       // La escritura en Firestore la hace el backend al responder /api/anime.
       actualizarCache(targetId, animeConDatosGuardados);
       renderAnime(animeConDatosGuardados);
+    } else if (animeActual && vistosCargados) {
+      // Sin re-render: el CTA pudo quedar con el texto neutral previo a la
+      // confirmación de la API; actualizarlo ahora que ya está verificado.
+      actualizarBotonVerAhora(animeActual.episodios || [], vistosCache);
     }
+
+    // "Al día"/"Completado" solo se celebra cuando la API ya confirmó los
+    // episodios: con caché/Firestore podría faltar el recién estrenado.
+    // Si los datos no cambiaron no hubo re-render, pero la celebración
+    // igual aplica porque la lista ya está verificada.
+    celebrarCapitulosCompletados(animeConDatosGuardados, targetId);
   }
   catch (err) {
     if (esObsoleto()) return;
@@ -1758,9 +1775,12 @@ function actualizarBotonVerAhora(episodios, vistos = []) {
     ctaText.textContent = 'Ver de nuevo';
     ctaSmall.textContent = 'Completado';
   } else {
-    // Anime en emisión (u otro estado): no se puede "completar", solo estar al día
+    // Anime en emisión (u otro estado): no se puede "completar", solo estar al día.
+    // "Al día" solo se afirma cuando la API ya confirmó que no hay episodios nuevos.
     ctaText.textContent = 'Ver de nuevo';
-    ctaSmall.textContent = `Al día · ${cantidadVistos}/${totalEpisodios} Ep`;
+    ctaSmall.textContent = episodiosApiConfirmados
+      ? `Al día · ${cantidadVistos}/${totalEpisodios} Ep`
+      : `${cantidadVistos}/${totalEpisodios} Ep`;
   }
 
   ctaFill.style.setProperty('--progress', progreso.toFixed(1));
