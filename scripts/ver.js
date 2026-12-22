@@ -1305,14 +1305,15 @@ function minimizarReproductor() {
 
   const rectAntes = video.getBoundingClientRect();
 
-  // Primera vez sin posición guardada: la esquina se elige por la zona
-  // donde está el reproductor (las mismas 4 opciones del arrastre).
+  // Primera vez sin posición guardada: se fija en una esquina inferior
+  // (las del arrastre son 4, pero el reproductor siempre está arriba en
+  // la página, así que elegir por su centro vertical casi siempre daba
+  // una esquina superior y el mini aparecía subido). Solo el lado
+  // horizontal se deduce de dónde está el reproductor.
   if (!posMini?.esquina) {
+    const cx = rectAntes.left + rectAntes.width / 2;
     posMini = {
-      esquina: esquinaDesdeCentro(
-        rectAntes.left + rectAntes.width / 2,
-        rectAntes.top + rectAntes.height / 2
-      )
+      esquina: "b" + (cx < document.documentElement.clientWidth / 2 ? "l" : "r")
     };
     guardarPosicionMini();
   }

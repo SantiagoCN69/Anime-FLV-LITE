@@ -749,6 +749,12 @@ border-top-right-radius: 14px;
     border-radius: 13px 0 0 13px;
     background: #000;
     contain: strict;
+    /* El video ocupa la franja izquierda del mini: sin touch-action:none
+       el navegador scrollea la página al arrastrar sobre él mientras el
+       gesto del mini también lo mueve. */
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
     transform: translate3d(var(--drag-x, 0px), calc(var(--mini-shift-y, 0px) * var(--mini-shift-factor, 1)), 0);
     transition:
       left .3s cubic-bezier(.22, .8, .25, 1),
