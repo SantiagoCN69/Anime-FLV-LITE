@@ -498,7 +498,7 @@ overflow: hidden;
 /* Servidores: #btn-toggle-servidores (dentro de #controles-switch) abre y
    cierra #controles, la lista que queda bajo los controles del episodio. */
 #btn-toggle-servidores {
-  min-width: 0;
+  min-width: 180px;
 }
 #btn-toggle-servidores .icon-chevron {
   width: 16px;
