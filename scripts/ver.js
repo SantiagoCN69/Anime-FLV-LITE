@@ -2427,7 +2427,15 @@ function reordenarServidores(servidores) {
   return [...zillaPriority, ...jkanimePriority, ...priority, ...mp4uploadList, ...other, ...mediafire];
 }
 
+// Caché para servidores de episodios desde la API
+const cacheServidoresApi = new Map();
+
 async function obtenerServidoresDesdeApi(episodio, idAnime = animeId) {
+  const cacheKey = `${idAnime}:${episodio.number}`;
+  if (cacheServidoresApi.has(cacheKey)) {
+    return cacheServidoresApi.get(cacheKey);
+  }
+
   const res = await fetch(`https://backend-animeflv-lite.onrender.com/api/episode?animeid=${idAnime}&cap=${episodio.number}`);
   if (!res.ok) {
     debugLog(`La API respondió ${res.status} para el capítulo ${episodio.number}.`);
@@ -2437,11 +2445,12 @@ async function obtenerServidoresDesdeApi(episodio, idAnime = animeId) {
   const data = await res.json();
 
   if (!data.servidores?.length) {
-
+    cacheServidoresApi.set(cacheKey, []);
     return [];
   }
 
   const servidoresMapeados = mapearServidoresApi(data.servidores);
+  cacheServidoresApi.set(cacheKey, servidoresMapeados);
   return servidoresMapeados;
 }
 
@@ -2471,6 +2480,22 @@ async function postAnimeApi(ruta, cuerpo) {
 
 async function guardarServidoresEnFirestore(ep, servidores, idAnime = animeId) {
   if (firestoreEnPausaPorCuota) return false;
+
+  // No guardar si los servidores ya existen en el documento cacheado
+  const datosCache = idAnime === animeId ? documentoAnimeCache : null;
+  if (datosCache?.episodios) {
+    const episodioGuardado = datosCache.episodios.find(e => String(e.number) === String(ep.number));
+    const servidoresGuardados = episodioGuardado?.servidores || [];
+    const yaTieneServidores = servidoresGuardados.length > 0 &&
+      servidores.some(s => servidoresGuardados.some(g => sonElMismoServidor(s, g)));
+    if (yaTieneServidores) {
+      debugLog("[Vidrift] Servidores ya existen en Firestore, omitiendo escritura", {
+        animeId: idAnime,
+        episode: ep.number
+      });
+      return true;
+    }
+  }
 
   // idAnime explícito: si la llamada quedó en vuelo durante una navegación
   // SPA, animeId global ya apunta a otro anime y escribiríamos los servidores
@@ -2633,10 +2658,8 @@ async function cargarEpisodios() {
   }
 
   try {
-    const res = await fetch(`https://backend-animeflv-lite.onrender.com/api/anime?id=${encodeURIComponent(animeId)}`);
-    if (!res.ok) throw new Error(`API anime respondió ${res.status}`);
-
-    const data = await res.json();
+    const data = await consultarAnimeApi(animeId);
+    if (!data) throw new Error(`API anime no devolvió datos`);
     if (obsoleto()) return [];
 
     tituloAnime = data.title || tituloAnime;
@@ -2842,12 +2865,10 @@ async function recuperarEpisodioFaltanteDesdeApi(numeroEpisodio) {
   const obsoleto = () => targetId !== animeId;
 
   try {
-    const res = await fetch(`https://backend-animeflv-lite.onrender.com/api/anime?id=${encodeURIComponent(targetId)}`);
-    if (!res.ok) {
-      throw new Error(`API anime respondió ${res.status}`);
+    const data = await consultarAnimeApi(targetId);
+    if (!data) {
+      throw new Error(`API anime no devolvió datos`);
     }
-
-    const data = await res.json();
     if (obsoleto()) return null;
 
     const episodiosApi = (data.episodes || []).map(ep => ({ number: ep.number }));
@@ -3564,6 +3585,20 @@ async function resolverDatosTmdbVidrift() {
         true,
         true
       );
+
+      // No guardar si la asociación ya existe en el documento cacheado
+      const datosCache = documentoAnimeCache;
+      if (datosCache?.tmdbId === seleccion.tmdbId &&
+          datosCache?.tmdbSeason === seleccion.tmdbSeason &&
+          datosCache?.tmdbMediaType === seleccion.resultado?.mediaType) {
+        debugLog("[Vidrift] Asociación TMDB ya existe en Firestore, omitiendo escritura", {
+          animeId,
+          tmdbId: seleccion.tmdbId,
+          tmdbSeason: seleccion.tmdbSeason
+        });
+        return cacheTmdbVidrift;
+      }
+
       ejecutarEnSegundoPlano(
         postAnimeApi('/api/anime/tmdb', {
           id: animeId,
@@ -3690,10 +3725,13 @@ async function resolverDatosTmdbVidrift() {
       if (!tmdbSeason) return null;
       guardarCacheTmdbVidrift(animeDatos.tmdbId, tmdbSeason, animeDatos.tmdbMediaType, temporadaEfectiva, episodioOffsetTemporadaVidrift, true, true, true);
       if (!esPelicula && Number(animeDatos.tmdbSeason) !== tmdbSeason) {
-        ejecutarEnSegundoPlano(
-          postAnimeApi('/api/anime/tmdb', { id: animeId, tmdbSeason }),
-          "No se pudo actualizar la temporada TMDB en Firestore"
-        );
+        // No guardar si la temporada ya está actualizada en el cache
+        if (documentoAnimeCache?.tmdbSeason !== tmdbSeason) {
+          ejecutarEnSegundoPlano(
+            postAnimeApi('/api/anime/tmdb', { id: animeId, tmdbSeason }),
+            "No se pudo actualizar la temporada TMDB en Firestore"
+          );
+        }
       }
       debugLog("[Vidrift] ID recuperado de Firestore", {
         animeId,
