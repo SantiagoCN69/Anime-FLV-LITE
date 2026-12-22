@@ -347,6 +347,9 @@ function crearmodal(user = false) {
     preferenciasBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      // La navegación es SPA (sin recarga): hay que cerrar el modal a
+      // mano o quedaría abierto sobre la sección destino.
+      modal.classList.remove('show');
       if (document.getElementById('Preferencias')) {
         history.pushState(null, '', '?Preferencias');
         window.dispatchEvent(new Event('searchchange'));
@@ -362,6 +365,7 @@ function crearmodal(user = false) {
     contactoBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      modal.classList.remove('show');
       if (document.getElementById('Contacto')) {
         history.pushState(null, '', '?Contacto');
         window.dispatchEvent(new Event('searchchange'));
