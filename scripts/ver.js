@@ -2885,10 +2885,11 @@ function aplicarServidoresDeApi(ep, servidores, mantenerReproduccion) {
   );
 }
 
-// Evita cargas duplicadas del mismo episodio: la carga temprana de Vidrift y
-// la que dispara cargarEpisodios() al terminar comparten esta guarda, así el
-// iframe no se recrea dos veces.
-const cargasEpisodioEnCurso = new Set();
+// Solo la carga más reciente puede pintar servidores. `cargaEpisodio` guarda
+// la que está en curso para no recrear el iframe si se pide dos veces seguidas
+// el mismo episodio (carga temprana de Vidrift + cargarEpisodios()).
+let cargaEpisodioId = 0;
+let cargaEpisodio = null; // { indice, promesa }
 // Último episodio cargado con éxito: evita que cargarEpisodios() dispare
 // una segunda carga del episodio que la carga temprana ya resolvió.
 let episodioCargadoIndex = null;
@@ -2898,17 +2899,19 @@ function cargarVideoDesdeEpisodio(index) {
   // conversión "12" + offset produce "124" en la URL de Vidrift.
   const indice = Number(index);
   if (!Number.isFinite(indice)) return Promise.resolve();
-  if (cargasEpisodioEnCurso.has(indice)) return Promise.resolve();
-  cargasEpisodioEnCurso.add(indice);
-  return cargarVideoDesdeEpisodioInterno(indice)
-    .finally(() => cargasEpisodioEnCurso.delete(indice));
+  if (cargaEpisodio?.indice === indice) return cargaEpisodio.promesa;
+  const carga = { indice, promesa: null };
+  cargaEpisodio = carga;
+  carga.promesa = cargarVideoDesdeEpisodioInterno(indice, ++cargaEpisodioId)
+    .finally(() => { if (cargaEpisodio === carga) cargaEpisodio = null; });
+  return carga.promesa;
 }
 
-async function cargarVideoDesdeEpisodioInterno(index) {
+async function cargarVideoDesdeEpisodioInterno(index, cargaId) {
   // Si el usuario navegó a otro anime (o pidió otro episodio que ya invalidó
   // esta carga) mientras había awaits pendientes, no seguir mutando la UI.
   const targetId = animeId;
-  const obsoleto = () => targetId !== animeId;
+  const obsoleto = () => targetId !== animeId || cargaId !== cargaEpisodioId;
 
   const t0Carga = performance.now();
   const controles = document.getElementById("controles");
@@ -4737,6 +4740,8 @@ function reiniciarEstadoVer() {
   capitulosVistosGlobales = [];
   dropdownGenerado = false;
   episodioCargadoIndex = null;
+  cargaEpisodio = null;
+  cargaEpisodioId++;
   promesaDatosAnime = null;
   ultimoIdSugerencias = null;
   sugerenciasController?.abort();
