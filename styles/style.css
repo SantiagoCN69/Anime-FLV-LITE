@@ -3277,6 +3277,7 @@ textarea {
 @media (max-width: 720px) {
   .hoja.hoja-asa {
     border: none;
+    border-top: 1px solid var(--br);
     border-radius: 16px 16px 0 0;
     animation: hoja-subir 0.3s cubic-bezier(0.32, 0.72, 0, 1);
   }
