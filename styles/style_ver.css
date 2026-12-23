@@ -59,18 +59,17 @@ body.pagina-ver .title {
   min-height: unset !important;
 }
 
-#main-ver > section:nth-child(1) {
-  width: calc(100% - 263px - 2rem);
+#main-ver > section {
   display: flex;
   flex-direction: column;
-  gap:15px;
+  gap: 15px;
+}
+#main-ver > section:nth-child(1) {
+  width: calc(100% - 263px - 2rem);
 }
 #main-ver > section:nth-child(2) {
   position: relative;
   margin-top: 37px;
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
 }
 #main-ver #sugerencias, #main-ver #sugerencias-ver {
   width: 100%;
@@ -162,16 +161,19 @@ body.pagina-ver .title {
   object-position: center;
   object-fit: cover;
 }
-.tarjeta-noticia.noticia-cargando {
+.tarjeta-noticia.noticia-cargando,
+#reproductor-container-carga {
   cursor: default;
+  background-size: 200% 100%;
+  animation: noticia-shimmer 1.5s linear infinite;
+}
+.tarjeta-noticia.noticia-cargando {
   background: linear-gradient(
     50deg,
     color-mix(in srgb, var(--t1) 0%, transparent) 30%,
     color-mix(in srgb, var(--t1) 11%, transparent) 50%,
     color-mix(in srgb, var(--t1) 0%, transparent) 70%
   );
-  background-size: 200% 100%;
-  animation: noticia-shimmer 1.5s linear infinite;
 }
 .tarjeta-noticia.noticia-cargando::after {
   display: none;
@@ -186,13 +188,20 @@ body.pagina-ver .title {
   font-weight: bold;
   display: flex;
   gap: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 #main-ver #links > span, #main-ver #links-ver > span {
   opacity: .7;
   color: var(--t1);
+}
+
+/* Textos que se truncan con puntos suspensivos: una sola declaración
+   compartida por todos los que pueden desbordar su contenedor. */
+:is(#main-ver #links, #main-ver #links-ver, #main-ver #btn-volver-anime,
+    #main-ver #btn-volver-anime-ver, .servidor-activo-nombre,
+    .mini-reproductor__titulo, .mini-reproductor__episodio) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 #main-ver .btn-volver {
@@ -203,10 +212,7 @@ body.pagina-ver .title {
 }
 #main-ver #btn-volver-anime,
 #main-ver #btn-volver-anime-ver {
-    text-transform: capitalize;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
+  text-transform: capitalize;
 }
 #main-ver #btn-volver-inicio::before,
 #main-ver #btn-volver-inicio-ver::before {
@@ -288,6 +294,12 @@ body.pagina-ver .title {
 .buttons-container.con-descarga {
   width: fit-content;
 }
+/* Radio "pill" (99px) compartido por todos los botones redondos. */
+:is(#share, #descargar, #btn-estado-episodio, .btn-anterior, .btn-siguiente,
+    .switch-btn .switch, #controles .server-badge) {
+  border-radius: 99px;
+}
+
 .buttons-container, #share {
   display: flex;
   align-items: center;
@@ -297,7 +309,6 @@ body.pagina-ver .title {
 #share, #descargar, #btn-estado-episodio {
   background: color-mix(in srgb, var(--p) 50%, var(--br) 50%);
   border: none;
-  border-radius: 99px;
   width: 31px;
   height: 31px;
   display: flex;
@@ -467,85 +478,85 @@ body.pagina-ver .title {
   }
 }
 #reproductor-container-carga {
-position: absolute;
-inset: 0;
-border-radius: 14px;
-overflow: hidden;
-}
-#reproductor-container-carga {
-  cursor: default;
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  overflow: hidden;
   background: linear-gradient(
     50deg,
     color-mix(in srgb, var(--t1) 0%, transparent) 30%,
     color-mix(in srgb, var(--t1) 8%, transparent) 50%,
     color-mix(in srgb, var(--t1) 0%, transparent) 70%
   );
-  background-size: 200% 100%;
-  animation: noticia-shimmer 1.5s linear infinite;
 }
 
 #reproductor-container-carga::before {
   display: none;
-}
-
-@keyframes noticia-shimmer {
-  from { background-position: 100% 0%; }
-  to { background-position: 0% 100%; }
 }
 /* Servidores: #btn-toggle-servidores (dentro de #controles-switch) abre y
    cierra #controles, la lista que queda bajo los controles del episodio. */
 #btn-toggle-servidores {
   min-width: 161px;
 }
-#btn-toggle-servidores .icon-chevron {
+#btn-toggle-servidores .icon-chevron,
+#btn-toggle-preferencias .icon-chevron {
   width: 16px;
   height: 16px;
-  flex-shrink: 0;
   transition: transform .3s;
 }
-#btn-toggle-servidores[aria-expanded="true"] .icon-chevron {
+#btn-toggle-servidores .icon-chevron {
+  flex-shrink: 0;
+}
+/* Chevron que rota al abrir su panel/desplegable. */
+:is(#btn-toggle-servidores[aria-expanded="true"],
+    #btn-toggle-preferencias[aria-expanded="true"]) .icon-chevron,
+.btn-selector-episodio.open svg {
   transform: rotate(180deg);
 }
 .servidor-activo-nombre {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--t2);
   font-size: .75rem;
   font-weight: 500;
   text-align: right;
 }
 
-/* Menú de servidores: popup hacia arriba sobre el reproductor, igual que
-   .dropdown-capitulos. #btn-toggle-servidores lo abre/cierra. */
-#controles.lista-servidores {
-  position: absolute;
-  bottom: calc(100% + 30px);
-  right: 1rem;
-  width: 160px;
-  max-width: calc(100vw - 2rem);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px;
+/* Superficie común de los paneles que se abren sobre el reproductor:
+   fondo, borde, radio y sombra. */
+:is(#controles.lista-servidores, .drawer-preferencias, .dropdown-capitulos) {
   background-color: var(--p);
   border: 1px solid var(--br);
   border-radius: 14px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  max-height: 320px;
-  overflow-y: auto;
+}
+/* Menú de servidores: popup hacia arriba sobre el reproductor, igual que
+   .dropdown-capitulos. #btn-toggle-servidores lo abre/cierra. */
+#controles.lista-servidores,
+.drawer-preferencias {
+  position: absolute;
+  bottom: calc(100% + 30px);
+  right: 1rem;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
   opacity: 0;
   pointer-events: none;
-  transform: translateY(8px) scale(.98);
   transition: opacity .25s ease, transform .25s ease;
 }
-#controles.lista-servidores:not(.oculto) {
+:is(#controles.lista-servidores, .drawer-preferencias):not(.oculto) {
   opacity: 1;
   pointer-events: auto;
   transform: none;
+}
+#controles.lista-servidores {
+  width: 160px;
+  max-width: calc(100vw - 2rem);
+  gap: 6px;
+  padding: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  transform: translateY(8px) scale(.98);
 }
 #controles.lista-servidores.oculto {
   display: flex;
@@ -602,7 +613,6 @@ overflow: hidden;
   line-height: 1;
   padding: 0px 6px;
   padding-top: 2px;
-  border-radius: 99px;
   border: 1px solid transparent;
   opacity: 0;
   transition: opacity .3s ease;
@@ -807,12 +817,6 @@ body.sin-transicion :is(#mini-reproductor, #PaginaVer.mini-reproductor-activo #v
   min-width: 0;
   gap: .3rem;
   padding: 1rem .6rem 1rem 1rem;
-}
-
-:is(.mini-reproductor__titulo, .mini-reproductor__episodio) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .mini-reproductor__titulo { font-size: .92rem; }
@@ -1038,14 +1042,9 @@ html.video-fs-simulado #video.video--mini {
   height: 24px;
 }
 
-.btn-anterior {
-  border-radius: 99px;
-}
-
 .btn-siguiente {
   flex-direction: row-reverse;
   background: var(--btn);
-  border-radius: 99px;
 }
 .desactivado {
   background: var(--br);
@@ -1056,7 +1055,6 @@ html.video-fs-simulado #video.video--mini {
 .switch-btn .switch {
   width: 36px;
   height: 20px;
-  border-radius: 99px;
   background: rgba(255, 255, 255, .2);
   position: relative;
   flex-shrink: 0;
@@ -1105,33 +1103,13 @@ html.video-fs-simulado #video.video--mini {
   opacity: .45;
 }
 
-/* Drawer de preferencias (Doblado, Maratón, AdBlock) */
+/* Drawer de preferencias (Doblado, Maratón, AdBlock). Comparte posición,
+   superficie y animación con #controles.lista-servidores (ver arriba). */
 .drawer-preferencias {
-  position: absolute;
-  bottom: calc(100% + 30px);
-  right: 1rem;
-  left: auto;
-  transform: none;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
   gap: 8px;
   padding: 10px;
-  background-color: var(--p);
-  border: 1px solid var(--br);
-  border-radius: 14px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(8px);
-  transition: opacity 0.25s ease, transform 0.25s ease;
   min-width: 150px;
-}
-
-.drawer-preferencias:not(.oculto) {
-  opacity: 1;
-  pointer-events: auto;
-  transform: none;
+  transform: translateY(8px);
 }
 
 .drawer-preferencias .switch-btn {
@@ -1172,14 +1150,7 @@ html.video-fs-simulado #video.video--mini {
   mask-position: center;
 }
 
-#btn-toggle-preferencias[aria-expanded="true"] .icon-chevron {
-  transform: rotate(180deg);
-}
-
 #btn-toggle-preferencias .icon-chevron {
-  width: 16px;
-  height: 16px;
-  transition: transform 0.3s ease;
   margin-left: auto;
 }
 
@@ -1202,27 +1173,21 @@ html.video-fs-simulado #video.video--mini {
   height: 16px;
   transition: transform 0.3s ease;
 }
-.btn-selector-episodio.open svg {
-  transform: rotate(180deg);
-}
 .dropdown-capitulos {
   position: absolute !important;
   bottom: calc(100% + 30px);
   left: 1rem;
-  background-color: var(--p);
-  border: 1px solid var(--br);
-  border-radius: 14px;
   max-height: 350px;
   width: 100%;
   max-width: 485px;
   overflow-y: auto;
   z-index: 2;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   padding: 10px;
   opacity: 1;
   pointer-events: auto;
   transform: scale(1);
-  transition: opacity 0.3s ease, bottom 0.3s ease, transform 0.3s ease, width 0.3s ease, max-width 0.3s ease, left 0.3s ease, transform 0.3s ease;
+  transition: opacity 0.3s ease, bottom 0.3s ease, transform 0.3s ease,
+    width 0.3s ease, max-width 0.3s ease, left 0.3s ease;
 }
 .dropdown-capitulos.oculto {
     bottom: calc(100% + 15px);
@@ -1331,9 +1296,9 @@ mask: url('/icons/check-alt.svg') no-repeat center / contain;
   mask-image: url('/icons/next.svg');
 }
 }
-/* Iconos de los switches del drawer de preferencias: misma técnica para
-   los cuatro; solo cambia la máscara de cada botón. */
-.drawer-preferencias .switch-btn::before {
+/* Iconos de los switches del drawer de preferencias y del toggle de
+   servidores: misma base para todos; solo cambia la máscara de cada botón. */
+:is(.drawer-preferencias .switch-btn, #btn-toggle-servidores)::before {
   content: "";
   display: inline-block;
   width: 20px;
@@ -1366,23 +1331,8 @@ mask: url('/icons/check-alt.svg') no-repeat center / contain;
 }
 
 #btn-toggle-servidores::before {
-  content: "";
-  display: inline-block;
-  width: 20px;
-  height: 20px;
-  vertical-align: middle;
-
-  background-color: currentColor;
-
   -webkit-mask-image: url('/icons/servers.svg');
-  -webkit-mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-
   mask-image: url('/icons/servers.svg');
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  mask-position: center;
 }
 
 
