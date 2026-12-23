@@ -554,7 +554,7 @@ body.pagina-ver .title {
   max-width: calc(100vw - 2rem);
   gap: 6px;
   padding: 8px;
-  max-height: 320px;
+  max-height: 270px;
   overflow-y: auto;
   transform: translateY(8px) scale(.98);
 }
