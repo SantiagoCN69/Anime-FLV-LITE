@@ -1618,9 +1618,23 @@ async function cargarAnime(idauxiliar) {
     // servidores por episodio, etc.) también en el render y en la caché.
     const animeConDatosGuardados = fusionarDatosApiConFirestore(anime, firestoreData);
 
+    // El frontend ya tiene ambos lados (doc de Firestore + respuesta de la
+    // API): si el doc no refleja lo que la API devuelve, se avisa al backend
+    // para que re-consulte la fuente y actualice datos-animes. Si está igual,
+    // no se gasta ni una operación de Firestore en el servidor.
+    const docNecesitaSync = !firestoreData || !compararDatos(firestoreData, animeConDatosGuardados);
+    if (docNecesitaSync) {
+      fetch('https://backend-animeflv-lite.onrender.com/api/anime/guardar', {
+        method: 'POST',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: targetId })
+      }).catch(() => {});
+    }
+
     const hayCambios = !compararDatos(cached, animeConDatosGuardados) || !compararDatos(firestoreData, animeConDatosGuardados);
     if (hayCambios) {
-      // La escritura en Firestore la hace el backend al responder /api/anime.
+      // La escritura en Firestore la hace el backend vía /api/anime/guardar.
       actualizarCache(targetId, animeConDatosGuardados);
       renderAnime(animeConDatosGuardados);
     } else if (animeActual && vistosCargados) {

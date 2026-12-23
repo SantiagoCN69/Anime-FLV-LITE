@@ -2709,6 +2709,18 @@ async function cargarEpisodios() {
       throw new Error("La API no devolvió episodios");
     }
 
+    // Este fallback solo corre cuando el doc de Firestore no tenía
+    // episodios (anime nuevo o doc ausente, p. ej. entrada directa por
+    // ?ver= sin pasar por la página de anime): avisar al backend para que
+    // cree/sincronice datos-animes. Si el doc existía, anime.js ya se
+    // encargó de la comparación.
+    fetch('https://backend-animeflv-lite.onrender.com/api/anime/guardar', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: targetId })
+    }).catch(() => {});
+
     const animeData = {
       cover: data.cover || '',
       banner: data.banner || ''
