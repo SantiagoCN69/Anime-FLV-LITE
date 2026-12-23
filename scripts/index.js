@@ -25,11 +25,6 @@ if ('serviceWorker' in navigator) {
         console.error('Error al registrar el Service Worker:', error);
       });
   });
-  
-  // Escuchar cambios en el control del service worker
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    window.location.reload();
-  });
 }
 
 let userID = localStorage.getItem('userID') || "null";
