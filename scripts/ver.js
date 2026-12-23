@@ -2858,6 +2858,56 @@ async function cargarSugerenciasIA() {
   });
 }
 // cargarSugerenciasIA() se invoca desde iniciarVer() por cada anime.
+
+// Noticias y sugerencias IA son secciones al fondo de la página: cargarlas
+// al entrar a /ver gastaba llamadas a la API aunque el usuario nunca
+// bajara del reproductor. Se difieren con IntersectionObserver y solo se
+// piden cuando la sección se acerca al viewport (400px de margen).
+let observerLazyVer = null;
+const callbacksLazyVer = new Map();
+
+function alAcercarSeccionVer(el, callback) {
+  if (!el) return;
+  callbacksLazyVer.set(el, callback);
+  if (typeof IntersectionObserver === 'undefined') {
+    callback();
+    return;
+  }
+  if (!observerLazyVer) {
+    observerLazyVer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) callbacksLazyVer.get(entry.target)?.();
+      }
+    }, { rootMargin: '400px 0px' });
+  }
+  observerLazyVer.observe(el);
+
+  // Si la sección ya está a la vista al navegar (otro anime con el scroll
+  // quieto), el observer no vuelve a disparar: cargar de inmediato. El
+  // check de height evita falsos positivos con la sección oculta
+  // (display:none reporta rect en cero).
+  const rect = el.getBoundingClientRect();
+  if (rect.height > 0 &&
+      rect.top < window.innerHeight + 400 &&
+      rect.bottom > -400) {
+    callback();
+  }
+}
+
+function programarCargasVer() {
+  const contenedorNoticias = document.getElementById('noticias_container');
+  alAcercarSeccionVer(contenedorNoticias?.closest('section') || contenedorNoticias, () => {
+    if (noticiasVerCargadas) return;
+    noticiasVerCargadas = true;
+    manejarNoticias();
+  });
+
+  alAcercarSeccionVer(
+    document.getElementById('sugerencias-ver') || document.getElementById('sugerencias'),
+    () => cargarSugerenciasIA()
+  );
+}
+
 function aplicarFondoAnime(anime) {
   const bannerUrl = anime.banner;
   const portadaUrl = anime.portada || anime.cover;
@@ -4980,11 +5030,8 @@ async function iniciarVer() {
 
   cargarCacheTmdbVidriftPersistida();
 
-  if (!noticiasVerCargadas) {
-    noticiasVerCargadas = true;
-    manejarNoticias();
-  }
-  cargarSugerenciasIA();
+  // Noticias y sugerencias IA se cargan al acercarse al viewport, no al entrar.
+  programarCargasVer();
 
   // Vidrift solo necesita el número de episodio de la URL: se arranca de
   // inmediato, en paralelo con la carga de episodios, sin esperar a Firestore.

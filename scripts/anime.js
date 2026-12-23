@@ -408,6 +408,38 @@ async function cargarSugerenciasIA(anime) {
   });
 }
 
+// Las sugerencias están al final de la ficha: pedirlas en cada render
+// gastaba una llamada a la API de IA aunque el usuario nunca llegara a
+// verlas. Se difieren con IntersectionObserver (400px de margen) y el
+// disparo usa animeActual para tomar siempre la versión más reciente.
+let observerSugerenciasAnime = null;
+
+function programarSugerenciasIA() {
+  const section = document.getElementById('sugerencias');
+  const disparar = () => { if (animeActual) cargarSugerenciasIA(animeActual); };
+  if (!section || typeof IntersectionObserver === 'undefined') {
+    disparar();
+    return;
+  }
+  if (!observerSugerenciasAnime) {
+    observerSugerenciasAnime = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) disparar();
+      }
+    }, { rootMargin: '400px 0px' });
+    observerSugerenciasAnime.observe(section);
+  }
+  // Si la sección ya está a la vista al renderizar (p. ej. re-render con
+  // datos de Firestore/API sin moverse), el observer no redispara.
+  // height > 0 evita falsos positivos con la sección oculta.
+  const rect = section.getBoundingClientRect();
+  if (rect.height > 0 &&
+      rect.top < window.innerHeight + 400 &&
+      rect.bottom > -400) {
+    disparar();
+  }
+}
+
 const BANNER_PESO_MIN_BYTES = 7 * 1024;
 const BANNER_PESO_PROXIES = [
   'https://anizenlite.netlify.app/.netlify/functions/banner-peso',
@@ -653,7 +685,7 @@ if (anime.estado) {
     btn.classList.add('cargado');
   });
   
-  cargarSugerenciasIA(anime);
+  programarSugerenciasIA();
   
   const container = document.querySelector("#capitulos");
 
