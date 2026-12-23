@@ -514,7 +514,6 @@ body.pagina-ver .title {
   transform: rotate(180deg);
 }
 .servidor-activo-nombre {
-  flex: 1;
   min-width: 0;
   color: var(--t2);
   font-size: .75rem;
@@ -1130,7 +1129,7 @@ html.video-fs-simulado #video.video--mini {
 #btn-toggle-preferencias {
   flex: 1;
   min-width: 100px;
-  justify-content: start;
+  gap:1rem
 }
 
 #btn-toggle-preferencias::before {
@@ -1148,10 +1147,6 @@ html.video-fs-simulado #video.video--mini {
   mask-size: contain;
   mask-repeat: no-repeat;
   mask-position: center;
-}
-
-#btn-toggle-preferencias .icon-chevron {
-  margin-left: auto;
 }
 
 .btn-selector-episodio {
