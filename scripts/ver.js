@@ -865,11 +865,16 @@ function offsetsEsquina(esquina) {
 function aplicarPosicionMini() {
   if (!posMini?.esquina || !miniReproductor) return;
   const { x, y } = offsetsEsquina(posMini.esquina);
-  const lim = limitesPosicionMini();
   const estilo = document.documentElement.style;
   // En móvil el ancho ocupa casi toda la pantalla: el horizontal se
   // fuerza al centro para que la tarjeta nunca quede descuadrada.
-  estilo.setProperty("--mini-x", `${mqMovil.matches ? (lim.xMin + lim.xMax) / 2 : x}px`);
+  // Se mide contra innerWidth (ancho real de pantalla): clientWidth
+  // descuenta el scrollbar (~7px por scrollbar-gutter) y eso corría la
+  // tarjeta a la izquierda.
+  const xMovil = miniReproductor.offsetWidth
+    ? (window.innerWidth - miniReproductor.offsetWidth) / 2
+    : (window.innerWidth - 24) / 2;
+  estilo.setProperty("--mini-x", `${mqMovil.matches ? xMovil : x}px`);
   estilo.setProperty("--mini-y", `${y}px`);
   // --mini-shift-y solo existe para despejar la paginación inferior en
   // móvil; en una esquina superior subiría la tarjeta bajo el header.
