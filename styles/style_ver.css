@@ -603,7 +603,6 @@ body.pagina-ver .title {
 /* Etiquetas de calidad/anuncio dentro de cada botón de servidor */
 #controles .server-badge {
   position: absolute;
-  top: 2px;
   right: 0px;
   flex-shrink: 0;
   font-size: .5rem;
@@ -623,7 +622,6 @@ body.pagina-ver .title {
   width: 10px;
   height: 10px;
   right: 6px;
-  top: 6px;
   padding: 0;
   border-radius: 0;
   color: #7dd3fc;
