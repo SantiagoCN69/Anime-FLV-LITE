@@ -233,9 +233,14 @@
   background: none;
 }
 
-#indexpagination.bottom button svg { width: 22px; height: 22px; }
+#indexpagination.bottom button svg,
+#populares-preview .ver-todo-card svg {
+  width: 22px;
+  height: 22px;
+}
 #indexpagination.bottom .active-menu-item::after { display: none; }
-#indexpagination.bottom .active-menu-item {
+#indexpagination.bottom .active-menu-item,
+#populares-preview-titulo:hover {
   color: var(--btn);
 }
 /* ================= LAYOUT ================= */
@@ -300,10 +305,7 @@ body.pagina-amigos:has(.amigos-layout.chat-abierto) #indexpagination.floating ~ 
 /* seccion continuar viendo */
 /* 1. Si el usuario eligió "Principal" (cv-main), ocultamos el del sidebar.
       En anime/ver el bloque siempre se muestra, ignore la preferencia. */
-body.cv-main.pagina-index #continuar-viendo-sidebar {
-  display: none !important;
-}
-/* 2. Si el usuario eligió "Lateral" (cv-sidebar), ocultamos el principal */
+body.cv-main.pagina-index #continuar-viendo-sidebar,
 body.cv-sidebar #section-continuar-viendo {
   display: none !important;
 }
@@ -395,10 +397,6 @@ footer {
   transition: color .2s ease;
 }
 
-#populares-preview-titulo:hover {
-  color: var(--btn);
-}
-
 #populares-preview .anime-card,
 #populares-preview .ver-todo-card {
   flex: 0 0 165px;
@@ -450,11 +448,6 @@ footer {
   transform: translateY(-1px);
 }
 
-#populares-preview .ver-todo-card svg {
-  width: 22px;
-  height: 22px;
-}
-
 /* Inicio ancho: las cuatro secciones son hermanas. El historial ocupa la
    columna derecha desde la primera fila disponible y los carruseles quedan
    a la izquierda. Si el historial es corto, Populares recupera todo el ancho. */
@@ -488,35 +481,28 @@ footer {
 }
 
 /* Sin progreso no reservamos una fila vacía sobre Últimos Episodios. */
-.layout-horizontal #inicio-secciones.sin-continuar #section-ultcaps {
+.layout-horizontal #inicio-secciones.sin-continuar #section-ultcaps,
+.layout-horizontal #inicio-secciones.sin-continuar.historial-compact #section-historial {
   grid-row: 1;
 }
 
-.layout-horizontal #inicio-secciones.sin-continuar #section-populares-preview {
+.layout-horizontal #inicio-secciones.sin-continuar #section-populares-preview,
+.layout-horizontal #inicio-secciones.sin-continuar.historial-compact #section-populares-preview,
+.layout-horizontal #inicio-secciones.continuar-expand.historial-compact #section-historial {
   grid-row: 2;
 }
 
-.layout-horizontal #inicio-secciones.sin-continuar #section-historial {
+.layout-horizontal #inicio-secciones.sin-continuar #section-historial,
+.layout-horizontal #inicio-secciones.historial-compact #section-historial {
   grid-row: 1 / span 2;
 }
 
 /* Si Historial cabe junto a Continuar + Últimos, Populares gana el ancho
    completo en la fila inferior sin solaparse con ninguna tarjeta. */
-.layout-horizontal #inicio-secciones.historial-compact #section-historial {
-  grid-row: 1 / span 2;
-}
-
-.layout-horizontal #inicio-secciones.historial-compact #section-populares-preview {
+.layout-horizontal #inicio-secciones.historial-compact #section-populares-preview,
+.layout-horizontal #inicio-secciones.continuar-expand.historial-compact #section-populares-preview {
   grid-column: 1 / -1;
   grid-row: 3;
-}
-
-.layout-horizontal #inicio-secciones.sin-continuar.historial-compact #section-historial {
-  grid-row: 1;
-}
-
-.layout-horizontal #inicio-secciones.sin-continuar.historial-compact #section-populares-preview {
-  grid-row: 2;
 }
 
 /* Si las tarjetas de "Continuar viendo" no caben en la columna izquierda,
@@ -528,15 +514,6 @@ footer {
 
 .layout-horizontal #inicio-secciones.continuar-expand #section-historial {
   grid-row: 2 / span 2;
-}
-
-.layout-horizontal #inicio-secciones.continuar-expand.historial-compact #section-historial {
-  grid-row: 2;
-}
-
-.layout-horizontal #inicio-secciones.continuar-expand.historial-compact #section-populares-preview {
-  grid-column: 1 / -1;
-  grid-row: 3;
 }
 
 .layout-horizontal #historial {
@@ -708,8 +685,8 @@ footer {
 /* =========================================
    Estilo de las bolitas (Thumbs) - Chrome / Safari / Edge
    ========================================= */
-.slider-dual input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
+.slider-dual input[type="range"]::-webkit-slider-thumb,
+.slider-dual input[type="range"]::-moz-range-thumb {
     height: 20px;
     width: 20px;
     border-radius: 50%;
@@ -722,35 +699,18 @@ footer {
     border: 2px solid #fff;
     transition: transform 0.1s ease;
 }
+.slider-dual input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+}
 
-.slider-dual input[type="range"]::-webkit-slider-thumb:hover {
+.slider-dual input[type="range"]::-webkit-slider-thumb:hover,
+.slider-dual input[type="range"]::-moz-range-thumb:hover {
     transform: scale(1.2); /* Efecto de crecimiento al pasar el mouse */
 }
 
 .slider-dual input[type="range"]:active::-webkit-slider-thumb {
     transform: scale(1.1);
     background-color: var(--btn2);
-}
-
-/* =========================================
-   Estilo de las bolitas (Thumbs) - Firefox
-   ========================================= */
-.slider-dual input[type="range"]::-moz-range-thumb {
-    height: 20px;
-    width: 20px;
-    border-radius: 50%;
-    background-color: var(--btn);
-    cursor: pointer;
-    pointer-events: auto;
-    position: relative;
-    z-index: 1;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
-    border: 2px solid #fff;
-    transition: transform 0.1s ease;
-}
-
-.slider-dual input[type="range"]::-moz-range-thumb:hover {
-    transform: scale(1.2);
 }
 .btn-filtro, #btn-filtrar, #btn-filtrar-av1, .btn-filtro-opcion {
   display: flex;
@@ -910,7 +870,6 @@ nav.filtros {
 }
 
 .btn-filtros {
-  display: none;
   background-color: var(--p);
   color: var(--t1);
   padding: 10px;
@@ -1562,11 +1521,9 @@ color: var(--t1);
     rgba(0, 0, 0, 0.25) 85%
   );
 }
-.hero-btn--primary {
-  flex:1;
-}
+.hero-btn--primary,
 .hero-btn--secondary {
-  flex:1;
+  flex: 1;
 }
 .hero-slider {
   margin-inline: -1rem;
@@ -1831,7 +1788,8 @@ color: var(--t1);
    gestionan su propio margen superior (header fijo) e inline, así que
    se anulan los de .content-section. */
 #PaginaAnime,
-#PaginaVer {
+#PaginaVer,
+#PaginaAmigos {
   margin: 0 !important;
   padding: 0;
   display: block;
@@ -1845,12 +1803,14 @@ color: var(--t1);
    borde/swipe o el toggle del header. Nunca se colapsa y el botón de
    colapsar se oculta. */
 body.pagina-anime .sidebar,
-body.pagina-ver .sidebar {
+body.pagina-ver .sidebar,
+body.pagina-amigos .sidebar {
   transform: translateX(-100%);
   transition: transform .3s ease, opacity .3s ease;
 }
 body.pagina-anime .sidebar.active,
-body.pagina-ver .sidebar.active {
+body.pagina-ver .sidebar.active,
+body.pagina-amigos .sidebar.active {
   transform: translateX(0);
 }
 /* Si el body llega con sidebar-Colapsard desde index, durante la salida
@@ -1858,7 +1818,8 @@ body.pagina-ver .sidebar.active {
    etiquetas): index.js retira la clase recién cuando ya está fuera de
    pantalla, así el cambio a ancho completo no se ve. */
 body.pagina-anime #Colapsar-btn-container,
-body.pagina-ver #Colapsar-btn-container {
+body.pagina-ver #Colapsar-btn-container,
+body.pagina-amigos #Colapsar-btn-container {
   display: none;
 }
 /* Las secciones anime/ver no reciben margen de .content-section:
@@ -1871,7 +1832,8 @@ body.pagina-ver #Busqueda-Resultados {
   margin-top: calc(70px + 1.5rem);
 }
 body.pagina-anime footer,
-body.pagina-ver footer {
+body.pagina-ver footer,
+body.pagina-amigos footer {
   margin-left: 0;
 }
 
@@ -1880,7 +1842,8 @@ body.pagina-ver footer {
    restaurar su display o .active no muestra nada. */
 @media screen and (max-width: 600px) {
   body.pagina-anime .sidebar,
-  body.pagina-ver .sidebar {
+  body.pagina-ver .sidebar,
+  body.pagina-amigos .sidebar {
     display: flex !important;
   }
 }
@@ -1888,15 +1851,17 @@ body.pagina-ver footer {
 /* ===== Ajustes extra en secciones anime/ver ===== */
 /* El icono dinámico del header no aplica en estas páginas. */
 body.pagina-anime #content-section-svg-dynamic,
-body.pagina-ver #content-section-svg-dynamic {
+body.pagina-ver #content-section-svg-dynamic,
+body.pagina-amigos #content-section-svg-dynamic {
   display: none !important;
 }
 
 /* El indicador deslizante del menú no aplica en anime/ver. */
 body.pagina-anime .active-indicator,
-body.pagina-ver .active-indicator {
-  background: linear-gradient(to right, 
-    color-mix(in srgb, transparent 100%, var(--btn) 20%), 
+body.pagina-ver .active-indicator,
+body.pagina-amigos .active-indicator {
+  background: linear-gradient(to right,
+    color-mix(in srgb, transparent 100%, var(--btn) 20%),
     color-mix(in srgb, transparent 0%, var(--btn) 7%) 90%
   ) !important;
 }
@@ -1932,23 +1897,6 @@ html.spa-amigos #PaginaAmigos {
    margen (body.pagina-amigos en amigos.css pone el padding-top del
    header fijo), así que se anulan los de .content-section y el sidebar
    funciona como drawer igual que en anime/ver. */
-#PaginaAmigos {
-  margin: 0 !important;
-  padding: 0;
-  display: block;
-  min-height: 0;
-  transition: unset !important;
-}
-body.pagina-amigos .sidebar {
-  transform: translateX(-100%);
-  transition: transform .3s ease, opacity .3s ease;
-}
-body.pagina-amigos .sidebar.active {
-  transform: translateX(0);
-}
-body.pagina-amigos #Colapsar-btn-container {
-  display: none;
-}
 /* En amigos la navegación es #indexpagination (como en index): el
    sidebar queda como drawer oculto y el toggle del header no aplica. */
 body.pagina-amigos #menu-toggle {
@@ -1958,18 +1906,6 @@ body.pagina-amigos #Busqueda-Resultados {
   margin-left: 2rem;
   margin-top: 1rem;
 }
-body.pagina-amigos footer {
-  margin-left: 0;
-}
-body.pagina-amigos #content-section-svg-dynamic {
-  display: none !important;
-}
-body.pagina-amigos .active-indicator {
-  background: linear-gradient(to right,
-    color-mix(in srgb, transparent 100%, var(--btn) 20%),
-    color-mix(in srgb, transparent 0%, var(--btn) 7%) 90%
-  ) !important;
-}
 body.pagina-amigos:has(.sidebar.active) header {
   background: var(--b);
   border-color: var(--br);
@@ -1978,10 +1914,6 @@ body.pagina-amigos:has(.sidebar.active) header {
   body.pagina-anime #Busqueda-Resultados,
   body.pagina-ver #Busqueda-Resultados {
     margin-top: calc(70px + 1rem);
-  }
-
-  body.pagina-amigos .sidebar {
-    display: flex !important;
   }
 }
 

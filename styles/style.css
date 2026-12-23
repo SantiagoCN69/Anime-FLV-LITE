@@ -3,12 +3,12 @@
 
 /* Aplicamos la animación solo a los elementos que NO tengan la clase .no-animation */
 
-.animaciones-off *, .animaciones-off *::before, .animaciones-off *::after {
-  animation: none !important;
-  transition: none !important;
-  backdrop-filter: unset !important;
-}
-.animaciones-off, .animaciones-off::before, .animaciones-off::after {
+.animaciones-off,
+.animaciones-off *,
+.animaciones-off::before,
+.animaciones-off::after,
+.animaciones-off *::before,
+.animaciones-off *::after {
   animation: none !important;
   transition: none !important;
   backdrop-filter: unset !important;
@@ -18,9 +18,6 @@
 }
 .animaciones-off #indexpagination.floating {
   background: var(--b)
-}
-.animaciones-off .filtro-opciones {
-  background: var(--br);
 }
 .animaciones-off .search-active #btn-search {
   display: none !important;
@@ -227,12 +224,8 @@ body.pagina-ver:not(.animaciones-off) header {
   background: var(--b) !important;
   backdrop-filter: none !important;
 }
-.scrolled {
-  background: rgba(var(--bgti), .7) !important;
-  -webkit-backdrop-filter: blur(30px) !important;
-  backdrop-filter: blur(30px) !important;
-}
-.scrolled:not(.floating), header.search-active {
+.scrolled,
+header.search-active {
   background: rgba(var(--bgti), .7) !important;
   -webkit-backdrop-filter: blur(30px) !important;
   backdrop-filter: blur(30px) !important;
@@ -306,9 +299,6 @@ header #busqueda{
   margin-right: 10px;
   white-space: nowrap;
   transition: color .3s, filter .3s;
-}
-.btn-header:hover {
-  color: var(--t1);
 }
 #btn-index:hover::before, #btn-directorio:hover::before {
   background-color: var(--t1);
@@ -426,11 +416,6 @@ header div {
     top: 0;
    z-index: 1;
   }
-  .search-active .search {
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
   #btn-search, #btn-close-search {
     display: block;
     
@@ -474,6 +459,7 @@ header.search-active #menu-toggle {
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
+.search-active .search,
 header.search-active .search {
   opacity: 1;
   transform: translateY(0);
@@ -574,9 +560,6 @@ body:has(header.search-active) .logout-modal {
 #menu-toggle.active span:nth-child(2) { opacity: 0; }
 #menu-toggle.active span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
 
-.sidebar::-webkit-scrollbar {
-  display: none;
-}
 /* Sidebar (barra lateral izquierda) */
 .sidebar {
   background: rgba(var(--bgti), .7) !important; 
@@ -675,14 +658,10 @@ body:has(header.search-active) .logout-modal {
   font-family: 'Oxanium', sans-serif;
 }
 
-.sidebar li:not(:has(> a)):hover, .sidebar li a:hover {
-
-  opacity: 1;
-}
-
-
+.sidebar li:not(:has(> a)):hover,
+.sidebar li a:hover,
 .sidebar li:not(:has(> a)).active-menu-item {
-  opacity: 1
+  opacity: 1;
 }
 
 .sidebar .active-indicator {
@@ -700,9 +679,6 @@ body:has(header.search-active) .logout-modal {
   pointer-events: none;
 }
 
-.active-indicator.visible {
-  opacity: 1;
-}
 .sidebar h2 {
   font-size: 1.2rem;
   color: var(--t1);
@@ -783,7 +759,6 @@ main {
   margin-inline: 2rem;
   margin-bottom: 2.5rem;
   flex-grow: 1;
-  display: block;
   border-radius: 3px;
   min-height: calc(100dvh - 267px);
   position: relative;
@@ -801,9 +776,7 @@ body.sin-transicion .sidebar {
   transition: none !important;
 }
 /* Ocultar secciones */
-.hidden {
-  display: none !important;
-}
+.hidden,
 [hidden] {
   display: none !important;
 }
@@ -1082,11 +1055,6 @@ body.sin-transicion .sidebar {
     display: none !important;
   }
 }
-.header-section1 {
-  display: flex;
-  flex-direction: column;
-  /* padding-left: 15px; */
-}
 /* .header-section1::before {
   content: "";
   width: 4px;
@@ -1139,17 +1107,13 @@ section.content-section h2:first-of-type.cargado::after {
     display: none;
   }
 }
-#busqueda-h2::after, #popularesh2::after {display: none;}
+#busqueda-h2::after,
+#popularesh2::after,
 #Ultimos-Episodios h2:first-of-type::after {
   display: none;
 }
-#busqueda-h2::after, #popularesh2::after {display: none;}
 
 /* Estilos para el bloque "Continuar viendo" */
-.sidebar h2 {
-  margin-bottom: 1rem;
-
-}
 #continuar-viendo-sidebar {
   border-top: 1px solid var(--br);
   height: auto;
@@ -1331,9 +1295,6 @@ a.btn-buscar-ia:hover {
 }
 
 
-#ultimos-episodios {
-  position: relative;
-}
 .anime-card {
   position: relative;
   cursor: pointer;
@@ -1607,16 +1568,8 @@ a.btn-buscar-ia:hover {
   font-family: 'JetBrains Mono', monospace;
 }
 
-.anime-card .card-badges .estado {
-  color: var(--t1);
-}
-
 .anime-card .card-badges .estado:has(img[src="/icons/circle-blue.svg"]) {
   color: #63e6be;
-}
-
-.anime-card .card-badges .estado:has(img[src="/icons/circle.svg"]) {
-  color: #ff6b6b;
 }
 
 .anime-card .card-badges .estado:has(img[src="/icons/circle-yellow.svg"]) {
@@ -1627,7 +1580,8 @@ a.btn-buscar-ia:hover {
   color: #fff479;
 }
 
-.anime-card .card-badges .type {
+.anime-card .card-badges .type,
+.btn-borrar-todo svg {
   color: var(--t2);
 }
 
@@ -1673,6 +1627,7 @@ a.btn-buscar-ia:hover {
 }
 
 
+.header-section1,
 .anime-card a {
   display: flex;
   flex-direction: column;
@@ -1698,11 +1653,7 @@ a.btn-buscar-ia:hover {
    móvil; con navegación de header (nav-pc) se mantiene el ancho de 313px
    del popover y solo pasa a ancho completo en el breakpoint móvil (600px). */
 @media (max-width: 600px) {
-  body.nav-sidebar .busquedas-recientes-dropdown {
-    width: calc(100vw - 2rem);
-  }
-}
-@media (max-width: 600px) {
+  body.nav-sidebar .busquedas-recientes-dropdown,
   body.nav-pc .busquedas-recientes-dropdown {
     width: calc(100vw - 2rem);
   }
@@ -1739,10 +1690,6 @@ h4 {
   }
 }
 
-.busquedas-titulo svg {
-  color: var(--t1);
-}
-
 /* Botón "Borrar todo" */
 .btn-borrar-todo {
   padding: 4px 8px;
@@ -1756,15 +1703,12 @@ h4 {
   font-weight: 500;
 }
 
-.btn-borrar-todo svg {
-  color: var(--t2);
-}
-
 .btn-borrar-todo:hover {
   background-color: rgba(255, 0, 0, 0.2);
   color: #ff6b6b;
 }
 
+.anime-card .card-badges .estado:has(img[src="/icons/circle.svg"]),
 .btn-borrar-todo:hover svg {
   color: #ff6b6b;
 }
@@ -1873,10 +1817,6 @@ h4 {
   gap: 8px;
 }
 
-.tendencias-titulo svg {
-  color: var(--t1);
-}
-
 .tendencias-tags {
   display: flex;
   flex-wrap: wrap;
@@ -1899,7 +1839,6 @@ h4 {
 
 .tendencia-tag:hover {
   background: color-mix(in srgb, var(--btn) 30%, transparent) !important;
-  color: var(--t1);
 }
 
 .tendencia-tag::before {
@@ -2149,9 +2088,6 @@ h4 {
   }
 }
 
-#sugerencias-sin-resultados h2:after {
-  content: unset !important;
-}
 #anime-grid-sin-resultados {
   overflow-x: auto !important;
   overflow-y: hidden !important;
@@ -2207,18 +2143,16 @@ h4 {
 
 /* Keyframes para ejecutar el desplazamiento de coordenadas del fondo */
 @keyframes moverFondoGradient {
-  0% {
+  0%, 100% {
     background-position: 0% 50%;
   }
   50% {
     background-position: 100% 50%;
   }
-  100% {
-    background-position: 0% 50%;
-  }
 }
 
-.recomendaciones-ia-busqueda .sugerencias-header {
+.recomendaciones-ia-busqueda .sugerencias-header,
+.sidebar h2 {
   margin-bottom: 1rem;
 }
 
@@ -2227,6 +2161,7 @@ h4 {
   font-size: 1.5rem;
 }
 
+#sugerencias-sin-resultados h2:after,
 .recomendaciones-ia-busqueda h2:after {
   content: unset !important;
 }
@@ -2343,7 +2278,8 @@ h4 {
    tras un click y dejaba los botones visibles al salir el mouse), con
    degradado oscuro en los bordes.
    utils.js marca el wrapper con .is-at-start / .is-at-end según el scroll. */
-.scroll-carousel {
+.scroll-carousel,
+#ultimos-episodios {
   position: relative;
 }
 
@@ -2369,7 +2305,8 @@ h4 {
 }
 
 .scroll-carousel:hover .scroll-btn,
-.scroll-carousel:has(.scroll-btn:focus-visible) .scroll-btn {
+.scroll-carousel:has(.scroll-btn:focus-visible) .scroll-btn,
+.hoja-fondo.visible {
   opacity: 1;
   pointer-events: auto;
 }
@@ -2415,6 +2352,7 @@ h4 {
   background: linear-gradient(to left, color-mix(in srgb, var(--b) 85%, transparent), transparent);
 }
 
+.active-indicator.visible,
 .scroll-carousel:hover::before,
 .scroll-carousel:has(.scroll-btn:focus-visible)::before,
 .scroll-carousel:hover::after,
@@ -2478,10 +2416,6 @@ h4 {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
-}
-
-.pildora.clicable {
-  cursor: pointer;
 }
 
 .pildora.saliendo {
@@ -2759,11 +2693,6 @@ footer ul a {
     transition: color .2s ease, text-decoration-color .2s ease;
 }
 
-footer ul a:hover,
-footer ul a:focus-visible {
-    color: var(--t1);
-}
-
 footer ul li.solo-movil {
     display: none;
 }
@@ -2783,7 +2712,8 @@ footer button {
     gap: 8px;
 }
 
-footer button:hover {
+footer button:hover,
+.animaciones-off .filtro-opciones {
     background: var(--br);
 }
 
@@ -3233,10 +3163,6 @@ textarea {
   color: #53bdeb;
 }
 
-.amigo-info-pie .ultimo-checks svg {
-  display: block;
-}
-
 /* Avatar "user-add" para el item de solicitudes pendientes: círculo
    tintado con el icono SVG en currentColor. */
 .amigo-avatar-add {
@@ -3309,10 +3235,6 @@ textarea {
   border-radius: 16px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
   touch-action: pan-y;
-}
-
-.animaciones-off .hoja {
-  background: var(--b);
 }
 
 .hoja-cabeza {
@@ -3436,11 +3358,6 @@ textarea {
   pointer-events: none;
 }
 
-.hoja-fondo.visible {
-  opacity: 1;
-  pointer-events: auto;
-}
-
 .hoja-fondo.hoja-fondo-anclada {
   position: absolute;
   z-index: 30;
@@ -3531,11 +3448,6 @@ textarea {
   background: #c93a3f;
 }
 
-.menu-quitar-botones .menu-quitar-accion:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 .menu-quitar-toast {
   position: fixed;
   left: 50%;
@@ -3578,11 +3490,6 @@ textarea {
   color: var(--btn);
   cursor: pointer;
   border-radius: 8px;
-}
-
-.menu-quitar-toast-deshacer:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 /* En iOS la pulsación larga sobre un <a> muestra la vista previa del
@@ -3641,6 +3548,7 @@ textarea {
 
 /* Con animaciones off el blur se desactiva globalmente; el fondo
    queda opaco como .animaciones-off .hoja. */
+.animaciones-off .hoja,
 .animaciones-off .busquedas-recientes-dropdown,
 .animaciones-off .logout-modal {
   background: var(--b);
@@ -3763,6 +3671,7 @@ textarea {
 }
 
 /* La fila completa abre el chat; solo el botón envía el anime/cap. */
+.pildora.clicable,
 .amigos-popover-amigo {
   cursor: pointer;
 }
@@ -3784,7 +3693,9 @@ textarea {
   flex-shrink: 0;
 }
 
-.amigos-popover-enviar:disabled {
+.amigos-popover-enviar:disabled,
+.menu-quitar-botones .menu-quitar-accion:disabled,
+.menu-quitar-toast-deshacer:disabled {
   opacity: 0.6;
   cursor: default;
 }
@@ -4113,9 +4024,14 @@ textarea {
   white-space: nowrap;
   transition: color .2s ease, background-color .2s ease;
 }
-.header-nav-link:hover {
-  color: var(--t1);
-}
+/* color: var(--t1) compartido por hovers/estados de texto e iconos. */
+.btn-header:hover,
+.anime-card .card-badges .estado,
+.busquedas-titulo svg,
+.tendencias-titulo svg,
+footer ul a:hover,
+footer ul a:focus-visible,
+.header-nav-link:hover,
 .header-nav-link.active {
   color: var(--t1);
 }
@@ -4125,9 +4041,6 @@ textarea {
   transition: transform .2s ease-in-out, background-color .2s ease;
   text-decoration: none;
   display: none;
-}
-body.nav-pc #btn-listas {
-  display: flex;
 }
 #btn-listas svg {
   width: 24px;
@@ -4140,10 +4053,12 @@ body.nav-pc #btn-listas {
 }
 
 /* En PC el buscador funciona como desplegable, igual que en móvil. */
+.amigo-info-pie .ultimo-checks svg,
 body.nav-pc #btn-search,
 body.nav-pc #btn-close-search {
   display: block;
 }
+body.nav-pc #btn-listas,
 body.nav-pc #btn-search {
   display: flex;
 }
@@ -4313,10 +4228,6 @@ body.nav-pc #setting-row-sidebar-colap {
   body.nav-pc #btn-login {
     width: 40px;
     height: 40px;
-  }
-  body.nav-pc #btn-listas svg {
-    width: 24px;
-    height: 24px;
   }
   body.nav-pc #btn-login img {
     width: 28px;

@@ -813,13 +813,19 @@ svg.cta__play {
   display: flex;
   gap: 10px;
 }
+#filtro-caps,
+#filtro-caps2 button,
+#filtro-episodio {
+  filter: brightness(1.2);
+  border-radius: 24px;
+  color: var(--t1);
+}
+
 #filtro-caps {
   height: 41px;
   display: flex;
   gap: 8px;
   justify-content: space-between;
-  filter: brightness(1.2);
-  border-radius: 24px;
 }
 
 .btn-filtro-cap {
@@ -1203,10 +1209,6 @@ svg.cta__play {
   transition: background-color 0.2s;
 }
 
-.ep-visto .episode-thumb {
-  opacity: 1;
-}
-
 .ep-visto .icon-eye::before, .ep-no-visto .icon-eye::before {
   content: "";
   width: 18px;
@@ -1228,12 +1230,10 @@ svg.cta__play {
 }
 .play-icon-anime {
   border: none !important;
-}
-.play-icon-anime {
-   background-image: url('../icons/play.svg');
+  background-image: url('../icons/play.svg');
   background-repeat: no-repeat;
   background-position: center;
-  background-size: contain; 
+  background-size: contain;
   transform: translateX(50%);
   top: calc((125px - 60px) / 2);
   right: 50%;
@@ -1716,11 +1716,6 @@ z-index: 0;
   pointer-events: none;
 }
 }
-/* Ocultar botones por defecto */
-#btn-search-episodio,
-#btn-close-search-episodio {
-  display: none;
-}
 @media screen and (max-width: 600px) {
   #btn-search-episodio, #btn-close-search-episodio {
     display: flex !important;
@@ -1756,10 +1751,8 @@ z-index: 0;
   .header-caps.search-active #btn-search-episodio {
     transform: translateX(60px);
   }
-  .header-caps.search-active #btn-invertir-caps {
-    transform: translateX(-1000%);
-  }
-  .header-caps.search-active  #filtro-caps {
+  .header-caps.search-active #btn-invertir-caps,
+  .header-caps.search-active #filtro-caps {
     transform: translateX(-1000%);
   }
 
@@ -1787,7 +1780,8 @@ z-index: 0;
   }
 
   /* Estilo botón cerrar */
-  #btn-close-search-episodio {
+  #btn-close-search-episodio,
+  #btn-search-episodio {
     background: none;
     border: none;
     cursor: pointer;
@@ -1795,13 +1789,26 @@ z-index: 0;
     align-items: center;
   }
 
-  #btn-close-search-episodio::before {
+  #btn-search-episodio {
+    justify-content: center;
+  }
+
+  #btn-close-search-episodio::before,
+  #btn-search-episodio::before {
     content: "";
     width: 20px;
     height: 20px;
     background-color: var(--t1);
-    -webkit-mask: url('../icons/close.svg') no-repeat center / contain;
-    mask: url('../icons/close.svg') no-repeat center / contain;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    -webkit-mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+  }
+  #btn-close-search-episodio::before {
+    -webkit-mask-image: url('../icons/close.svg');
+    mask-image: url('../icons/close.svg');
   }
 
   /* Input */
@@ -1812,23 +1819,10 @@ z-index: 0;
   }
 
   /* Botón lupa */
-  #btn-search-episodio {
-    background: none;
-    border: none;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  #btn-search-episodio::before {
+    -webkit-mask-image: url('../icons/search.svg');
+    mask-image: url('../icons/search.svg');
   }
-
-#btn-search-episodio::before {
-  content: '';
-  width: 20px;
-  height: 20px;
-  background-color: var(--t1); /* Color del SVG */
-  -webkit-mask: url('../icons/search.svg') no-repeat center / contain;
-  mask: url('../icons/search.svg') no-repeat center / contain;
-}
 }
 
 
