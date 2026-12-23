@@ -572,6 +572,7 @@ overflow: hidden;
   background: transparent;
   color: var(--t1);
   font-family: 'Zen Kaku Gothic New', sans-serif;
+  font-weight: 600;
   font-size: .8rem;
   white-space: nowrap;
   cursor: pointer;
@@ -1140,7 +1141,6 @@ html.video-fs-simulado #video.video--mini {
   height: 44px;
   background: transparent;
   padding-block: 10px;
-  font-weight: 100;
 }
 @media (hover: hover) {
   .drawer-preferencias .switch-btn:hover:not(:disabled),
