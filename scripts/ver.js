@@ -1245,7 +1245,11 @@ function crearMiniReproductor() {
       return;
     }
     const seccion = e.target.closest("#main-ver > section:first-child");
-    toque = seccion && e.touches.length === 1
+    // Los paneles (capítulos, servers, opciones) son superficie propia:
+    // un swipe que nace dentro de ellos nunca es "volver", aunque el
+    // panel esté arriba o no tenga scroll.
+    const dentroDePanel = e.target.closest(PANELES_SCROLL_VER);
+    toque = seccion && !dentroDePanel && e.touches.length === 1
       ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
       : null;
   }, { passive: true, capture: true });

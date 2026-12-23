@@ -2130,6 +2130,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // un swipe sobre ellos no debe abrir el drawer (igual que idsRestringidos
     // de sidebar.js en las páginas originales).
     '#capitulos', '#animes-relacionados', '#noticias_container', '#controles',
+    '#dropdown-capitulos', '#drawer-preferencias',
     '#generos', '#anime-grid-sugerencias', '#anime-grid-sugerencias-ver', '#pildora-temporal', '#botones-estados-sp', '#mini-reproductor', '#mini-amigos',
     // Chat de amigos: deslizar mensajes no debe abrir el drawer.
     '#chat-activo', '#day-buttons'
