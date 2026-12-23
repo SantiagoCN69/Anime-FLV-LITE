@@ -29,11 +29,16 @@
   overflow: hidden;
 }
 
-.setting-row {
+.setting-row,
+.setting-link {
   display: flex;
   align-items: center;
   padding: 20px;
   border-bottom: 1px solid var(--b);
+}
+.setting-row:last-child,
+.setting-link:last-child {
+  border-bottom: none;
 }
 
 /* La fila de una opción binaria también es su etiqueta: toda el área activa el control. */
@@ -41,24 +46,11 @@
   cursor: pointer;
 }
 
-
-.setting-row:last-child {
-  border-bottom: none;
-}
-
 /* Filas-enlace de la sección "Acerca de": toda la fila es un <a>. */
 .setting-link {
-  display: flex;
-  align-items: center;
-  padding: 20px;
-  border-bottom: 1px solid var(--b);
   text-decoration: none;
   color: inherit;
   transition: background-color 0.2s ease;
-}
-
-.setting-link:last-child {
-  border-bottom: none;
 }
 
 .setting-link:hover {
@@ -136,17 +128,14 @@
   transition: all 0.2s;
 }
 
-.btn-outline:hover {
+.btn-outline:hover,
+.btn-outline.danger:hover {
   filter: brightness(1.2);
 }
 
 .btn-outline.danger {
   color: var(--btn2);
   background: color-mix(in srgb, var(--btn2) 10%, transparent);
-}
-
-.btn-outline.danger:hover {
-  filter: brightness(1.2);
 }
 
 /* Select Personalizado */
@@ -167,7 +156,8 @@
   min-width: 130px;
 }
 
-.custom-select:focus {
+.custom-select:focus,
+.nombre-modal-caja input:focus {
   border-color: var(--btn);
 }
 
@@ -335,10 +325,6 @@
   font: inherit;
   font-size: 0.95rem;
   outline: none;
-}
-
-.nombre-modal-caja input:focus {
-  border-color: var(--btn);
 }
 
 .nombre-modal-botones {

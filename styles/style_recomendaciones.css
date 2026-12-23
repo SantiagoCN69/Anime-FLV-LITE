@@ -60,12 +60,12 @@ h1.Recomendaciones-section-title {
   flex: 1;
   min-width: 0;
 }
-.favoritos h3{
-  color: var(--t1);
-  border-color: var(--t1);
-}
+.favoritos h3,
 .personalizadas h3 {
   color: var(--t1);
+}
+.favoritos h3 {
+  border-color: var(--t1);
 }
 
 .grid-animes.Recomendaciones {
@@ -152,7 +152,8 @@ h1.Recomendaciones-section-title {
   align-items: center;
 }
 
-.sugerencia-aleatoria {
+.sugerencia-aleatoria,
+.toggle-sugerencias {
   /* flex: 1;
   min-width: 200px;
   min-height: 56px; */
@@ -179,21 +180,9 @@ h1.Recomendaciones-section-title {
   filter: brightness(1.2);
 }
 
-.toggle-sugerencias {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 0.5rem 1rem;
-  border-radius: 20px;
-  font-size: 0.9rem;
-  transition: all 0.3s ease;
-  color: var(--t1);
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(8px);
-  cursor: pointer;
-}
-
-.toggle-sugerencias:hover {
+.toggle-sugerencias:hover,
+.sugerencia-fija:hover,
+.sugerencia-aleatoria:hover {
   color: var(--t2);
   border-color: var(--btn);
   transform: translateY(-2px);
@@ -205,12 +194,6 @@ h1.Recomendaciones-section-title {
   gap: 0.5rem;
   width: 100%;
   margin-top: 0.5rem;
-}
-.sugerencia-fija:hover,
-.sugerencia-aleatoria:hover {
-  color: var(--t2);
-  border-color: var(--btn);
-  transform: translateY(-2px);
 }
 
 .svg-carga-girando {

@@ -353,7 +353,8 @@
   text-transform: uppercase;
 }
 
-.schedule-meta {
+.schedule-meta,
+.schedule-ep-group {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -361,10 +362,6 @@
 }
 
 .schedule-ep-group {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
   flex-wrap: wrap;
 }
 
@@ -410,7 +407,8 @@
   }
 
   .schedule-sidebar,
-  .schedule-content {
+  .schedule-content,
+  .header-schedule > div:first-child {
     min-width: 0;
   }
 
@@ -429,10 +427,6 @@
     -ms-overflow-style: none;
   }
 
-  .day-buttons::-webkit-scrollbar {
-    display: none;
-  }
-
   .btn-day {
     justify-content: center;
     flex: 0 0 auto;
@@ -449,10 +443,8 @@
 
   /* En móvil el contador está oculto: si el día no es hoy, .day-meta queda
      vacío pero sigue ocupando el gap y descuadra el centrado del nombre. */
-  .btn-day .day-meta:not(:has(.day-hoy)) {
-    display: none;
-  }
-
+  .day-buttons::-webkit-scrollbar,
+  .btn-day .day-meta:not(:has(.day-hoy)),
   .anime-count {
     display: none;
   }
@@ -460,10 +452,6 @@
   .header-schedule {
     flex-wrap: wrap;
     gap: 0.75rem;
-  }
-
-  .header-schedule > div:first-child {
-    min-width: 0;
   }
 
   .schedule-search {

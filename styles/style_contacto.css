@@ -46,8 +46,11 @@
 }
 
 /* Tabs */
-.form-tabs {
+.form-tabs,
+.form-actions {
     display: flex;
+}
+.form-tabs {
     gap: 0.5rem;
     margin-bottom: 2rem;
     background-color: var(--b);
@@ -85,13 +88,16 @@
     font-weight: 600;
 }
 
-.tab-btn svg {
+.tab-btn svg,
+.btn-submit svg,
+.btn-reset svg {
     width: 20px;
     height: 20px;
 }
 
 /* Form groups */
-.form-group {
+.form-group,
+.checkbox-group {
     margin-bottom: 1.5rem;
 }
 
@@ -160,10 +166,6 @@
 }
 
 /* Checkbox */
-.checkbox-group {
-    margin-bottom: 1.5rem;
-}
-
 .checkbox-label {
     display: flex !important;
     align-items: center;
@@ -225,7 +227,8 @@
 }
 
 .form-error:empty,
-.form-success:empty {
+.form-success:empty,
+span[data-fs-error]:empty {
     display: none;
 }
 
@@ -243,10 +246,6 @@ span[data-fs-error] {
     min-height: 1.2em;
 }
 
-span[data-fs-error]:empty {
-    display: none;
-}
-
 /* Invalid fields */
 input[aria-invalid="true"],
 select[aria-invalid="true"],
@@ -262,7 +261,6 @@ textarea[aria-invalid="true"]:focus {
 
 /* Botones */
 .form-actions {
-    display: flex;
     gap: 1rem;
     margin-top: 2rem;
 }
@@ -309,12 +307,6 @@ textarea[aria-invalid="true"]:focus {
     background-color: var(--p);
     color: var(--t1);
     border-color: var(--btn);
-}
-
-.btn-submit svg,
-.btn-reset svg {
-    width: 20px;
-    height: 20px;
 }
 
 
@@ -450,10 +442,7 @@ textarea[aria-invalid="true"]:focus {
     }
     
 
-    .form-tabs {
-        flex-direction: column;
-    }
-    
+    .form-tabs,
     .form-actions {
         flex-direction: column;
     }

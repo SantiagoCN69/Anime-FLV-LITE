@@ -243,7 +243,8 @@ body.no-user .amigos-buscador input {
 
 /* ----- Resultados de búsqueda / solicitudes ----- */
 .resultado-usuario,
-.solicitud-item {
+.solicitud-item,
+.amigo-skeleton {
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -288,7 +289,8 @@ body.no-user .amigos-buscador input {
   flex-shrink: 0;
 }
 
-.btn-agregar-amigo:disabled {
+.btn-agregar-amigo:disabled,
+.btn-solicitud:disabled {
   opacity: 0.5;
   cursor: default;
 }
@@ -328,19 +330,17 @@ body.no-user .amigos-buscador input {
   font-size: 0.85rem;
 }
 
-.btn-solicitud.aceptar {
+.btn-solicitud.aceptar,
+.acp-elegir.activo {
   background: var(--btn);
   color: #fff;
 }
 
-.btn-solicitud.rechazar {
+.btn-solicitud.rechazar,
+.modal-confirmar-botones button:not(.peligro),
+.invita-botones button.invita-ignorar {
   background: color-mix(in srgb, var(--t1) 10%, transparent);
   color: var(--t1);
-}
-
-.btn-solicitud:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 .amigos-vacio {
@@ -369,13 +369,6 @@ body.no-user .amigos-buscador input {
 @keyframes amigos-shimmer {
   from { background-position: 100% 0%; }
   to { background-position: 0% 100%; }
-}
-
-.amigo-skeleton {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.6rem 0.7rem;
 }
 
 .amigo-skeleton .sk-circle {
@@ -536,11 +529,15 @@ body.no-user .amigos-buscador input {
   transition: filter 0.15s;
 }
 
-.btn-bajar-mensajes:hover {
+.btn-bajar-mensajes:hover,
+#btn-enviar-mensaje:hover,
+.modal-confirmar-botones button.peligro:hover,
+.invita-botones button.invita-agregar:hover {
   filter: brightness(1.12);
 }
 
-.btn-bajar-mensajes.hidden {
+.btn-bajar-mensajes.hidden,
+.badge-nuevos-mensajes.hidden {
   display: none;
 }
 
@@ -561,10 +558,6 @@ body.no-user .amigos-buscador input {
   align-items: center;
   justify-content: center;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-}
-
-.badge-nuevos-mensajes.hidden {
-  display: none;
 }
 
 .chat-header {
@@ -617,7 +610,9 @@ body.no-user .amigos-buscador input {
   transition: background 0.15s;
 }
 
-#btn-volver-amigos:hover {
+#btn-volver-amigos:hover,
+.chat-menu-item:hover,
+.acp-sin-portada {
   background: color-mix(in srgb, var(--t1) 8%, transparent);
 }
 
@@ -714,10 +709,6 @@ body.no-user .amigos-buscador input {
   cursor: pointer;
   text-align: left;
   transition: background 0.15s;
-}
-
-.chat-menu-item:hover {
-  background: color-mix(in srgb, var(--t1) 8%, transparent);
 }
 
 .chat-menu-item.peligro {
@@ -1030,10 +1021,6 @@ body.no-user .amigos-buscador input {
   flex-shrink: 0;
 }
 
-.acp-sin-portada {
-  background: color-mix(in srgb, var(--t1) 8%, transparent);
-}
-
 .acp-cuerpo {
   flex: 1;
   min-width: 0;
@@ -1094,11 +1081,6 @@ body.no-user .amigos-buscador input {
 .acp-enviar {
   background: var(--btn2);
   border: none;
-  color: #fff;
-}
-
-.acp-elegir.activo {
-  background: var(--btn);
   color: #fff;
 }
 
@@ -1261,10 +1243,6 @@ color-mix(in srgb, var(--br) 40%, var(--p));
   transition: filter 0.15s, transform 0.15s;
 }
 
-#btn-enviar-mensaje:hover {
-  filter: brightness(1.12);
-}
-
 #btn-enviar-mensaje:active {
   transform: scale(0.94);
 }
@@ -1376,17 +1354,21 @@ color-mix(in srgb, var(--br) 40%, var(--p));
 }
 
 /* ----- Modal de confirmación (eliminar amigo) ----- */
-.modal-confirmar {
+.modal-confirmar,
+.invita-modal {
   position: fixed;
   inset: 0;
-  z-index: 1200;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 1rem;
 }
+.modal-confirmar {
+  z-index: 1200;
+}
 
-.modal-confirmar-fondo {
+.modal-confirmar-fondo,
+.invita-fondo {
   position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.55);
@@ -1394,14 +1376,17 @@ color-mix(in srgb, var(--br) 40%, var(--p));
   -webkit-backdrop-filter: blur(6px);
 }
 
-.modal-confirmar-caja {
+.modal-confirmar-caja,
+.invita-caja {
   position: relative;
-  width: min(360px, 100%);
   background: var(--p);
   border-radius: 18px;
   padding: 1.4rem 1.3rem 1.1rem;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
   animation: modal-confirmar-entrar 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.modal-confirmar-caja {
+  width: min(360px, 100%);
 }
 
 @keyframes modal-confirmar-entrar {
@@ -1441,12 +1426,8 @@ color-mix(in srgb, var(--br) 40%, var(--p));
   transition: filter 0.15s, background 0.15s;
 }
 
-.modal-confirmar-botones button:not(.peligro) {
-  background: color-mix(in srgb, var(--t1) 10%, transparent);
-  color: var(--t1);
-}
-
-.modal-confirmar-botones button:not(.peligro):hover {
+.modal-confirmar-botones button:not(.peligro):hover,
+.invita-botones button.invita-ignorar:hover {
   filter: brightness(1.15);
 }
 
@@ -1455,42 +1436,19 @@ color-mix(in srgb, var(--br) 40%, var(--p));
   color: #fff;
 }
 
-.modal-confirmar-botones button.peligro:hover {
-  filter: brightness(1.12);
-}
-
-.modal-confirmar-botones button:disabled {
+.modal-confirmar-botones button:disabled,
+.invita-botones button:disabled {
   opacity: 0.6;
   cursor: wait;
 }
 
 /* ----- Modal de invitación por enlace (?invita=) ----- */
 .invita-modal {
-  position: fixed;
-  inset: 0;
   z-index: 1300;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-}
-
-.invita-fondo {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
 .invita-caja {
-  position: relative;
   width: min(380px, 100%);
-  background: var(--p);
-  border-radius: 18px;
-  padding: 1.4rem 1.3rem 1.1rem;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  animation: modal-confirmar-entrar 0.22s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .invita-cerrar {
@@ -1615,27 +1573,9 @@ color-mix(in srgb, var(--br) 40%, var(--p));
   transition: filter 0.15s, background 0.15s;
 }
 
-.invita-botones button.invita-ignorar {
-  background: color-mix(in srgb, var(--t1) 10%, transparent);
-  color: var(--t1);
-}
-
-.invita-botones button.invita-ignorar:hover {
-  filter: brightness(1.15);
-}
-
 .invita-botones button.invita-agregar {
   background: linear-gradient(135deg, var(--btn), var(--btn2));
   color: #fff;
-}
-
-.invita-botones button.invita-agregar:hover {
-  filter: brightness(1.12);
-}
-
-.invita-botones button:disabled {
-  opacity: 0.6;
-  cursor: wait;
 }
 
 @media (max-width: 480px) {

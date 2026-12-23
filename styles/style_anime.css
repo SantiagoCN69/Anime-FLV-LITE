@@ -192,10 +192,8 @@ body.pagina-anime header {
     width: unset;
   }
   @media (max-width: 450px) {
-    #botones-estados-sp{
-      flex: 1;
-    }
-    #botones-estados-sp button{
+    #botones-estados-sp,
+    #botones-estados-sp button {
       flex: 1;
     }
   }
@@ -294,7 +292,10 @@ body.pagina-anime header {
   transition: opacity 0.2s;
 }
 
-.btn-estado.cargado.cargo-progreso .cta__ring > svg:first-child {
+.btn-estado.cargado.cargo-progreso .cta__ring > svg:first-child,
+.btn-filtro-cap:hover,
+.btn-filtro-cap.active,
+.ep-visto .episode-thumb {
   opacity: 1;
 }
 .cta__track, .cta__fill {
@@ -409,7 +410,8 @@ svg.cta__play {
 #btn-viendo.active svg {
   color: #22cee9;
 }
-#btn-pendiente.active svg {
+#btn-pendiente.active svg,
+#scorecargado {
   color: #ffc107;
 }
 
@@ -419,9 +421,7 @@ svg.cta__play {
 
 /* Icono "activo" (versión rellena): oculto por defecto, se muestra
    cuando el botón tiene su clase de estado y se oculta el outline. */
-.btn-estado .icon-on {
-  display: none;
-}
+.btn-estado .icon-on,
 #btn-fav.favorito > svg:not(.icon-on),
 #btn-viendo.active > svg:not(.icon-on),
 #btn-pendiente.active > svg:not(.icon-on),
@@ -529,9 +529,6 @@ svg.cta__play {
   height: 16px;
   margin-right: 8px;
   vertical-align: middle;
-}
-#scorecargado {
-  color: #ffc107;
 }
 #scorecargado::before {
   -webkit-mask: url('../icons/star.svg') no-repeat center;
@@ -783,7 +780,8 @@ svg.cta__play {
   background-color: var(--t2);
   transition: transform .3s ease;
 }
-.expanded .btn-toggle-desc::after {
+.expanded .btn-toggle-desc::after,
+.btn-pagination.open svg {
   transform: rotate(180deg);
 }
 .anime-container3 {
@@ -840,13 +838,8 @@ svg.cta__play {
   opacity: 0.7;
 }
 
-.btn-filtro-cap:hover {
-  opacity: 1;
-}
-
 .btn-filtro-cap.active {
   border-bottom: 2px solid var(--btn);
-  opacity: 1;
 }
 
 
@@ -1118,7 +1111,8 @@ svg.cta__play {
   transition: all 0.3s ease;
 }
 
-.btn-pagination:hover {
+.btn-pagination:hover,
+.pagination-option:hover {
   background-color: var(--br);
 }
 
@@ -1126,10 +1120,6 @@ svg.cta__play {
   width: 16px;
   height: 16px;
   transition: transform 0.3s ease;
-}
-
-.btn-pagination.open svg {
-  transform: rotate(180deg);
 }
 
 .pagination-options {
@@ -1170,10 +1160,6 @@ svg.cta__play {
   cursor: pointer;
   transition: all 0.2s ease;
   text-align: left;
-}
-
-.pagination-option:hover {
-  background-color: var(--br);
 }
 
 .pagination-option.active {

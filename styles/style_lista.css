@@ -47,10 +47,7 @@
   transition: color .3s, border-color .3s, transform .2s;
 }
 
-.lista-tab:hover {
-  color: var(--btn);
-}
-
+.lista-tab:hover,
 .lista-tab.active {
   color: var(--btn);
 }
