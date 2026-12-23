@@ -524,7 +524,7 @@ overflow: hidden;
   position: absolute;
   bottom: calc(100% + 30px);
   right: 1rem;
-  width: 260px;
+  width: 160px;
   max-width: calc(100vw - 2rem);
   display: flex;
   flex-direction: column;
@@ -1060,7 +1060,7 @@ html.video-fs-simulado #video.video--mini {
   position: relative;
   flex-shrink: 0;
   transition: background .3s, border-color .3s;
-  margin-left: 1.5rem;
+  margin-left: auto;
 }
 .switch-btn .switch-thumb {
   position: absolute;
@@ -1134,7 +1134,8 @@ html.video-fs-simulado #video.video--mini {
 }
 
 .drawer-preferencias .switch-btn {
-  justify-content: space-between;
+  justify-content: start;
+  width: 175px;
   border-radius: 12px;
   height: 44px;
   background: transparent;
