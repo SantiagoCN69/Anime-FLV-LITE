@@ -1211,10 +1211,25 @@ function crearMiniReproductor() {
   let toque = null;
   let disparado = false;
 
+  // Paneles desplegables con scroll propio sobre el reproductor: lista de
+  // capítulos, servers y drawer de opciones. Cuando uno está abierto y
+  // desplazado, el pull-down debe esperar a que llegue a su cima en vez
+  // de disparar el "volver" (o de secuestrar el scroll nativo del panel).
+  const PANELES_SCROLL_VER = "#dropdown-capitulos, #controles.lista-servidores, .drawer-preferencias";
+
   const estaArriba = () => {
     const paginaVer = document.getElementById("PaginaVer");
     const mainVer = document.getElementById("main-ver");
-    return window.scrollY <= 2 && (!paginaVer || paginaVer.scrollTop <= 2) && (!mainVer || mainVer.scrollTop <= 2);
+    if (window.scrollY > 2
+        || (paginaVer && paginaVer.scrollTop > 2)
+        || (mainVer && mainVer.scrollTop > 2)) return false;
+    for (const panel of document.querySelectorAll(PANELES_SCROLL_VER)) {
+      // Los paneles cerrados quedan con opacity 0 / pointer-events none:
+      // su scrollTop residual no debe bloquear el gesto.
+      if (getComputedStyle(panel).pointerEvents === "none") continue;
+      if (panel.scrollTop > 2) return false;
+    }
+    return true;
   };
 
   const dispararAtras = () => {
