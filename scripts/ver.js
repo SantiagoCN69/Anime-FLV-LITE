@@ -2813,8 +2813,12 @@ async function cargarSugerenciasIA() {
   const grid = document.getElementById('anime-grid-sugerencias-ver') || document.getElementById('anime-grid-sugerencias');
   if (!section || !grid || !animeId) return;
 
-  if (ultimoIdSugerencias === animeId) return;
+  if (ultimoIdSugerencias === animeId) {
+    console.log('[Lazy] Sugerencias ya cargadas para', animeId, '- skip');
+    return;
+  }
   ultimoIdSugerencias = animeId;
+  console.log('[Lazy] Cargando sugerencias IA de', animeId);
   // Id capturado: animeId es mutable y cambia al navegar, así que los
   // guards isStale deben compararse contra este valor fijo.
   const idSugerencias = animeId;
@@ -2867,49 +2871,73 @@ async function cargarSugerenciasIA() {
 // Noticias y sugerencias IA son secciones al fondo de la página: cargarlas
 // al entrar a /ver gastaba llamadas a la API aunque el usuario nunca
 // bajara del reproductor. Se difieren con IntersectionObserver y solo se
-// piden cuando la sección se acerca al viewport (400px de margen).
-let observerLazyVer = null;
+// piden cuando la sección se acerca al viewport (200px de margen).
+// Un observer por margen: rootMargin es por observer, no por target.
+const observersLazyVer = new Map();
 const callbacksLazyVer = new Map();
 
-function alAcercarSeccionVer(el, callback) {
-  if (!el) return;
+function alAcercarSeccionVer(el, callback, margen = 200) {
+  if (!el) {
+    console.log('[Lazy] Sección no encontrada, callback omitido');
+    return;
+  }
   callbacksLazyVer.set(el, callback);
   if (typeof IntersectionObserver === 'undefined') {
+    console.log('[Lazy] Sin IntersectionObserver, cargando ya');
     callback();
     return;
   }
-  if (!observerLazyVer) {
-    observerLazyVer = new IntersectionObserver((entries) => {
+  if (!observersLazyVer.has(margen)) {
+    observersLazyVer.set(margen, new IntersectionObserver((entries) => {
       for (const entry of entries) {
-        if (entry.isIntersecting) callbacksLazyVer.get(entry.target)?.();
+        if (entry.isIntersecting) {
+          console.log('[Lazy] Sección visible, disparando callback');
+          callbacksLazyVer.get(entry.target)?.();
+        }
       }
-    }, { rootMargin: '400px 0px' });
+    }, { rootMargin: `${margen}px 0px` }));
   }
-  observerLazyVer.observe(el);
+  observersLazyVer.get(margen).observe(el);
+  console.log('[Lazy] Observando sección:', el.id || el.className);
 
   // Si la sección ya está a la vista al navegar (otro anime con el scroll
   // quieto), el observer no vuelve a disparar: cargar de inmediato. El
-  // check de height evita falsos positivos con la sección oculta
-  // (display:none reporta rect en cero).
-  const rect = el.getBoundingClientRect();
-  if (rect.height > 0 &&
-      rect.top < window.innerHeight + 400 &&
-      rect.bottom > -400) {
-    callback();
-  }
+  // check va en rAF porque medir síncrono corre con el layout aún sin
+  // terminar (imágenes cargando) y marca como visible lo que luego baja
+  // del fold. height > 0 evita falsos positivos con display:none.
+  requestAnimationFrame(() => {
+    const rect = el.getBoundingClientRect();
+    if (rect.height > 0 &&
+        rect.top < window.innerHeight + margen &&
+        rect.bottom > -margen) {
+      console.log('[Lazy] Sección ya visible, cargando directo');
+      callback();
+    } else {
+      console.log('[Lazy] Sección fuera de vista, esperando scroll');
+    }
+  });
 }
 
 function programarCargasVer() {
   const contenedorNoticias = document.getElementById('noticias_container');
   alAcercarSeccionVer(contenedorNoticias?.closest('section') || contenedorNoticias, () => {
-    if (noticiasVerCargadas) return;
+    if (noticiasVerCargadas) {
+      console.log('[Lazy] Noticias ya cargadas, skip');
+      return;
+    }
     noticiasVerCargadas = true;
+    console.log('[Lazy] Cargando noticias...');
     manejarNoticias();
   });
 
+  // Sugerencias con margen mínimo: solo cargan cuando ya casi se ven.
   alAcercarSeccionVer(
     document.getElementById('sugerencias-ver') || document.getElementById('sugerencias'),
-    () => cargarSugerenciasIA()
+    () => {
+      console.log('[Lazy] Disparando sugerencias IA para', animeId);
+      cargarSugerenciasIA();
+    },
+    50
   );
 }
 

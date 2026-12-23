@@ -360,8 +360,12 @@ async function cargarSugerenciasIA(anime) {
   if (!section || !grid) return;
 
   const slugActual = anime.titulo || id;
-  if (!slugActual || ultimoIdSugerencias === slugActual) return;
+  if (!slugActual || ultimoIdSugerencias === slugActual) {
+    console.log('[Lazy] Sugerencias ya cargadas para', slugActual, '- skip');
+    return;
+  }
   ultimoIdSugerencias = slugActual;
+  console.log('[Lazy] Cargando sugerencias IA de', slugActual);
 
   if (sugerenciasController) sugerenciasController.abort();
   sugerenciasController = new AbortController();
@@ -410,34 +414,52 @@ async function cargarSugerenciasIA(anime) {
 
 // Las sugerencias están al final de la ficha: pedirlas en cada render
 // gastaba una llamada a la API de IA aunque el usuario nunca llegara a
-// verlas. Se difieren con IntersectionObserver (400px de margen) y el
-// disparo usa animeActual para tomar siempre la versión más reciente.
+// verlas. Se difieren con IntersectionObserver (50px de margen: solo
+// cargan cuando ya casi se ven) y el disparo usa animeActual para tomar
+// siempre la versión más reciente.
 let observerSugerenciasAnime = null;
+const MARGEN_SUGERENCIAS = 50;
 
 function programarSugerenciasIA() {
   const section = document.getElementById('sugerencias');
-  const disparar = () => { if (animeActual) cargarSugerenciasIA(animeActual); };
+  const disparar = () => {
+    if (!animeActual) return;
+    console.log('[Lazy] Disparando sugerencias IA para', animeActual.titulo || id);
+    cargarSugerenciasIA(animeActual);
+  };
   if (!section || typeof IntersectionObserver === 'undefined') {
+    console.log('[Lazy] Sin sección u observer, cargando ya');
     disparar();
     return;
   }
   if (!observerSugerenciasAnime) {
     observerSugerenciasAnime = new IntersectionObserver((entries) => {
       for (const entry of entries) {
-        if (entry.isIntersecting) disparar();
+        if (entry.isIntersecting) {
+          console.log('[Lazy] #sugerencias visible, disparando');
+          disparar();
+        }
       }
-    }, { rootMargin: '400px 0px' });
+    }, { rootMargin: `${MARGEN_SUGERENCIAS}px 0px` });
     observerSugerenciasAnime.observe(section);
+    console.log('[Lazy] Observando #sugerencias');
   }
   // Si la sección ya está a la vista al renderizar (p. ej. re-render con
-  // datos de Firestore/API sin moverse), el observer no redispara.
-  // height > 0 evita falsos positivos con la sección oculta.
-  const rect = section.getBoundingClientRect();
-  if (rect.height > 0 &&
-      rect.top < window.innerHeight + 400 &&
-      rect.bottom > -400) {
-    disparar();
-  }
+  // datos de Firestore/API sin moverse), el observer no redispara. El
+  // check va en rAF: medir síncrono aquí corre con las imágenes aún sin
+  // cargar y el layout "comprimido" marca como visible algo que luego
+  // baja del fold. height > 0 evita falsos positivos con display:none.
+  requestAnimationFrame(() => {
+    const rect = section.getBoundingClientRect();
+    if (rect.height > 0 &&
+        rect.top < window.innerHeight + MARGEN_SUGERENCIAS &&
+        rect.bottom > -MARGEN_SUGERENCIAS) {
+      console.log('[Lazy] #sugerencias ya visible, cargando directo');
+      disparar();
+    } else {
+      console.log('[Lazy] #sugerencias fuera de vista, esperando scroll');
+    }
+  });
 }
 
 const BANNER_PESO_MIN_BYTES = 7 * 1024;
