@@ -1139,11 +1139,11 @@ html.video-fs-simulado #video.video--mini {
   height: 18px;
   vertical-align: middle;
   background-color: currentColor;
-  -webkit-mask-image: url('/icons/settings.svg');
+  -webkit-mask-image: url('/icons/preffer.svg');
   -webkit-mask-size: contain;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-position: center;
-  mask-image: url('/icons/settings.svg');
+  mask-image: url('/icons/preffer.svg');
   mask-size: contain;
   mask-repeat: no-repeat;
   mask-position: center;
