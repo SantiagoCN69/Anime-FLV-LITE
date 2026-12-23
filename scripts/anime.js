@@ -43,17 +43,32 @@ const cargarDatosDesdeCache = id => {
 };
 
 const actualizarCache = (id, anime) => {
-  const existingData = localStorage.getItem(getCacheKey(id));
-  const existingAnime = existingData ? JSON.parse(existingData) : null;
-  
-  const fechaActualizacion = existingAnime?._cachedAt || Date.now();
-  const toCache = { ...anime, _cachedAt: fechaActualizacion };
-  localStorage.setItem(getCacheKey(id), JSON.stringify(toCache));
-  
-  const animes = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key.startsWith('anime_')) {
+  // setItem puede lanzar QuotaExceededError si localStorage está lleno:
+  // sin este try la excepción cortaba cargarAnime antes de consultar la API.
+  try {
+    const existingData = localStorage.getItem(getCacheKey(id));
+    const existingAnime = existingData ? JSON.parse(existingData) : null;
+
+    const fechaActualizacion = existingAnime?._cachedAt || Date.now();
+    const toCache = { ...anime, _cachedAt: fechaActualizacion };
+    localStorage.setItem(getCacheKey(id), JSON.stringify(toCache));
+  } catch (e) {
+    console.warn('No se pudo actualizar la caché del anime:', e);
+  }
+
+  // Podar a 20 entradas. Las claves se listan sin parsear (barato); el
+  // JSON.parse de cada anime_* —que incluye su array de episodios— solo se
+  // hace cuando realmente hay más de 20, no en cada guardado.
+  try {
+    const claves = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith('anime_')) claves.push(key);
+    }
+    if (claves.length <= 20) return;
+
+    const animes = [];
+    for (const key of claves) {
       try {
         const data = JSON.parse(localStorage.getItem(key));
         if (data && data._cachedAt) {
@@ -64,19 +79,15 @@ const actualizarCache = (id, anime) => {
         localStorage.removeItem(key);
       }
     }
-  }
 
-  if (animes.length > 20) {
-    try {
-      const animesOrdenados = animes.sort((a, b) => b.fecha - a.fecha);
-      const animesAEliminar = animesOrdenados.slice(20);
-      
-      animesAEliminar.forEach(anime => {
-        localStorage.removeItem(anime.id);
-      });
-    } catch (e) {
-      console.error('Error al eliminar animes viejos:', e);
-    }
+    const animesOrdenados = animes.sort((a, b) => b.fecha - a.fecha);
+    const animesAEliminar = animesOrdenados.slice(20);
+
+    animesAEliminar.forEach(anime => {
+      localStorage.removeItem(anime.id);
+    });
+  } catch (e) {
+    console.error('Error al eliminar animes viejos:', e);
   }
 };
 
@@ -402,21 +413,39 @@ const BANNER_PESO_PROXIES = [
   'https://anizenlite.netlify.app/.netlify/functions/banner-peso',
 ];
 
+// Peso del banner ya consultado, por URL: aplicarFondoAnime corre en cada
+// renderAnime (caché, Firestore y API) y sin esto cada render esperaba una
+// función de Netlify antes de pintar el fondo. Solo se cachean resultados
+// positivos: un fallo transitorio de los proxies no debe vetar el banner
+// para siempre.
+const pesoBannerCache = new Map();
+
 async function obtenerPesoBanner(url) {
   if (!url) return null;
-  const q = `?url=${encodeURIComponent(url)}`;
+  if (pesoBannerCache.has(url)) return pesoBannerCache.get(url);
 
-  for (const base of BANNER_PESO_PROXIES) {
-    try {
-      const res = await fetch(`${base}${q}`);
-      if (!res.ok) continue;
-      const { bytes } = await res.json();
-      if (typeof bytes === 'number' && bytes > 0) return bytes;
-    } catch {
-      /* Pasa al siguiente proxy si este falla */
+  const consulta = (async () => {
+    const q = `?url=${encodeURIComponent(url)}`;
+
+    for (const base of BANNER_PESO_PROXIES) {
+      try {
+        const res = await fetch(`${base}${q}`);
+        if (!res.ok) continue;
+        const { bytes } = await res.json();
+        if (typeof bytes === 'number' && bytes > 0) return bytes;
+      } catch {
+        /* Pasa al siguiente proxy si este falla */
+      }
     }
-  }
-  return null;
+    return null;
+  })();
+
+  // El Map guarda la promesa: llamadas concurrentes comparten la misma
+  // consulta en vez de duplicarla.
+  pesoBannerCache.set(url, consulta);
+  const peso = await consulta;
+  if (peso === null) pesoBannerCache.delete(url);
+  return peso;
 }
 
 async function esBannerValido(url) {
@@ -671,14 +700,14 @@ const debounce = (fn, delay = 200) => {
     timer = setTimeout(() => fn(...args), delay);
   };
 };
-const createEpisodeButton = (ep, vistos = [], internalId) => {
+const createEpisodeButton = (ep, vistos = new Set(), internalId) => {
   const li = document.createElement('li');
   const btn = document.createElement('a');
   // /ver?id= funciona en ambos contextos: en la SPA el router de
   // index.js lo intercepta y en anime.html standalone es ruta real.
   btn.href = `/ver?id=${id}&episode=${ep.number}`;
   btn.setAttribute('aria-label', `Ep ${ep.number}`);
-  const visto = vistos.includes(ep.number.toString());
+  const visto = vistos.has(ep.number.toString());
   btn.className = `episode-btn ${visto ? 'ep-visto' : 'ep-no-visto'}`;
   btn.dataset.capitulo = String(ep.number);
   
@@ -812,8 +841,8 @@ async function celebrarCapitulosCompletados(anime, targetId) {
   const vistos = (vistosCargados ? vistosCache : await obtenerCapitulosVistos(targetId)) || [];
   if (targetId !== id) return; // el usuario navegó a otro anime mientras tanto
 
-  const vistosStr = vistos.map(String);
-  if (episodios.every(ep => vistosStr.includes(String(ep.number))) &&
+  const vistosSet = new Set(vistos.map(String));
+  if (episodios.every(ep => vistosSet.has(String(ep.number))) &&
       mostrarOverlayCapitulosCompletados()) {
     primeraCarga = false;
   }
@@ -885,12 +914,16 @@ async function crearBotonesEpisodios(anime, resetPagina = true) {
         vistosCache = vistos;
     }
 
+    // Set para las búsquedas de vistos: con series largas, includes() sobre
+    // el array en cada filtro/episodio son O(N*M) comparaciones de strings.
+    const vistosSet = new Set(vistos);
+
     // Aplicar filtro
     let episodiosFiltradosTemp = [...episodios];
     if (filtroActual === 'vistos') {
-        episodiosFiltradosTemp = episodiosFiltradosTemp.filter(ep => vistos.includes(ep.number.toString()));
+        episodiosFiltradosTemp = episodiosFiltradosTemp.filter(ep => vistosSet.has(ep.number.toString()));
     } else if (filtroActual === 'no-vistos') {
-        episodiosFiltradosTemp = episodiosFiltradosTemp.filter(ep => !vistos.includes(ep.number.toString()));
+        episodiosFiltradosTemp = episodiosFiltradosTemp.filter(ep => !vistosSet.has(ep.number.toString()));
     }
 
     // Aplicar orden (crear copia invertida para no modificar el array original)
@@ -940,6 +973,21 @@ async function crearBotonesEpisodios(anime, resetPagina = true) {
     capContenedor.innerHTML = '';
     // Paginación: 10 episodios por página
     const itemsPerPage = 10;
+
+    // Ir directo a la página del primer no visto ANTES de pintar: antes se
+    // renderizaba la página 0 y scrollAlPrimerNoVisto volvía a llamar a esta
+    // función para repintar la página correcta (doble render completo).
+    // skipScrollAlPrimerNoVisto lo activan la paginación, la búsqueda y los
+    // cambios de progreso hechos desde fuera de esta página.
+    if (skipScrollAlPrimerNoVisto) {
+        skipScrollAlPrimerNoVisto = false;
+    } else {
+        const indicePrimerNoVisto = episodiosFiltrados.findIndex(ep => !vistosSet.has(ep.number.toString()));
+        if (indicePrimerNoVisto >= 0) {
+            paginaActual = Math.floor(indicePrimerNoVisto / itemsPerPage);
+        }
+    }
+
     const totalPaginas = Math.ceil(episodiosFiltrados.length / itemsPerPage);
 
     // Obtener episodios de la página actual
@@ -949,7 +997,7 @@ async function crearBotonesEpisodios(anime, resetPagina = true) {
 
     // Renderizado en bloque con DocumentFragment
     const fragment = document.createDocumentFragment();
-    episodiosAMostrar.forEach(ep => fragment.appendChild(createEpisodeButton(ep, vistos, anime.internalId)));
+    episodiosAMostrar.forEach(ep => fragment.appendChild(createEpisodeButton(ep, vistosSet, anime.internalId)));
     capContenedor.appendChild(fragment);
 
     if (initLoadingCap) initLoadingCap.style.display = 'none';
@@ -973,37 +1021,6 @@ async function crearBotonesEpisodios(anime, resetPagina = true) {
         if (paginationContainer) {
             paginationContainer.style.display = 'none';
         }
-    }
-
-    // Scroll automático al primer no visto
-    scrollAlPrimerNoVisto(vistos);
-}
-
-// Función para cambiar a la página del primer episodio no visto
-function scrollAlPrimerNoVisto(vistosParam) {
-    // Si se debe saltar el scroll, no hacer nada
-    if (skipScrollAlPrimerNoVisto) {
-        skipScrollAlPrimerNoVisto = false; // Resetear bandera
-        return;
-    }
-
-    // Usar el parámetro o el cache si no se proporciona
-    const vistos = vistosParam || vistosCache;
-
-    // Buscar el primer episodio no visto en la lista global filtrada
-    const primerNoVistoGlobal = episodiosFiltrados.find(ep => !vistos.includes(ep.number.toString()));
-
-    if (!primerNoVistoGlobal) return;
-
-    // Calcular en qué página está el primer no visto
-    const itemsPerPage = 10;
-    const indicePrimerNoVisto = episodiosFiltrados.indexOf(primerNoVistoGlobal);
-    const paginaPrimerNoVisto = Math.floor(indicePrimerNoVisto / itemsPerPage);
-
-    // Si el primer no visto no está en la página actual, cambiar a esa página
-    if (paginaPrimerNoVisto !== paginaActual) {
-        paginaActual = paginaPrimerNoVisto;
-        crearBotonesEpisodios(animeActual, false);
     }
 }
 
@@ -1253,7 +1270,8 @@ async function toggleCapituloVisto(animeId, titulo, episodio, esVisto) {
         const estadoTexto = statusElement ? statusElement.textContent : '';
         const esFinalizadoPorEstado = estadoTexto === 'Finalizado' || estadoTexto === 'Concluido';
         const totalFiltrados = episodiosFiltrados.length;
-        const vistosFiltrados = lista.filter(ep => episodiosFiltrados.some(ef => ef.number.toString() === ep)).length;
+        const numsFiltrados = new Set(episodiosFiltrados.map(ef => String(ef.number)));
+        const vistosFiltrados = lista.filter(ep => numsFiltrados.has(String(ep))).length;
         return {
           esFinalizadoPorVistos: esFinalizadoPorEstado && vistosFiltrados >= totalFiltrados && totalFiltrados > 0
         };
@@ -1272,8 +1290,9 @@ async function toggleCapituloVisto(animeId, titulo, episodio, esVisto) {
     // contra la lista real de episodios: los botones del DOM solo incluyen
     // la página visible, así que contarlos daría falsos positivos.
     const episodiosAnime = Array.isArray(animeActual?.episodios) ? animeActual.episodios : [];
+    const vistosSet = new Set(vistosCache);
     const todosVistos = episodiosAnime.length > 0 &&
-      episodiosAnime.every(ep => vistosCache.includes(String(ep.number)));
+      episodiosAnime.every(ep => vistosSet.has(String(ep.number)));
     const overlayMostrado = esVisto && todosVistos && mostrarOverlayCapitulosCompletados();
 
     if (!overlayMostrado) {
@@ -1522,6 +1541,14 @@ async function cargarAnime(idauxiliar) {
   const esObsoleto = () => targetId !== id;
   episodiosApiConfirmados = false;
 
+  // La API y Firestore son independientes: se lanzan a la vez para no
+  // encadenar sus latencias. Sin headers Cache-Control/Pragma: al ir a otro
+  // dominio disparan un preflight OPTIONS extra (cache:'no-cache' ya cubre
+  // la semántica sin tocarlos).
+  const apiPromise = fetch(`https://backend-animeflv-lite.onrender.com/api/anime?id=${encodeURIComponent(targetId)}`, {
+    cache: 'no-cache'
+  }).catch(() => null);
+
   // 1. Cargar desde caché (si existe)
   let cached = cargarDatosDesdeCache(targetId);
   if (cached) {
@@ -1558,11 +1585,9 @@ async function cargarAnime(idauxiliar) {
 
   // 3. Cargar desde API externa y actualizar todo
   try {
-    const res = await fetch(`https://backend-animeflv-lite.onrender.com/api/anime?id=${encodeURIComponent(targetId)}`, {
-      cache: 'no-cache',
-      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' }
-    });
+    const res = await apiPromise;
     if (esObsoleto()) return;
+    if (!res) throw new Error('API sin respuesta');
 
     const data = await res.json();
     if (esObsoleto()) return;
@@ -1776,10 +1801,10 @@ function actualizarBotonVerAhora(episodios, vistos = []) {
   const ctaFill = document.querySelector('.cta__fill');
   if (!contenedor || !ctaText || !ctaSmall || !ctaFill || !episodios?.length) return;
 
-  const listaVistos = (Array.isArray(vistos) ? vistos : []).map(String);
-  const epObjetivo = episodios.find(ep => !listaVistos.includes(ep.number.toString())) || episodios[0];
+  const listaVistos = new Set((Array.isArray(vistos) ? vistos : []).map(String));
+  const epObjetivo = episodios.find(ep => !listaVistos.has(ep.number.toString())) || episodios[0];
   const totalEpisodios = episodios.length;
-  const cantidadVistos = episodios.filter(ep => listaVistos.includes(ep.number.toString())).length;
+  const cantidadVistos = episodios.filter(ep => listaVistos.has(ep.number.toString())).length;
   const progreso = totalEpisodios > 0 ? (cantidadVistos / totalEpisodios) * 100 : 0;
   const todosVistos = totalEpisodios > 0 && cantidadVistos === totalEpisodios;
   const { esFinalizado } = obtenerInfoEstadoAnime();
