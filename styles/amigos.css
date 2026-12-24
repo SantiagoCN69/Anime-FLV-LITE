@@ -1239,7 +1239,7 @@ color-mix(in srgb, var(--br) 40%, var(--p));
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 20px 20px -4px color-mix(in srgb, var(--p) 60%, transparent);
+  box-shadow: 0 20px 20px -4px color-mix(in srgb, var(--b) 60%, transparent);
   transition: filter 0.15s, transform 0.15s;
 }
 
@@ -1286,7 +1286,7 @@ color-mix(in srgb, var(--br) 40%, var(--p));
   }
     .chat-form {
     background: var(--p);
-    box-shadow: 0 20px 20px -4px color-mix(in srgb, var(--p) 60%, transparent);
+    box-shadow: 0 20px 20px -4px color-mix(in srgb, var(--b) 60%, transparent);
   }
 
   .amigos-layout:not(.chat-abierto) .chat-panel {
