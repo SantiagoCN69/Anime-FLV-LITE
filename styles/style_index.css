@@ -685,8 +685,8 @@ footer {
 /* =========================================
    Estilo de las bolitas (Thumbs) - Chrome / Safari / Edge
    ========================================= */
-.slider-dual input[type="range"]::-webkit-slider-thumb,
-.slider-dual input[type="range"]::-moz-range-thumb {
+.slider-dual input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
     height: 20px;
     width: 20px;
     border-radius: 50%;
@@ -699,18 +699,35 @@ footer {
     border: 2px solid #fff;
     transition: transform 0.1s ease;
 }
-.slider-dual input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-}
 
-.slider-dual input[type="range"]::-webkit-slider-thumb:hover,
-.slider-dual input[type="range"]::-moz-range-thumb:hover {
+.slider-dual input[type="range"]::-webkit-slider-thumb:hover {
     transform: scale(1.2); /* Efecto de crecimiento al pasar el mouse */
 }
 
 .slider-dual input[type="range"]:active::-webkit-slider-thumb {
     transform: scale(1.1);
     background-color: var(--btn2);
+}
+
+/* =========================================
+   Estilo de las bolitas (Thumbs) - Firefox
+   ========================================= */
+.slider-dual input[type="range"]::-moz-range-thumb {
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+    background-color: var(--btn);
+    cursor: pointer;
+    pointer-events: auto;
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
+    border: 2px solid #fff;
+    transition: transform 0.1s ease;
+}
+
+.slider-dual input[type="range"]::-moz-range-thumb:hover {
+    transform: scale(1.2);
 }
 .btn-filtro, #btn-filtrar, #btn-filtrar-av1, .btn-filtro-opcion {
   display: flex;
