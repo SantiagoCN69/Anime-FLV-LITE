@@ -536,7 +536,7 @@ body.pagina-ver .title {
   position: absolute;
   bottom: calc(100% + 30px);
   right: 1rem;
-  z-index: 1;
+  z-index: 9;
   display: flex;
   flex-direction: column;
   opacity: 0;
@@ -1174,7 +1174,7 @@ html.video-fs-simulado #video.video--mini {
   width: 100%;
   max-width: 485px;
   overflow-y: auto;
-  z-index: 2;
+  z-index: 9;
   padding: 10px;
   opacity: 1;
   pointer-events: auto;
