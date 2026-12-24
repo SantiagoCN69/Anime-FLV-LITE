@@ -1235,7 +1235,7 @@ svg.cta__play {
   background-position: center;
   background-size: contain;
   transform: translateX(50%);
-  top: calc((125px - 60px) / 2);
+  top: calc((125px - 20px) / 2);
   right: 50%;
   opacity: 0;
 }
@@ -1244,7 +1244,7 @@ svg.cta__play {
   .icon-eye:hover::before{background-color: rgb(var(--bgt), .7);}
   .icon-eye:hover::after{color: rgb(var(--bgt), .7);}
   .episode-btn:hover .play-icon-anime {width: 60px;height: 60px;
-  border: 1px solid #fff2;opacity: 1;}
+  border: 1px solid #fff2;opacity: 1; top: calc((125px - 60px) / 2);}
   .episode-btn:hover .episode-thumb {filter: brightness(.5);}
 }
 
