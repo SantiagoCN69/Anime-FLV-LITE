@@ -1040,6 +1040,17 @@ nav.filtros {
   justify-content: space-between;
   gap: 1rem;
 }
+#DirectorioAV1 .header-directorio-emoji,
+#DirectorioJK .header-directorio-emoji {
+  width: 52px;
+  min-width: 52px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  line-height: 1;
+}
 
 
 .header-con-subtitulo {

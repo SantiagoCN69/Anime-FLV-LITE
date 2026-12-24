@@ -93,16 +93,54 @@ function actualizarTextoFiltrosActivos() {
         if (min !== 1991 || max !== 2026) filtros.push(`Año: ${min}-${max}`);
     }
 
-    ['#filtro-genero-av1', '#filtro-tipo-av1', '#filtro-estado-av1', '#filtro-orden-av1'].forEach(sel => {
+    ['#filtro-tipo-av1', '#filtro-estado-av1', '#filtro-orden-av1'].forEach(sel => {
         document.querySelectorAll(`${sel} .btn-filtro-opcion.active`).forEach(btn => filtros.push(btn.textContent.trim()));
     });
 
-    DOM.filtrosSeleccionados.textContent = filtros.length ? `Filtros activos: ${filtros.join(', ')}` : 'Sin filtros seleccionados';
+    DOM.filtrosSeleccionados.textContent = filtros.join(', ');
 
     // Mostrar/ocultar botón de limpiar filtros
     if (DOM.btnLimpiarFiltros) {
         DOM.btnLimpiarFiltros.style.display = filtros.length ? 'inline-block' : 'none';
     }
+}
+
+// Refleja el género activo en el encabezado: cambia "Directorio" por el
+// nombre del género y el icono (svg-header + icono dinámico morph) por su emoji.
+function actualizarHeaderGenero() {
+    const scope = document.getElementById('DirectorioAV1');
+    const titulo = scope?.querySelector('.section-title');
+    const svg = scope?.querySelector('.svg-header');
+    const iconoDynamico = document.querySelector('.dynamic-header-icon');
+    const emojiEl = document.getElementById('header-directorio-emoji-av1');
+    if (!titulo || !svg || !emojiEl) return;
+
+    const activos = document.querySelectorAll('#filtro-genero-av1 .btn-filtro-opcion.active');
+    const tokens = activos.length ? activos[0].textContent.trim().split(/\s+/) : [];
+    const tieneEmoji = tokens.length > 1 && !/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(tokens[0]);
+    const mostrarEmoji = activos.length > 0 && tieneEmoji;
+
+    iconoDynamico?.classList.toggle('hidden', mostrarEmoji);
+    svg.classList.toggle('hidden', mostrarEmoji);
+    emojiEl.classList.toggle('hidden', !mostrarEmoji);
+    emojiEl.textContent = mostrarEmoji ? tokens[0] : '';
+
+    if (!mostrarEmoji) {
+        titulo.textContent = 'Directorio';
+        return;
+    }
+
+    const nombre = tokens.slice(1).join(' ');
+    titulo.textContent = nombre + (activos.length > 1 ? ` +${activos.length - 1}` : '');
+}
+
+// Al volver a la sección, index.js vuelve a mostrar el icono dinámico;
+// hay que reaplicar el emoji del género si sigue seleccionado.
+const sectionDirectorioAV1 = document.getElementById('DirectorioAV1');
+if (sectionDirectorioAV1) {
+    new MutationObserver(() => {
+        if (!sectionDirectorioAV1.classList.contains('hidden')) actualizarHeaderGenero();
+    }).observe(sectionDirectorioAV1, { attributes: true, attributeFilter: ['class'] });
 }
 
 // Timer inicial
@@ -291,6 +329,7 @@ function limpiarFiltros() {
         }
     });
 
+    actualizarHeaderGenero();
     actualizarTextoFiltrosActivos();
     ejecutarBusqueda();
 }
@@ -336,6 +375,7 @@ function bindFilterEvents() {
                 const span = btnFiltroMain.querySelector('span');
                 if (span) span.textContent = isRadio ? btn.textContent : (activos.length > 0 ? `(${activos.length})` : 'Todos');
 
+                if (id === 'genero') actualizarHeaderGenero();
                 actualizarLinkBusqueda();
                 actualizarTextoFiltrosActivos();
             });
@@ -509,6 +549,7 @@ function inicializarFiltrosDesdeURL() {
     activarBotonesURL('category', '#filtro-tipo-av1', MAPA_TIPOS_INV, 'btn-filtro-tipo-av1');
     activarBotonesURL('status', '#filtro-estado-av1', MAPA_ESTADOS_HTML, 'btn-filtro-estado-av1');
     activarBotonesURL('order', '#filtro-orden-av1', MAPA_ORDEN_INV, 'btn-filtro-orden-av1');
+    actualizarHeaderGenero();
 
     // Actualizar texto de filtros activos
     actualizarTextoFiltrosActivos();

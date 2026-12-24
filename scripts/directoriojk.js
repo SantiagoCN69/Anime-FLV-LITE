@@ -108,11 +108,52 @@ const actualizarUrlFiltros = (pagina = paginaActual, reemplazar = false) => {
 };
 
 const actualizarContador = () => {
+  actualizarHeaderGenero();
   const btn = $('btn-filtrar');
   if (!btn) return;
   const total = contarFiltrosActivos();
   btn.textContent = total > 0 ? `FILTRAR (${total})` : "FILTRAR";
 };
+
+// Refleja el género activo en el encabezado: cambia "Directorio de JKAnime"
+// por el nombre del género y el icono (svg-header + icono dinámico morph)
+// por su emoji (último token del botón).
+const actualizarHeaderGenero = () => {
+  const titulo = document.querySelector('#DirectorioJK .section-title');
+  const svg = document.querySelector('#DirectorioJK .svg-header');
+  const iconoDynamico = document.querySelector('.dynamic-header-icon');
+  const emojiEl = $('header-directorio-emoji-jk');
+  if (!titulo || !svg || !emojiEl) return;
+
+  const opcion = filtros.genero
+    ? document.querySelector(`#filtro-genero .btn-filtro-opcion#${CSS.escape(filtros.genero)}`)
+    : null;
+
+  const tokens = opcion ? opcion.textContent.trim().split(/\s+/) : [];
+  const ultimo = tokens[tokens.length - 1] || '';
+  const tieneEmoji = tokens.length > 1 && !/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(ultimo);
+  const mostrarEmoji = !!(opcion && tieneEmoji);
+
+  iconoDynamico?.classList.toggle('hidden', mostrarEmoji);
+  svg.classList.toggle('hidden', mostrarEmoji);
+  emojiEl.classList.toggle('hidden', !mostrarEmoji);
+  emojiEl.textContent = mostrarEmoji ? ultimo : '';
+
+  if (!mostrarEmoji) {
+    titulo.textContent = 'Directorio de JKAnime';
+    return;
+  }
+  titulo.textContent = tokens.slice(0, -1).join(' ');
+};
+
+// Al volver a la sección, index.js vuelve a mostrar el icono dinámico;
+// hay que reaplicar el emoji del género si sigue seleccionado.
+const sectionDirectorioJK = document.getElementById('DirectorioJK');
+if (sectionDirectorioJK) {
+  new MutationObserver(() => {
+    if (!sectionDirectorioJK.classList.contains('hidden')) actualizarHeaderGenero();
+  }).observe(sectionDirectorioJK, { attributes: true, attributeFilter: ['class'] });
+}
 
 const toggleMenu = (btnId, menuId) => {
   const btn = $(btnId);
@@ -307,10 +348,10 @@ const actualizarFiltrosSeleccionados = () => {
   const c = $('filtrosseleccionados');
   if (!c) return;
   
-  const filtrosActivos = Object.entries(filtros).filter(([_, v]) => v);
+  const filtrosActivos = Object.entries(filtros).filter(([key, v]) => v && key !== 'genero');
   
   if (filtrosActivos.length === 0) {
-    c.textContent = "Sin filtros seleccionados";
+    c.textContent = "";
     return;
   }
   
