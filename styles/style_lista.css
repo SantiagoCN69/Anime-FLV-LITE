@@ -43,13 +43,14 @@
   cursor: pointer;
   position: relative;
   z-index: 1;
+  opacity: .8;
   white-space: nowrap;
   transition: color .3s, border-color .3s, transform .2s;
 }
 
 .lista-tab:hover,
 .lista-tab.active {
-  color: var(--btn);
+  opacity: 1;
 }
 
 .lista-tab:active {
@@ -61,7 +62,7 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  height: 4px;
+  height: 2px;
   border-radius: 99px;
   background-color: var(--btn);
   opacity: 0;
