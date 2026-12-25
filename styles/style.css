@@ -1609,7 +1609,7 @@ a.btn-buscar-ia:hover {
 }
 
 .anime-card:not(.sin-link) .card-badges .play-icon:hover {
-  color: var(--btn);
+  color: var(--btn2);
   transform: scale(1.5);
 }
 
