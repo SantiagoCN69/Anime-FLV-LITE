@@ -1137,7 +1137,7 @@ svg.cta__play {
   gap: 8px;
   opacity: 0;
   pointer-events: none;
-  transform: translateY(-10px);
+  transform: translateY(10px);
   transition: all 0.3s ease;
   z-index: 2;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
@@ -1189,7 +1189,7 @@ svg.cta__play {
 
   .pagination-options {
     right: 50%;
-    transform: translateX(50%) translateY(-10px);
+    transform: translateX(50%) translateY(10px);
     width: 100%;
     min-width: unset;
   }
