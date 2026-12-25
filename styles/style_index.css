@@ -788,7 +788,7 @@ nav.filtros {
   backdrop-filter: blur(30px);
   background: rgba(var(--bgti), .7) !important;
   border-radius: 14px;
-  z-index: 9;
+  z-index: 8;
   will-change: transform;
   opacity: 0;
   padding: 10px;
