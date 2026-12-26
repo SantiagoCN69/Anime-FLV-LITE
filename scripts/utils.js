@@ -156,6 +156,7 @@ export function renderizarGridAnimes(contenedor, animes, { opcionesCard = {}, va
   animes.forEach(anime => {
     const card = crearAnimeCard(anime, opcionesCard);
     if (card) {
+      card.classList.add('card-entrar');
       contenedor.appendChild(card);
       cards.push(card);
     }

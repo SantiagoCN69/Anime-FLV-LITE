@@ -2882,13 +2882,23 @@ textarea {
   border-radius: var(--border-card);
   cursor: default;
   background: linear-gradient(
-    50deg,
+    100deg,
     color-mix(in srgb, var(--t1) 0%, transparent) 30%,
     color-mix(in srgb, var(--t1) 10%, transparent) 50%,
     color-mix(in srgb, var(--t1) 0%, transparent) 70%
   );
   background-size: 200% 100%;
-  animation: carga-card 1.5s linear infinite;
+  animation: carga-card 1.4s ease-in-out infinite;
+}
+
+/* Entrada suave de las tarjetas reales al reemplazar skeletons:
+   la agregan renderizarGridAnimes y la carga de sugerencias IA. */
+@keyframes card-entrar {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.anime-card.card-entrar {
+  animation: card-entrar .35s ease both;
 }
 .anime-card.carga.Recomendaciones-card,.anime-card.carga.generando {
   border: 1px solid var(--br) !important;
@@ -2927,8 +2937,8 @@ textarea {
 }
 
 @keyframes carga-card {
-  from { background-position: 100% 0%; }
-  to { background-position: 0% 100%; }
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
 }
 /* ===== Sistema de amigos: items y modal (global, usado en anime/ver/amigos) ===== */
 .amigo-item {

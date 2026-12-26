@@ -236,22 +236,30 @@ export async function loadIaRecommendationsIntoGrid({
       a.__nombreIa || a.title || a.titulo || a.name || ''
     );
 
-    grid.innerHTML = '';
-
     if (!animes.length) {
+      grid.innerHTML = '';
       if (contenedor) contenedor.style.display = 'none';
       return;
     }
 
-    const fragment = document.createDocumentFragment();
-
-    for (const anime of animes) {
-      fragment.appendChild(crearAnimeCard(anime));
-    }
-
-    grid.appendChild(fragment);
-
-    observerAnimeCards?.();
+    // Crossfade skeleton → tarjetas: el grid se desvanece 140ms y las
+    // cards nuevas entran con .card-entrar, en vez del salto seco de
+    // innerHTML.
+    grid.style.transition = 'opacity .14s ease';
+    grid.style.opacity = '0';
+    setTimeout(() => {
+      if (isStale?.()) { grid.style.opacity = '1'; return; }
+      grid.innerHTML = '';
+      const fragment = document.createDocumentFragment();
+      for (const anime of animes) {
+        const card = crearAnimeCard(anime);
+        card.classList.add('card-entrar');
+        fragment.appendChild(card);
+      }
+      grid.appendChild(fragment);
+      grid.style.opacity = '1';
+      observerAnimeCards?.();
+    }, 140);
   } catch (error) {
     if (error.name === 'AbortError' || isStale?.()) return;
 
@@ -362,7 +370,9 @@ async function cargarMasSugerencias(grid, est) {
         est.excluidos.add(nombre);
         nombresNuevos.push(nombre);
       }
-      agregadas.push(est.crearAnimeCard(anime));
+      const cardNueva = est.crearAnimeCard(anime);
+      cardNueva.classList.add('card-entrar');
+      agregadas.push(cardNueva);
     }
 
     // Las nuevas ocupan el lugar exacto de los skeletons: se insertan
