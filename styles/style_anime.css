@@ -193,7 +193,7 @@ body.pagina-anime header {
     }
   }
 .btn-estado {
-  opacity: 0.4;
+  opacity: 1;
   pointer-events: none;
   padding-inline: 4px;
   border-radius: 12px;
