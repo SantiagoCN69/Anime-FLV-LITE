@@ -511,16 +511,21 @@ body.pagina-ver .title {
 :is(#controles.lista-servidores, .drawer-preferencias, .dropdown-capitulos) {
   position: absolute;
   bottom: calc(100% + 30px);
+  max-height: 275px;
   z-index: 8;
   display: flex;
   flex-direction: column;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   transform: translateY(8px) scale(.98);
-  transition: opacity .25s ease, transform .25s ease;
+  /* visibility en la transición hace que al cerrar siga visible hasta
+     terminar el fundido; al abrir pasa a visible al instante. */
+  transition: opacity .25s ease, transform .25s ease, visibility .25s;
 }
 :is(#controles.lista-servidores, .drawer-preferencias, .dropdown-capitulos):not(.oculto) {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
   transform: none;
 }
@@ -532,7 +537,6 @@ body.pagina-ver .title {
   max-width: calc(100vw - 2rem);
   gap: 6px;
   padding: 8px;
-  max-height: 270px;
   overflow-y: auto;
 }
 #controles.lista-servidores.oculto {
@@ -1302,7 +1306,6 @@ mask: url('/icons/check-alt.svg') no-repeat center / contain;
      de los paneles, que traería transform sin el centrado horizontal. */
   #main-ver #dropdown-capitulos {
     width: 253px;
-    max-height: 250px;
     max-width: calc(100vw - 2rem);
     left: 50%;
     transform: translate(-50%, 8px) scale(.98);

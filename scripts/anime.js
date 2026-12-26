@@ -2066,6 +2066,11 @@ async function refrescarEstadoBotones() {
   if (btnGuardar) {
     btnGuardar.dataset.estado = '';
     btnGuardar.innerHTML = iconoGuardarDefecto;
+    const path = btnGuardar.querySelector('svg path');
+    if (path) {
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', 'currentColor');
+    }
   }
   if (!user) return;
 
@@ -2078,13 +2083,14 @@ async function refrescarEstadoBotones() {
       if (btn) btn.classList.add('active');
       const item = document.querySelector(`#drawer-estados-movil [data-estado="${clave}"]`);
       if (item) item.classList.add('activo');
-      // El botón Guardar refleja el estado actual: mismo icono del item.
-      if (btnGuardar && item) {
+      // El botón Guardar conserva el marcador y solo cambia a relleno;
+      // el color del estado lo da data-estado (style_anime.css).
+      if (btnGuardar) {
         btnGuardar.dataset.estado = clave;
-        const svg = item.querySelector('svg');
-        if (svg) {
-          btnGuardar.innerHTML = '';
-          btnGuardar.appendChild(svg.cloneNode(true));
+        const path = btnGuardar.querySelector('svg path');
+        if (path) {
+          path.setAttribute('fill', 'currentColor');
+          path.setAttribute('stroke', 'none');
         }
       }
     }

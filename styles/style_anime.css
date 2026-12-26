@@ -1995,6 +1995,12 @@ z-index: 0;
   #btn-toggle-estados-movil {
     border-left: 1px solid var(--br);
   }
+  #btn-guardar-movil {
+    padding-right: 0;
+  }
+  #btn-toggle-estados-movil {
+    padding-left: 0;
+  }
   #btn-guardar-movil svg {
     width: 22px;
     height: 22px;
@@ -2074,11 +2080,9 @@ z-index: 0;
       background: color-mix(in srgb, var(--btn) 25%, transparent);
     }
   }
-  .estado-item.activo {
-    border-color: color-mix(in srgb, currentColor 35%, transparent);
-  }
-  .estado-item[data-estado="viendo"].activo { color: #22cee9; }
-  .estado-item[data-estado="pendiente"].activo { color: #ffc107; }
-  .estado-item[data-estado="visto"].activo { color: #00c853; }
-  .estado-item[data-accion="favorito"].activo { color: #fb3447; }
+
+  .estado-item[data-estado="viendo"].activo { background: #0e7490; color: #fff; }
+  .estado-item[data-estado="pendiente"].activo { background: #b45309; color: #fff; }
+  .estado-item[data-estado="visto"].activo { background: #15803d; color: #fff; }
+  .estado-item[data-accion="favorito"].activo { background: #e11d48; color: #fff; }
 }
