@@ -899,7 +899,7 @@ anizen/
 - **Propósito:** Imagen de carga (skeleton)
 - **Uso:** Placeholder mientras cargan imágenes
 
-### 📄 `img/cat.png` ✅ ANALIZADO
+### 📄 `img/cat.webp` ✅ ANALIZADO
 - **Propósito:** Imagen decorativa (gato)
 - **Uso:** Elemento visual/ Easter egg
 

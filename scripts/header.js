@@ -382,7 +382,7 @@ function renderSinResultados(container, searchTerm, searchId) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   container.innerHTML = `
-    <img src="/img/cat.png" id="img-sin-resultados" alt="sin resultados">
+    <img src="/img/cat.webp" id="img-sin-resultados" alt="sin resultados">
     <div id="text-sin-resultados">
       <span id="span-sin-resultados">Sin coincidencias para <span class="termino-busqueda-sin-resultados">«${terminoEscapado || 'esa búsqueda'}»</span></span>
       <span id="span-sin-resultados2">No hay títulos que coincidan con ese término. Las sugerencias de abajo son parecidas, no resultados exactos.</span>
