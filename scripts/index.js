@@ -118,6 +118,7 @@ let horariosCargados = false;
 let preferenciasCargadas = false;
 let contactoCargado = false;
 let heroSliderCargado = false;
+let heroSliderControls = null;
 
 // Flags para prevenir cargas simultáneas
 const cargando = new Set();
@@ -504,6 +505,27 @@ window.addEventListener('iconoseccion', (e) => {
   if (e.detail) animarSVGCambio(e.detail);
 });
 
+// GSAP + MorphSVG solo animan el icono de sección (animarSVGCambio tiene
+// fallback sin la librería): se descargan cuando el navegador está libre
+// en vez de competir con el arranque. MorphSVG va después del onload de
+// gsap porque los scripts dinámicos no garantizan orden de ejecución.
+const cargarGSAPEnIdle = () => {
+  const inyectar = (src, alCargar) => {
+    const s = document.createElement('script');
+    s.src = src;
+    if (alCargar) s.onload = alCargar;
+    document.head.appendChild(s);
+  };
+  inyectar('https://cdn.jsdelivr.net/npm/gsap@3.14.0/dist/gsap.min.js', () => {
+    inyectar('https://cdn.jsdelivr.net/npm/gsap@3.14.0/dist/MorphSVGPlugin.min.js');
+  });
+};
+if ('requestIdleCallback' in window) {
+  requestIdleCallback(cargarGSAPEnIdle, { timeout: 5000 });
+} else {
+  setTimeout(cargarGSAPEnIdle, 3000);
+}
+
 window.addEventListener("DOMContentLoaded", () => {
   mostrarSeccionDesdesearch();
 });
@@ -514,6 +536,15 @@ window.addEventListener("searchchange", () => {
 window.addEventListener("popstate", () => {
   mostrarSeccionDesdesearch();
 });
+
+// El autoplay del hero solo gira con la sección de inicio visible y la
+// pestaña activa; al salir de ella o pasar a segundo plano se pausa.
+function actualizarAutoPlayHero() {
+  const debeGirar = seccionVisibleActual === 'Ultimos-Episodios' && !document.hidden;
+  heroSliderControls?.setAutoPlay?.(debeGirar);
+}
+window.addEventListener('seccionchange', actualizarAutoPlayHero);
+document.addEventListener('visibilitychange', actualizarAutoPlayHero);
 
 // El store de progreso (progreso.js) avisa cuando cambia caps-vistos:
 // "continuar viendo" se reconstruye en vivo. Las ráfagas de marcas se
@@ -1271,7 +1302,8 @@ async function cargarHeroSlider() {
       <div class="hero-slider__track">${slidesHTML}</div>
     `;
 
-    const sliderControls = initHeroSliderControls(container, animes.length);
+    const sliderControls = heroSliderControls = initHeroSliderControls(container, animes.length);
+    actualizarAutoPlayHero();
 
     // El slide activo muestra sus textos al instante; solo se descarga su
     // imagen y se precarga la del siguiente en segundo plano.
@@ -1383,9 +1415,20 @@ function initHeroSliderControls(container, len) {
     renderDots();
   };
 
-  const play = () => autoId = autoId || setInterval(() => goTo(curr + 1), 5500);
+  // El autoplay se puede suspender desde fuera (sección oculta, pestaña en
+  // segundo plano) con setAutoPlay; play() respeta el flag para que un
+  // mouseleave o un swipe no lo reactiven mientras está pausado.
+  let autoPlayActivo = true;
+  const play = () => {
+    if (!autoPlayActivo) return;
+    autoId = autoId || setInterval(() => goTo(curr + 1), 5500);
+  };
   const stop = () => autoId = clearInterval(autoId);
   const reset = () => { stop(); play(); };
+  const setAutoPlay = (activo) => {
+    autoPlayActivo = activo;
+    activo ? play() : stop();
+  };
 
   // Delegación de eventos centralizada
   container.addEventListener('click', (e) => {
@@ -1420,7 +1463,8 @@ function initHeroSliderControls(container, len) {
       curr = getCurrentIndex(slides);
       renderDots();
     },
-    goTo: (i) => goTo(i)
+    goTo: (i) => goTo(i),
+    setAutoPlay
   };
 }
 

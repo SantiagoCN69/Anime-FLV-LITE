@@ -58,17 +58,13 @@
          reproductor: preconnect evita el handshake TLS en caliente. -->
     <link rel="preconnect" href="https://api.themoviedb.org">
     <link rel="preconnect" href="https://backend-animeflv-lite.onrender.com">
-    <!-- ver.js (~200 KB) y anime.js se importan perezosos la primera vez
-         que se entra a ?ver= / ?anime=; modulepreload los baja y parsea
-         en segundo plano para que la navegación SPA sea instantánea.
-         No se ejecutan: solo llenan la caché de módulos. -->
-    <link rel="modulepreload" href="scripts/ver.js">
-    <link rel="modulepreload" href="scripts/anime.js">
+    <!-- ver.js y anime.js NO se precargan: index.js los importa
+         dinámicamente la primera vez que se entra a ?anime= / ?ver=.
+         GSAP/MorphSVG se inyectan en idle desde index.js: solo animan
+         el icono de sección y no hacen falta en el arranque. -->
     <!-- scripts -->
     <script src="scripts/tema.js"></script>
     <script src="scripts/animaciones.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.0/dist/gsap.min.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.0/dist/MorphSVGPlugin.min.js" defer></script>
     <script type="module" src="scripts/utils.js" defer></script>
     <script type="module" src="scripts/firebase-login.js" defer></script>
     <script type="module" src="scripts/index.js" defer></script>
