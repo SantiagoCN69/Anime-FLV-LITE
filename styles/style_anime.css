@@ -75,11 +75,6 @@ body.pagina-anime.busqueda-activa::after {
   backdrop-filter: blur(30px);
 }
 
-body.pagina-anime .sidebar.active ~ header {
-  background: var(--b);
-  border-color: var(--br);
-}
-
 body.pagina-anime .title {
   text-shadow: 0 0 5px rgba(255, 255, 255, 0.1);
 }
@@ -248,14 +243,11 @@ body.pagina-anime header {
   gap: 7px;
   padding: 7.5px;
   padding-right: 14px;
-  border-radius: 999px;
+  border-radius: 24px;
   width: 145px;
   max-width: 145px;
   overflow: hidden;
   transition: background 0.3s ease, max-width 0.1s ease, width 0.1s ease, gap 0.1s ease, filter 0.2s ease;
-}
-#contenedor-barra-progreso.cargo-progreso {
-  justify-content: flex-start;
 }
 
 #contenedor-barra-progreso:not(.cargo-progreso) .cta__ring .cta__fill,
@@ -1469,7 +1461,7 @@ margin-bottom: 2.5rem;
 }
 .anime-details {
   padding-inline: 1rem;
-  padding-top: calc(70px + 2rem);
+  padding-top: env(safe-area-inset-top, 0px);
   grid-template-columns: minmax(150px, 1fr);
   grid-template-rows: auto auto auto auto auto;
   grid-template-areas: 
@@ -1512,9 +1504,6 @@ justify-content: center;
 
 .genero > :last-child {
   margin-right: auto;
-}
-#btn-estado {
- padding-inline: 0;
 }
 .anime-container2 {
 width: 100%;
@@ -1636,16 +1625,17 @@ grid-template-columns: 1fr;
     content: none;
   }
   .anime-details {
-    margin-top: -112px;
+    margin-top: 0;
+    padding-top: env(safe-area-inset-top, 0px);
   }
 .anime-container1 {
   max-width: unset;
   width: 100vw;
   left: -1rem;
   height: unset;
-  max-height: 500px;
+  max-height: 300px;
 z-index: 0;
-  margin-bottom: calc(-50px - 190px); /*190 fijo + 50 que es 1lh del titulo*/
+  margin-bottom: calc(-50px - -15px); /*190 fijo + 50 que es 1lh del titulo*/
 }
 .anime-container1::after {
   display: none;
@@ -1654,7 +1644,7 @@ z-index: 0;
   border-radius: 0;
   opacity: 0;
   transform: translateY(-3px);
-  filter:brightness(0.7) saturate(1.2);
+  filter:brightness(0.8) saturate(1.2);
   z-index: 0;
 }
 
@@ -1677,7 +1667,8 @@ z-index: 0;
     filter:blur(0) brightness(.9) saturate(1.1);
   }
 }
-/* Capa 1: Tu degradado natural (arriba oscuro, centro limpio, abajo var(--b)) */
+/* Capa 1: overlay superior oscuro restaurado (95% -> 8% como el
+   original) más el fundido inferior a --b de siempre. */
 .anime-container1::before {
   content: "";
   position: absolute;
@@ -1685,11 +1676,11 @@ z-index: 0;
   width: 100vw;
   pointer-events: none;
   background: linear-gradient(
-    to bottom, 
-    color-mix(in srgb, var(--b) 95%, transparent) 5%, 28%, /* Reemplaza rgba(0,0,0, 0.8) */
-    color-mix(in srgb, var(--b) 8%, transparent) 50%,   /* Centro limpio (Mejor práctica que 'transparent') */
-    color-mix(in srgb, var(--b) 75%, transparent) 71%,  /* Reemplaza rgba(0,0,0, 0.9) */
-    var(--b) 90%                                       /* Color sólido al final */
+    to bottom,
+    color-mix(in srgb, var(--b) 95%, transparent) 5%,
+    color-mix(in srgb, var(--b) 8%, transparent) 50%,
+    color-mix(in srgb, var(--b) 75%, transparent) 71%,
+    var(--b) 90%
   );
   z-index: 1;
 }
@@ -1925,4 +1916,171 @@ z-index: 0;
     opacity: 1;
     transform: scale(1) translateY(0);
   }
+}
+
+/* ===== Estados en móvil (<=700px): Guardar + drawer =====
+   Los 4 botones .btn-estado de #botones-estados-sp se ocultan y en su
+   lugar va #botones-estado-movil (Guardar rápido + flecha) con
+   #drawer-estados-movil desplegándose hacia arriba, mismo patrón que
+   #controles.lista-servidores de ver. */
+#botones-estado-movil,
+#drawer-estados-movil {
+  display: none;
+}
+
+@media screen and (max-width: 700px) {
+  /* Barra de acciones flotante SIN contenedor: no hay fondo, borde,
+     padding ni sombra — solo flotan el CTA "Ver ahora" (que conserva su
+     propia pastilla) y el grupo Guardar+flecha unido como un solo botón.
+     En móvil index.js re-ancla #botones-estado a <body> (position:fixed
+     dentro de la card se desplaza con su scroll), así que aquí es fixed
+     real al viewport: siempre abajo, sin importar el scroll de la ficha. */
+  body.pagina-anime #botones-estado {
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    /* La regla base pone width:100%: con left+right+width el navegador
+       ignora right y la barra desborda; auto la estira entre ambos. */
+    width: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    /* Sobre la card (z 5) pero bajo el sidebar (z 9) y el header (z 10). */
+    z-index: 8;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  /* El CTA ocupa todo el ancho disponible (como el input del chat).
+     Altura fija igualada a la pastilla Guardar+flecha (45px). */
+  body.pagina-anime #contenedor-barra-progreso {
+    flex: 1;
+    width: auto;
+    max-width: none;
+    gap: 1rem;
+    /* !important: .btn-estado fija height:40px !important. */
+    height: 50px !important;
+  }
+  /* Hueco al final del contenido para que la barra no tape lo último. */
+  #PaginaAnime {
+    padding-bottom: calc(3rem + env(safe-area-inset-bottom, 0px));
+  }
+  /* Aire extra al final de la ficha: +50px sobre el padding-bottom
+     base del footer (2rem), solo en la sección de anime. */
+  body.pagina-anime footer {
+    padding-bottom: calc(2rem + 50px);
+  }
+  #botones-estados-sp {
+    display: none;
+  }
+  /* Mientras la ficha carga los .btn-estado ya están desactivados por
+     su estado base (opacity .4, pointer-events:none) y se activan solos
+     al recibir .cargado: la barra se ve atenuada, no oculta. */
+  /* Guardar + flecha: una sola pastilla con divisor, sombra leve.
+     height:45px = mismo alto que el CTA. */
+  #botones-estado-movil {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: stretch;
+    height: 50px;
+    background: color-mix(in srgb, var(--br) 45%, var(--p));
+    border-radius: 24px;
+    overflow: hidden;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  }
+  #botones-estado-movil .btn-estado {
+    flex: 0 0 auto;
+    width: 50px;
+    height: 100% !important;
+    border-radius: 0;
+  }
+  #btn-toggle-estados-movil {
+    border-left: 1px solid var(--br);
+  }
+  #btn-guardar-movil svg {
+    width: 22px;
+    height: 22px;
+  }
+  /* La flecha es solo un signo: icono chico con sombra leve. */
+  #btn-toggle-estados-movil .icon-chevron {
+    width: 20px;
+    height: 20px;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+    transition: transform .25s ease;
+  }
+  #btn-toggle-estados-movil[aria-expanded="true"] .icon-chevron {
+    transform: rotate(180deg);
+  }
+  /* El icono del botón Guardar toma el color del estado activo
+     (anime.js escribe data-estado en el botón). */
+  #btn-guardar-movil[data-estado="viendo"] svg { color: #22cee9; }
+  #btn-guardar-movil[data-estado="pendiente"] svg { color: #ffc107; }
+  #btn-guardar-movil[data-estado="visto"] svg { color: #00c853; }
+
+  /* Drawer de estados: popup hacia arriba sobre la fila de botones. */
+  #drawer-estados-movil {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+    width: 190px;
+    max-width: calc(100vw - 2rem);
+    padding: 8px;
+    background: var(--p);
+    border: 1px solid var(--br);
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    opacity: 0;
+    transform: translateY(8px) scale(.98);
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  #drawer-estados-movil.oculto {
+    display: flex;
+  }
+  #drawer-estados-movil:not(.oculto) {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .estado-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--t1);
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-weight: 600;
+    font-size: .82rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .2s, color .2s, border-color .2s;
+  }
+  .estado-item svg {
+    flex-shrink: 0;
+    opacity: .85;
+  }
+  .estado-item:active {
+    transform: scale(.98);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .estado-item:hover {
+      background: color-mix(in srgb, var(--btn) 25%, transparent);
+    }
+  }
+  .estado-item.activo {
+    border-color: color-mix(in srgb, currentColor 35%, transparent);
+  }
+  .estado-item[data-estado="viendo"].activo { color: #22cee9; }
+  .estado-item[data-estado="pendiente"].activo { color: #ffc107; }
+  .estado-item[data-estado="visto"].activo { color: #00c853; }
+  .estado-item[data-accion="favorito"].activo { color: #fb3447; }
 }

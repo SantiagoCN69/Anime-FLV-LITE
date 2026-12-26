@@ -1896,8 +1896,8 @@ body.pagina-amigos .active-indicator {
 
 /* En index el <aside class="sidebar"> va DESPUÉS del <header>, así que el
    selector de hermanos (.sidebar.active ~ header) nunca coincide. :has()
-   cubre el drawer abierto en ambas secciones. */
-body.pagina-anime:has(.sidebar.active) header,
+   cubre el drawer abierto en ambas secciones. En pagina-anime el header
+   está oculto en móvil, así que solo aplica a pagina-ver. */
 body.pagina-ver:has(.sidebar.active) header {
   background: rgba(var(--bgti), .7);
   border-color: var(--br);
@@ -1945,3 +1945,46 @@ body.pagina-amigos:has(.sidebar.active) header {
   }
 }
 
+
+/* ===== Ficha de anime como card (solo móvil <=700px) =====
+   #PaginaAnime pasa a ser una card fija a pantalla completa que sube
+   desde abajo al entrar y baja al salir. El header nunca se muestra en
+   la ficha (translateY(-100%)) y el botón #btn-cerrar-anime la cierra.
+   En desktop nada de esto aplica. */
+#btn-cerrar-anime {
+  display: none;
+}
+
+@media screen and (max-width: 700px) {
+  /* Botón cerrar sobre la portada: sin fondo ni borde, solo la flecha
+     con sombra para que se lea sobre cualquier imagen. Absolute dentro
+     de la sección → hace scroll con el contenido (no es fijo). */
+  #btn-cerrar-anime {
+    display: flex;
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    left: 10px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    color: var(--t1);
+    cursor: pointer;
+    z-index: 4;
+  }
+  #btn-cerrar-anime svg {
+    width: 24px;
+    height: 24px;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 1));
+  }
+  #btn-cerrar-anime:active {
+    transform: scale(.9);
+  }
+
+  /* Header permanentemente oculto arriba en la ficha: la ficha tiene
+     todo el protagonismo y se navega con el botón cerrar + swipe. */
+  body.pagina-anime header {
+    transform: translateY(calc(-100% - 90px));
+  }
+}

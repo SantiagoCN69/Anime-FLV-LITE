@@ -288,11 +288,8 @@ body.pagina-ver .title {
 
 
 .buttons-container {
-  width: 163px;
-  transition: width 0.3s ease;
-}
-.buttons-container.con-descarga {
   width: fit-content;
+  transition: width 0.3s ease;
 }
 /* Radio "pill" (99px) compartido por todos los botones redondos. */
 :is(#share, #descargar, #btn-estado-episodio, .btn-anterior, .btn-siguiente,
@@ -894,8 +891,6 @@ body.sin-transicion :is(#mini-reproductor, #PaginaVer.mini-reproductor-activo #v
 body.pagina-amigos {
   --mini-shift-y: calc(-76px);
 }
-
-html:has(> body.pagina-ver) { overscroll-behavior-y: none; }
 
 @media (prefers-reduced-motion: reduce) {
   :is(#mini-reproductor, #PaginaVer.mini-reproductor-activo #video.video--mini) {

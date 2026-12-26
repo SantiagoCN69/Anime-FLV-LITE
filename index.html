@@ -471,6 +471,13 @@ if (indexpagination) {
 
     <!-- ===== Sección Anime (antes anime.html) ===== -->
     <section id="PaginaAnime" class="content-section hidden">
+      <!-- Cerrar ficha (solo móvil): absolute dentro de la card, hace
+           scroll con el contenido. Vuelve a la ruta anterior o a Inicio. -->
+      <button type="button" id="btn-cerrar-anime" aria-label="Cerrar anime">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
       <div class="anime-details">
     <section class="anime-container1">
       <div id="covercarga"></div>
@@ -520,6 +527,40 @@ if (indexpagination) {
       </button>
       <button type="button" class="btn-estado" id="btn-visto" data-text="Visto" aria-label="Visto">
     <svg viewBox="0 0 24 24" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"> <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.608"></circle> <path d="M8.5 12.5L10.5 14.5L15.5 9.5" stroke="currentColor" stroke-width="1.608" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg><svg class="icon-on" viewBox="0 0 24 24" width="32" height="32" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="currentColor" stroke-width="1.608"/><path d="M8.5 12.5L10.5 14.5L15.5 9.5" fill="none" stroke="var(--b)" stroke-width="1.608" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <!-- UI móvil (<=700px): los 4 botones de arriba se ocultan por CSS y
+         en su lugar va Guardar (Pendiente rápido) + flecha que abre el
+         drawer de estados hacia arriba, estilo selector de servidores. -->
+    <div id="botones-estado-movil">
+      <button type="button" class="btn-estado btn-guardar-movil" id="btn-guardar-movil" data-text="Guardar" aria-label="Guardar en Pendientes">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <button type="button" class="btn-estado" id="btn-toggle-estados-movil" data-text="Estados" aria-expanded="false" aria-label="Elegir estado">
+        <svg class="icon-chevron" viewBox="0 0 24 24" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+    <div id="drawer-estados-movil" class="oculto" role="menu" aria-label="Estados del anime">
+      <button type="button" class="estado-item" data-accion="favorito" role="menuitem">
+        <svg viewBox="2 3 20 18" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M15.7 4C18.87 4 21 6.98 21 9.76C21 15.39 12.16 20 12 20C11.84 20 3 15.39 3 9.76C3 6.98 5.13 4 8.3 4C10.12 4 11.31 4.91 12 5.71C12.69 4.91 13.88 4 15.7 4Z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Favorito</span>
+      </button>
+      <button type="button" class="estado-item" data-estado="viendo" role="menuitem">
+        <svg viewBox="5 10 66 56" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M37.9947 14.213C29.4144 14.213 22.5438 18.1209 17.5421 22.7721C12.5723 27.3808 9.24853 32.9028 7.67689 36.6938C7.32645 37.5327 7.32645 38.4672 7.67689 39.3062C9.24853 43.0972 12.5723 48.6192 17.5421 53.2279C22.5438 57.8791 29.4144 61.787 37.9947 61.787C46.575 61.787 53.4456 57.8791 58.4472 53.2279C63.417 48.6086 66.7408 43.0972 68.3231 39.3062C68.6735 38.4672 68.6735 37.5327 68.3231 36.6938C66.7408 32.9028 63.417 27.3808 58.4472 22.7721C53.4456 18.1209 46.575 14.213 37.9947 14.213Z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M38.0011 31.2048C38.0011 34.9534 34.9534 38.0011 31.2048 38.0011C30.4508 38.0011 29.7287 37.8736 29.0491 37.6506C28.465 37.4595 27.7854 37.8205 27.8066 38.4365C27.8385 39.1692 27.9447 39.9019 28.1465 40.6346C29.6013 46.0716 35.1976 49.2999 40.6346 47.8451C46.0716 46.3902 49.2999 40.7939 47.845 35.3569C46.6663 30.9499 42.7691 27.9872 38.4364 27.8066C37.8205 27.7854 37.4595 28.4544 37.6506 29.0491C37.8736 29.7287 38.0011 30.4508 38.0011 31.2048Z" fill="currentColor"/></svg>
+        <span>Viendo</span>
+      </button>
+      <button type="button" class="estado-item" data-estado="pendiente" role="menuitem">
+        <svg viewBox="219 0 72 69" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M254.889 23.001V38.2588H268.239M224.373 34.4444C224.373 51.2976 238.036 64.96 254.889 64.96C271.742 64.96 285.404 51.2976 285.404 34.4444C285.404 17.5911 271.742 3.92883 254.889 3.92883C238.036 3.92883 224.373 17.5911 224.373 34.4444Z" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Pendiente</span>
+      </button>
+      <button type="button" class="estado-item" data-estado="visto" role="menuitem">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.608"/><path d="M8.5 12.5L10.5 14.5L15.5 9.5" stroke="currentColor" stroke-width="1.608" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Visto</span>
       </button>
     </div>
     </div>

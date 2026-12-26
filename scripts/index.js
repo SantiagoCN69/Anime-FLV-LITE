@@ -214,6 +214,43 @@ function crearTarjetaDeLista(anime) {
 const scrollPorRuta = new Map();
 let rutaVisibleActual = null;
 
+// ===== Barra de acciones de la ficha (solo móvil <=700px) =====
+// Dentro de la card (#PaginaAnime tiene transform + overflow) un hijo
+// position:fixed se desplaza con el scroll del contenedor, no se queda
+// pegado abajo. Solución: en móvil la barra se re-ancora a <body> (fixed
+// real al viewport) y vuelve a .anime-container2 al salir de la ficha o
+// al pasar a desktop. Los handlers usan getElementById, así que el
+// reparenting no rompe nada.
+function actualizarAnclajeBotonesEstado(seccionId) {
+  const barra = document.getElementById('botones-estado');
+  if (!barra) return;
+  const anclarFuera = seccionId === 'PaginaAnime'
+    && window.matchMedia('(max-width: 700px)').matches;
+
+  if (anclarFuera) {
+    if (barra.parentElement !== document.body) {
+      document.body.appendChild(barra);
+    }
+    return;
+  }
+  // Restaurar dentro de .anime-container2, justo antes de la descripción
+  // (su posición original en el markup).
+  if (barra.parentElement === document.body) {
+    const contenedor = document.querySelector('#PaginaAnime .anime-container2');
+    const referencia = contenedor?.querySelector('.anime-description-container');
+    if (contenedor) contenedor.insertBefore(barra, referencia);
+  }
+}
+// Si el usuario redimensiona cruzando 700px estando en la ficha, el
+// anclaje se reevalúa sin navegar.
+const mediaFichaMovil = window.matchMedia('(max-width: 700px)');
+const reevaluarAnclaje = () => actualizarAnclajeBotonesEstado(seccionVisibleActual);
+if (mediaFichaMovil.addEventListener) {
+  mediaFichaMovil.addEventListener('change', reevaluarAnclaje);
+} else {
+  mediaFichaMovil.addListener(reevaluarAnclaje);
+}
+
 export function mostrarSeccionDesdesearch() {
   const aplicarCambioSeccion = () => {
   // El anti-flash inline marcó <html> con spa-anime/spa-ver en la carga
@@ -221,8 +258,10 @@ export function mostrarSeccionDesdesearch() {
   // .hidden, así que esas clases deben retirarse o todo quedaría oculto.
   document.documentElement.classList.remove('spa-anime', 'spa-ver', 'spa-amigos');
 
-  // Guarda el scroll de la ruta que se está abandonando.
-  if (rutaVisibleActual) scrollPorRuta.set(rutaVisibleActual, window.scrollY);
+  // Guarda el scroll de la ruta que se está abandonando (scroll de window).
+  if (rutaVisibleActual) {
+    scrollPorRuta.set(rutaVisibleActual, window.scrollY);
+  }
 
   let search = window.location.search;
   const paramsUrl = new URLSearchParams(search);
@@ -281,6 +320,9 @@ export function mostrarSeccionDesdesearch() {
   const rutaDestino = window.location.search || `#${id}`;
   const scrollDestino = scrollPorRuta.get(rutaDestino) ?? 0;
   window.scrollTo(0, scrollDestino);
+  // Ruta de la que se viene: la usa el botón cerrar de la ficha de anime
+  // (móvil) para volver atrás dentro de la SPA.
+  window.__rutaPreviaSpa = rutaVisibleActual;
   rutaVisibleActual = rutaDestino;
 
   document.querySelectorAll('.menu-item').forEach(item =>
@@ -345,6 +387,8 @@ if (config && !config.flag()) {
   document.body.classList.toggle('pagina-amigos', id === 'PaginaAmigos');
   document.body.classList.toggle('pagina-index',
     id !== 'PaginaAnime' && id !== 'PaginaVer' && id !== 'PaginaAmigos');
+
+  actualizarAnclajeBotonesEstado(id);
 
   // En anime/ver el sidebar es un drawer que nunca se colapsa. Si venía
   // compactada desde index, la clase se retira recién cuando termina de
@@ -2132,11 +2176,28 @@ document.addEventListener("DOMContentLoaded", () => {
     '#capitulos', '#animes-relacionados', '#noticias_container', '#controles',
     '#dropdown-capitulos', '#drawer-preferencias',
     '#generos', '#anime-grid-sugerencias', '#anime-grid-sugerencias-ver', '#pildora-temporal', '#botones-estados-sp', '#mini-reproductor', '#mini-amigos',
+    // Ficha de anime en card: el drawer de estados y el botón cerrar
+    // no deben iniciar el swipe del sidebar.
+    '#drawer-estados-movil', '#btn-cerrar-anime', '#botones-estado-movil', '#contenedor-barra-progreso',
     // Chat de amigos: deslizar mensajes no debe abrir el drawer.
     '#chat-activo', '#day-buttons'
   ].join(','); 
   
   const isException = (element) => element?.closest(excepcionesSelector) !== null;
+
+  // ===== Cerrar ficha de anime (solo móvil) =====
+  // El header nunca se muestra en la ficha (body.pagina-anime lo oculta
+  // con translateY(-100%)); este botón flotante la cierra: vuelve a la
+  // ruta anterior dentro de la SPA o a Inicio si la ficha fue la entrada.
+  const btnCerrarAnime = document.getElementById('btn-cerrar-anime');
+  btnCerrarAnime?.addEventListener('click', () => {
+    if (!document.body.classList.contains('pagina-anime')) return;
+    if (window.__rutaPreviaSpa) {
+      history.back();
+    } else {
+      window.__spaNav?.('/?Ultimos-Episodios');
+    }
+  });
 
   // --- EVENTOS BÁSICOS ---
   menuBtn.addEventListener("click", () => {

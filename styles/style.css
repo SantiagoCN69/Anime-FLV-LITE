@@ -212,7 +212,8 @@ header {
   background: rgba(var(--bgti), .7);
 }
 @media (max-width: 700px) {
-body.pagina-anime:not(.animaciones-off) header,
+/* En pagina-anime el header está permanentemente oculto (card), así que
+   no necesita los ajustes de transparencia. */
 body.pagina-ver:not(.animaciones-off) header {
   background: transparent;
   border-color: transparent;
@@ -541,7 +542,7 @@ body:has(header.search-active) .logout-modal {
     margin-left: -1rem;
   }
 }
-.pagina-index #menu-toggle {
+.pagina-index #menu-toggle, .pagina-anime #menu-toggle {
   width: 0;
   overflow: hidden;
   margin-left: -1rem;

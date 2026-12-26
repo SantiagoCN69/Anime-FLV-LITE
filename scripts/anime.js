@@ -1776,13 +1776,15 @@ function actualizarEstadoFavorito() {
     .then(favoritos => {
       const esFavorito = favoritos.includes(id);
       btnFav.classList.toggle("favorito", esFavorito);
+      document.querySelector('#drawer-estados-movil [data-accion="favorito"]')
+        ?.classList.toggle("activo", esFavorito);
     })
     .catch(error => {
       console.error("Error al obtener favoritos:", error);
     });
 }
 
-btnFav.addEventListener("click", async () => {
+async function alternarFavorito() {
   if (!auth.currentUser) {
     mostrarPildora('no-user');
     return;
@@ -1826,7 +1828,9 @@ btnFav.addEventListener("click", async () => {
   } finally {
     btnFav.disabled = false;
   }
-});
+}
+
+btnFav.addEventListener("click", alternarFavorito);
 
 async function toggleFavoritoAnime(titulo, agregar) {
   const user = localStorage.getItem("userID");
@@ -1847,6 +1851,12 @@ async function obtenerFavoritosAnime() {
   const mapa = await asegurarEstados();
   return mapa ? mapa.favoritos : [];
 }
+
+// Mientras el CTA está "en vuelo" (click -> marcar episodio -> navegar),
+// actualizarBotonVerAhora no debe re-apuntar el href: el router de la SPA
+// lo lee después del handler del click y navegaría al SIGUIENTE episodio
+// en vez del que el usuario eligió.
+let ctaEnVuelo = false;
 
 function actualizarBotonVerAhora(episodios, vistos = []) {
   const contenedor = document.getElementById('contenedor-barra-progreso');
@@ -1882,9 +1892,11 @@ function actualizarBotonVerAhora(episodios, vistos = []) {
   }
 
   ctaFill.style.setProperty('--progress', progreso.toFixed(1));
-  contenedor.href = `/ver?id=${id}&episode=${epObjetivo.number}`;
-  // El click marca este episodio como visto, igual que un botón de capítulo.
-  contenedor.dataset.episodioObjetivo = String(epObjetivo.number);
+  if (!ctaEnVuelo) {
+    contenedor.href = `/ver?id=${id}&episode=${epObjetivo.number}`;
+    // El click marca este episodio como visto, igual que un botón de capítulo.
+    contenedor.dataset.episodioObjetivo = String(epObjetivo.number);
+  }
 }
 
 // "Ver ahora" / "Continuar viendo": además de navegar, marca como visto el
@@ -1899,14 +1911,25 @@ document.getElementById('contenedor-barra-progreso')?.addEventListener('click', 
   if (!episodioObjetivo) return;
   if (vistosCache.includes(String(episodioObjetivo))) return;
 
+  // Marcar dispara (vía suscripción de vistos) actualizarBotonVerAhora, que
+  // re-apuntaría el CTA al SIGUIENTE no visto antes de que el router lea
+  // este href. El flag lo impide tanto si el marcado es síncrono (sin
+  // sesión) como si llega en microtask (con sesión).
+  ctaEnVuelo = true;
   toggleCapituloVisto(id, tituloEl?.textContent || '', Number(episodioObjetivo), true)
     .catch(error => console.error("Error marcando episodio desde el CTA:", error));
+  // La notificación optimista del store (sync sin sesión, microtask con
+  // sesión) siempre corre antes de este timeout; al liberarlo se
+  // resincroniza el CTA con el siguiente no visto para futuros clicks.
+  setTimeout(() => {
+    ctaEnVuelo = false;
+    if (animeActual) actualizarBotonVerAhora(animeActual.episodios || [], vistosCache);
+  }, 0);
 });
 
 const btnViendo = document.getElementById('btn-viendo');
 const btnPendiente = document.getElementById('btn-pendiente');
 const btnVisto = document.getElementById('btn-visto');
-const estadoText = document.getElementById('estado-text');
 
 const ESTADOS = {
   viendo: {
@@ -2018,7 +2041,9 @@ async function manejarEstadoSeleccionado(btnSeleccionado) {
     return;
   }
 
-  const estadoId = btnSeleccionado.id.replace('btn-', '');
+  // data-estado lo usan los items del drawer móvil; los botones desktop
+  // se identifican por su id (btn-viendo → viendo).
+  const estadoId = btnSeleccionado.dataset?.estado || btnSeleccionado.id.replace('btn-', '');
   const estado = ESTADOS[estadoId];
   const user = localStorage.getItem("userID");
 
@@ -2027,32 +2052,41 @@ async function manejarEstadoSeleccionado(btnSeleccionado) {
     return;
   }
 
-  if (btnSeleccionado.classList.contains('active')) {
+  // El estado actual se lee del store (fuente única), no de la clase del
+  // botón: así el mismo flujo sirve para los botones desktop (.active)
+  // y los items del drawer móvil (.activo).
+  const estadoActual = await obtenerEstadoActual();
+  const esEstadoActual = estadoActual && estadoActual.toLowerCase() === estadoId;
+
+  if (esEstadoActual) {
     // Desactivar estado - UI INSTANTÁNEA
-    btnSeleccionado.classList.remove('active');
+    btnSeleccionado.classList.remove('active', 'activo');
 
     try {
       // El store no escribe si el anime no está en ese estado (diff vacío).
       await fijarEstado(id, null);
 
       mostrarPildora(estadoId, false, document.getElementById('titulo')?.textContent || '');
+      await refrescarEstadoBotones();
     } catch (error) {
       console.error('Error al eliminar el estado:', error);
       // Revertir UI en caso de error
-      btnSeleccionado.classList.add('active');
       await refrescarEstadoBotones();
     }
     return;
   }
 
   // Activar nuevo estado - UI INSTANTÁNEA
-  const estadoAnteriorBtn = document.querySelector('#btn-viendo.active, #btn-pendiente.active, #btn-visto.active');
+  const esItemDrawer = btnSeleccionado.classList.contains('estado-item');
   [btnViendo, btnPendiente, btnVisto].forEach(btn => btn.classList.remove('active'));
-  btnSeleccionado.classList.add('active');
+  document.querySelectorAll('#drawer-estados-movil .estado-item')
+    .forEach(item => item.classList.remove('activo'));
+  btnSeleccionado.classList.add(esItemDrawer ? 'activo' : 'active');
   mostrarPildora('actualizando', true, document.getElementById('titulo')?.textContent || '');
-  
+
   try {
     await actualizarEstadoFirebase(estadoId.toUpperCase());
+    await refrescarEstadoBotones();
   } catch (error) {
     console.error('Error al cambiar estado:', error);
     // Revertir UI en caso de error
@@ -2062,17 +2096,36 @@ async function manejarEstadoSeleccionado(btnSeleccionado) {
 
 async function refrescarEstadoBotones() {
   const user = localStorage.getItem("userID");
+  const btnGuardar = document.getElementById('btn-guardar-movil');
   // Limpiar siempre: tras un logout sin recarga los botones no deben
   // quedar marcados con un estado que ya no pertenece a la sesión.
   [btnViendo, btnPendiente, btnVisto].forEach(btn => btn.classList.remove('active'));
+  document.querySelectorAll('#drawer-estados-movil .estado-item')
+    .forEach(item => item.classList.remove('activo'));
+  if (btnGuardar) {
+    btnGuardar.dataset.estado = '';
+    btnGuardar.innerHTML = iconoGuardarDefecto;
+  }
   if (!user) return;
 
   try {
     const estadoActual = await obtenerEstadoActual();
+    const clave = estadoActual ? estadoActual.toLowerCase() : null;
 
-    if (estadoActual) {
-      const btn = document.getElementById(`btn-${estadoActual.toLowerCase()}`);
+    if (clave) {
+      const btn = document.getElementById(`btn-${clave}`);
       if (btn) btn.classList.add('active');
+      const item = document.querySelector(`#drawer-estados-movil [data-estado="${clave}"]`);
+      if (item) item.classList.add('activo');
+      // El botón Guardar refleja el estado actual: mismo icono del item.
+      if (btnGuardar && item) {
+        btnGuardar.dataset.estado = clave;
+        const svg = item.querySelector('svg');
+        if (svg) {
+          btnGuardar.innerHTML = '';
+          btnGuardar.appendChild(svg.cloneNode(true));
+        }
+      }
     }
   } catch (error) {
     console.error('Error al refrescar estado de botones:', error);
@@ -2100,29 +2153,108 @@ document.addEventListener('authStateReady', () => {
   actualizarEstadoFavorito();
 });
 
+// Escrituras al store compartido (ver.js auto-"viendo", otra pestaña,
+// lista.js): repintar la ficha si el cambio afecta al anime visible.
+window.addEventListener('estados-listas-cambio', () => {
+  if (!document.body.classList.contains('pagina-anime')) return;
+  refrescarEstadoBotones();
+  actualizarEstadoFavorito();
+});
+
 if (id) {
   cargaEstadoInicial = obtenerEstadoActual();
-  cargaEstadoInicial.then(estado => {
-    if (estado) {
-      const btnSeleccionado = document.getElementById(`btn-${estado.toLowerCase()}`);
-      if (btnSeleccionado) btnSeleccionado.classList.add('active'); // Solo UI
-    }
-  });
+  // refrescarEstadoBotones pinta desktop (.active), drawer móvil
+  // (.activo) y el botón Guardar con una sola fuente de verdad.
+  cargaEstadoInicial.then(() => refrescarEstadoBotones());
 }
 
 btnViendo.addEventListener('click', () => manejarEstadoSeleccionado(btnViendo));
 btnPendiente.addEventListener('click', () => manejarEstadoSeleccionado(btnPendiente));
 btnVisto.addEventListener('click', () => manejarEstadoSeleccionado(btnVisto));
 
+// ===== UI móvil: Guardar rápido + drawer de estados =====
+// Solo visible en <=700px (style_anime.css); en desktop los 4 botones
+// .btn-estado de #botones-estados-sp siguen siendo la vía principal.
+const btnGuardarMovil = document.getElementById('btn-guardar-movil');
+const btnToggleEstados = document.getElementById('btn-toggle-estados-movil');
+const drawerEstados = document.getElementById('drawer-estados-movil');
+const iconoGuardarDefecto = btnGuardarMovil ? btnGuardarMovil.innerHTML : '';
 
-document.addEventListener("click", (e) => {
-  const seccion = document.getElementById("Estados");
-  if (!seccion) return;
-  const btnEstado = document.getElementById("btn-estado");
-  if (seccion.classList.contains("active") && 
-      !seccion.contains(e.target) && 
-      !btnEstado.contains(e.target)) {
-    seccion.classList.remove("active");
+function abrirDrawerEstados() {
+  if (!drawerEstados || !btnToggleEstados) return;
+  drawerEstados.classList.remove('oculto');
+  btnToggleEstados.setAttribute('aria-expanded', 'true');
+}
+
+function cerrarDrawerEstados() {
+  if (!drawerEstados || !btnToggleEstados) return;
+  drawerEstados.classList.add('oculto');
+  btnToggleEstados.setAttribute('aria-expanded', 'false');
+}
+
+btnToggleEstados?.addEventListener('click', () => {
+  const abierto = drawerEstados.classList.contains('oculto');
+  if (abierto) abrirDrawerEstados(); else cerrarDrawerEstados();
+});
+
+drawerEstados?.querySelectorAll('.estado-item').forEach(item => {
+  item.addEventListener('click', async () => {
+    cerrarDrawerEstados();
+    if (item.dataset.accion === 'favorito') {
+      await alternarFavorito();
+      return;
+    }
+    await manejarEstadoSeleccionado(item);
+  });
+});
+
+// Cierre como el drawer de servidores de ver: click fuera, Escape y
+// scroll (captura para ver el scroll interno de la card).
+document.addEventListener('click', (e) => {
+  if (!drawerEstados || drawerEstados.classList.contains('oculto')) return;
+  if (!drawerEstados.contains(e.target) && !btnToggleEstados?.contains(e.target)) {
+    cerrarDrawerEstados();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') cerrarDrawerEstados();
+});
+window.addEventListener('scroll', cerrarDrawerEstados, { capture: true, passive: true });
+// Al salir de la ficha el drawer no debe reaparecer abierto en la
+// próxima visita.
+window.addEventListener('seccionchange', cerrarDrawerEstados);
+
+// Toque rápido en Guardar: sin estado → Pendiente; en Pendiente → quita;
+// con otro estado → abre el drawer para cambiarlo.
+btnGuardarMovil?.addEventListener('click', async () => {
+  if (estadoToggleInProgress) return;
+  if (!localStorage.getItem('userID')) {
+    mostrarPildora('no-user');
+    return;
+  }
+  const estadoActual = await obtenerEstadoActual();
+  const clave = estadoActual ? estadoActual.toLowerCase() : null;
+
+  if (clave === 'pendiente') {
+    const item = drawerEstados?.querySelector('[data-estado="pendiente"]');
+    if (item) await manejarEstadoSeleccionado(item);
+    return;
+  }
+  if (clave) {
+    abrirDrawerEstados();
+    return;
+  }
+
+  estadoToggleInProgress = true;
+  try {
+    await fijarEstado(id, 'pendiente');
+    mostrarPildora('pendiente', true, document.getElementById('titulo')?.textContent || '');
+    await refrescarEstadoBotones();
+  } catch (error) {
+    console.error('Error al guardar en pendientes:', error);
+    await refrescarEstadoBotones();
+  } finally {
+    estadoToggleInProgress = false;
   }
 });
 
@@ -2214,9 +2346,11 @@ portadaEl.addEventListener('click', () => {
 modal.addEventListener('click', () => {
   modal.classList.remove('active');
 });
+// En móvil la ficha es una card con scroll interno: el scroll no burbujea
+// a window, hay que escuchar en captura para que el modal también se cierre.
 window.addEventListener('scroll', () => {
   modal.classList.remove('active');
-});
+}, { capture: true, passive: true });
 
 // Formateador local: traduce las opciones de esta página a la firma única
 // de utils.js mostrarPildora(mensaje, tipo, onClick).
@@ -2485,6 +2619,10 @@ async function iniciarAnimeSPA(nuevoId) {
         refrescarBotonesVistos();
       }
     });
+    // El estado pudo cambiar fuera de la ficha (ver.js marca "viendo" al
+    // reproducir, otra pestaña, etc.): repintar desde el store.
+    refrescarEstadoBotones();
+    actualizarEstadoFavorito();
     return;
   }
   slugAnimeSPA = id;
@@ -2521,13 +2659,11 @@ async function iniciarAnimeSPA(nuevoId) {
 
   const navId = id;
   cargaEstadoInicial = obtenerEstadoActual();
-  cargaEstadoInicial.then(estado => {
+  cargaEstadoInicial.then(() => {
     // Si el usuario ya navegó a otro anime, este estado pertenece al anterior.
     if (slugAnimeSPA !== navId) return;
-    if (estado) {
-      const btnSeleccionado = document.getElementById(`btn-${estado.toLowerCase()}`);
-      if (btnSeleccionado) btnSeleccionado.classList.add('active');
-    }
+    // Pinta desktop (.active), drawer móvil (.activo) y botón Guardar.
+    refrescarEstadoBotones();
   });
   actualizarEstadoFavorito();
 

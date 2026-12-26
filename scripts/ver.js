@@ -770,6 +770,9 @@ const textoAnterior = document.getElementById("texto-anterior");
 const textoSiguiente = document.getElementById("texto-siguiente");
 const textoSelectorEpisodio = document.getElementById("texto-selector-episodio");
 const videoContenedorGlobal = document.getElementById("video");
+// Reproducción real de <video> directo (m3u8/hls): captura porque el
+// evento play no burbujea. Marca el anime como "viendo" una vez.
+videoContenedorGlobal?.addEventListener('play', marcarAnimeComoViendo, true);
 
 
 let miniReproductor = null;
@@ -831,6 +834,15 @@ const MINI_BORDE_BOTTOM = 9;
 // El header fijo mide 70px: las posiciones superiores (y el arrastre)
 // nunca deben meter la tarjeta debajo de él.
 const MINI_HEADER_H = 70;
+// En la ficha de anime móvil el header está permanentemente oculto
+// (translateY(-100%)): ahí la tarjeta puede subir hasta el borde.
+// El breakpoint replica el de la card (700px), no el de mqMovil (600px).
+const mqFichaMovil = window.matchMedia("(max-width: 700px)");
+function miniMargenSuperior() {
+  return (mqFichaMovil.matches && document.body.classList.contains('pagina-anime'))
+    ? MINI_BORDE
+    : MINI_HEADER_H;
+}
 const ESQUINAS_MINI = new Set(["tl", "tr", "bl", "br"]);
 let posMini = null;
 
@@ -849,7 +861,7 @@ function limitesPosicionMini() {
   const h = el?.offsetHeight || 108;
   return {
     xMin: MINI_BORDE, xMax: vw - w - MINI_BORDE,
-    yMin: MINI_BORDE_BOTTOM, yMax: vh - h - MINI_HEADER_H - MINI_BORDE
+    yMin: MINI_BORDE_BOTTOM, yMax: vh - h - miniMargenSuperior() - MINI_BORDE
   };
 }
 
@@ -902,6 +914,11 @@ function guardarPosicionMini() {
 }
 
 window.addEventListener("resize", aplicarPosicionMini);
+
+// La reserva superior del mini depende de la sección activa (en la
+// ficha de anime no hay header): re-aplicar al cambiar de página SPA.
+new MutationObserver(() => aplicarPosicionMini())
+  .observe(document.body, { attributes: true, attributeFilter: ["class"] });
 
 function animarTransicionVideo(modo) {
   const video = videoContenedorGlobal;
@@ -1211,83 +1228,6 @@ function crearMiniReproductor() {
   miniReproductor = contenedor;
   return contenedor;
 }
-
-(() => {
-  let toque = null;
-  let disparado = false;
-
-  // Paneles desplegables con scroll propio sobre el reproductor: lista de
-  // capítulos, servers y drawer de opciones. Cuando uno está abierto y
-  // desplazado, el pull-down debe esperar a que llegue a su cima en vez
-  // de disparar el "volver" (o de secuestrar el scroll nativo del panel).
-  const PANELES_SCROLL_VER = "#dropdown-capitulos, #controles.lista-servidores, .drawer-preferencias";
-
-  const estaArriba = () => {
-    const paginaVer = document.getElementById("PaginaVer");
-    const mainVer = document.getElementById("main-ver");
-    if (window.scrollY > 2
-        || (paginaVer && paginaVer.scrollTop > 2)
-        || (mainVer && mainVer.scrollTop > 2)) return false;
-    for (const panel of document.querySelectorAll(PANELES_SCROLL_VER)) {
-      // Los paneles cerrados quedan con opacity 0 / pointer-events none:
-      // su scrollTop residual no debe bloquear el gesto.
-      if (getComputedStyle(panel).pointerEvents === "none") continue;
-      if (panel.scrollTop > 2) return false;
-    }
-    return true;
-  };
-
-  const dispararAtras = () => {
-    disparado = true;
-    if (history.length > 1) history.back();
-    else navegarSpa(`/?anime=${encodeURIComponent(animeId)}`);
-  };
-
-  document.addEventListener("touchstart", (e) => {
-    disparado = false;
-    if (!document.body.classList.contains("pagina-ver") || !estaArriba()) {
-      toque = null;
-      return;
-    }
-    const seccion = e.target.closest("#main-ver > section:first-child");
-    // Los paneles (capítulos, servers, opciones) son superficie propia:
-    // un swipe que nace dentro de ellos nunca es "volver", aunque el
-    // panel esté arriba o no tenga scroll.
-    const dentroDePanel = e.target.closest(PANELES_SCROLL_VER);
-    toque = seccion && !dentroDePanel && e.touches.length === 1
-      ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
-      : null;
-  }, { passive: true, capture: true });
-
-  document.addEventListener("touchmove", (e) => {
-    if (!toque || disparado) return;
-    if (!estaArriba()) {
-      toque = null;
-      return;
-    }
-    const punto = e.touches[0];
-    if (!punto) return;
-
-    const dx = punto.clientX - toque.x;
-    const dy = punto.clientY - toque.y;
-
-    if (dy > 14 && Math.abs(dy) > Math.abs(dx) * 1.4) {
-      if (e.cancelable) e.preventDefault();
-      if (dy > 95) dispararAtras();
-    }
-  }, { passive: false, capture: true });
-
-  document.addEventListener("touchend", (e) => {
-    if (toque && !disparado && estaArriba() && e.changedTouches[0]) {
-      const dx = e.changedTouches[0].clientX - toque.x;
-      const dy = e.changedTouches[0].clientY - toque.y;
-      if (dy > 95 && Math.abs(dy) > Math.abs(dx) * 1.4) dispararAtras();
-    }
-    toque = null;
-  }, { passive: true, capture: true });
-
-  document.addEventListener("touchcancel", () => { toque = null; }, { passive: true });
-})();
 
 function restaurarMiniReproductor() {
   if (!videoContenedorGlobal || !miniReproductor) return;
@@ -1964,6 +1904,7 @@ import { db, auth } from "./firebase-login.js";
 import { mostrarPildora as mostrarPildoraUtil, crearAnimeCard, observerAnimeCards, scrollFilaUnaTarjeta, scrollContenedorUnaTarjeta, attachWheelScrollHorizontal } from "./utils.js";
 import { loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeletonsSugerencias, attachSugerenciasInfiniteScroll } from "./ai-recommendations.js";
 import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos } from "./progreso.js";
+import { asegurarEstados, fijarEstado, obtenerEstadoDe } from "./estados.js";
 import { abrirPopoverAmigos } from "./amigos-popover.js";
 import { publicarActividadVer, limpiarActividadVer } from "./amigos-api.js";
 import { obtenerDatosAnimeCache, guardarDatosAnimeCache, invalidarDatosAnimeCache, normalizarDatosAnime } from "./cache-animes.js";
@@ -1975,6 +1916,30 @@ import { obtenerDatosAnimeCache, guardarDatosAnimeCache, invalidarDatosAnimeCach
 function mostrarPildora(...args) {
   if (!document.body.classList.contains('pagina-ver')) return;
   mostrarPildoraUtil(...args);
+}
+
+// ===== Auto-"Viendo" =====
+// Cuando se confirma que un episodio está reproduciéndose, el anime pasa
+// a "viendo" si no tiene estado o está en "pendiente". No pisa "visto"
+// (rewatch) ni un estado elegido manualmente. Una vez por anime visitado;
+// el flag se reinicia en iniciarVer al cambiar de anime.
+let animeViendoIntentado = false;
+function marcarAnimeComoViendo() {
+  if (animeViendoIntentado || !animeId) return;
+  animeViendoIntentado = true;
+  (async () => {
+    try {
+      if (!localStorage.getItem('userID')) return;
+      await asegurarEstados();
+      const actual = obtenerEstadoDe(animeId);
+      const estado = actual?.estado || null;
+      if (estado === 'viendo' || estado === 'visto') return;
+      await fijarEstado(animeId, 'viendo');
+    } catch (error) {
+      animeViendoIntentado = false;
+      console.warn('[ver] No se pudo marcar el anime como viendo:', error);
+    }
+  })();
 }
 
 // ===== SEO (meta description, canonical, OG, Twitter, JSON-LD) =====
@@ -4081,7 +4046,12 @@ function crearIframeServidor(url, reproduccionId) {
 function cargarIframeServidor(url, videoDiv, reproduccionId) {
   const iframe = crearIframeServidor(url, reproduccionId);
   const insertar = () => {
-    if (reproduccionId === reproduccionActualId) videoDiv.appendChild(iframe);
+    if (reproduccionId === reproduccionActualId) {
+      videoDiv.appendChild(iframe);
+      // Iframes externos (jkanime, etc.) no reportan play: el iframe
+      // insertado es la señal más fiable de que se está reproduciendo.
+      marcarAnimeComoViendo();
+    }
   };
   const fileId = url.match(/mega\.nz\/embed\/([a-zA-Z0-9_-]+)/)?.[1];
   if (!fileId) return insertar();
@@ -5002,6 +4972,9 @@ async function iniciarVer() {
   // se actualiza la reproducción sin reiniciar toda la vista.
   if (animeVerActual === nuevoId) {
     animeId = nuevoId;
+    // Nueva visita al mismo anime (no solo cambio de episodio): el
+    // auto-"viendo" vuelve a tener su intento por visita.
+    animeViendoIntentado = false;
     asegurarSuscripcionProgreso();
     const epNum = Number.parseInt(episodeNumber, 10);
     const nuevoEpisodio = Number.isInteger(epNum) && epNum >= 0 ? epNum : 1;
@@ -5031,6 +5004,7 @@ async function iniciarVer() {
   // Anime nuevo (o primera visita): reset completo y arranque.
   animeId = nuevoId;
   animeVerActual = animeId;
+  animeViendoIntentado = false;
   asegurarSuscripcionProgreso();
   reiniciarEstadoVer();
 
@@ -5216,6 +5190,8 @@ window.addEventListener('message', async (event) => {
   }
   if (pausaVidriftNueva !== null) {
     vidriftPausado = pausaVidriftNueva;
+    // Estado real de reproducción de Vidrift: el anime pasa a "viendo".
+    if (pausaVidriftNueva === false) marcarAnimeComoViendo();
     if (miniReproductor && !videoContenedorGlobal?.querySelector("video")) {
       miniReproductorPausado = pausaVidriftNueva;
       actualizarBotonMiniReproductor(pausaVidriftNueva);
