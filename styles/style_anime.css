@@ -1980,12 +1980,10 @@ z-index: 0;
     display: flex;
     flex: 0 0 auto;
     align-items: stretch;
-    height: 50px;
+    height: 51px;
     background: color-mix(in srgb, var(--br) 45%, var(--p));
     border-radius: 24px;
     overflow: hidden;
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
   }
   #botones-estado-movil .btn-estado {
