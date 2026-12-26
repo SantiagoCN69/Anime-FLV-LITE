@@ -447,14 +447,13 @@ if (config && !config.flag()) {
   // Al salir del reproductor el mini-reproductor ya se activó antes de
   // ocultar la sección (ver llamada a __verLeave más arriba).
 
-  // Feedback de anime/ver que ya estaba en pantalla (píldora, tarjeta de
-  // completados) no debe quedar flotando sobre las secciones de index.
-  // Las que se originen después de salir las bloquean los guards de
-  // anime.js/ver.js (body.pagina-anime / pagina-ver).
+  // La píldora de feedback de anime/ver que ya estaba en pantalla no debe
+  // quedar flotando sobre las secciones de index. Las que se originen
+  // después de salir las bloquean los guards de anime.js/ver.js
+  // (body.pagina-anime / pagina-ver).
   if ((seccionPrevia === 'PaginaAnime' || seccionPrevia === 'PaginaVer' || seccionPrevia === 'PaginaAmigos')
       && id !== seccionPrevia) {
     document.querySelector('.pildora')?.remove();
-    document.querySelector('.caps-completados-card')?.remove();
   }
 
   // Las secciones anime/ver sobreescriben document.title y los metadatos

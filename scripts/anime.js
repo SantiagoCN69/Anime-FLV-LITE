@@ -12,13 +12,11 @@ const paramsUrl = new URLSearchParams(location.search);
 let id = paramsUrl.get("id") || paramsUrl.get("anime");
 let animeActual = null; // Guardar referencia al anime actual para invertir orden
 let ordenInvertido = false; // Estado del orden de capítulos
-let overlayCompletadosActivo = false; // Evitar overlay duplicado al invertir
 let filtroActual = 'todos'; // Estado del filtro: 'todos', 'vistos', 'no-vistos'
 let paginaActual = 0; // Página actual (0-indexed)
 let episodiosFiltrados = []; // Episodios después de aplicar filtro y orden
 let vistosCache = []; // Cache de episodios vistos para evitar llamadas repetidas
 let vistosCargados = false; // true cuando vistosCache refleja el estado real de Firestore
-let primeraCarga = true; // Bandera para mostrar overlay solo en la primera carga
 let episodiosApiConfirmados = false; // true cuando la API ya respondió: la lista de episodios está al día
 let skipScrollAlPrimerNoVisto = false; // Para evitar scroll cuando viene de búsqueda/paginación manual
 let sugerenciasController = null; // AbortController de la sección Sugerencias
@@ -790,79 +788,6 @@ function obtenerInfoEstadoAnime() {
   };
 }
 
-function mostrarOverlayCapitulosCompletados() {
-  // En la SPA la ficha es una sección de index: si el usuario ya salió, la
-  // carga de episodios que la originó no debe celebrar en otra sección.
-  // En anime.html standalone body siempre tiene la clase.
-  if (!document.body.classList.contains('pagina-anime')) return false;
-  // Evita duplicados usando el flag global
-  if (overlayCompletadosActivo) return false;
-  if (document.querySelector(".caps-completados-card")) return false;
-
-  overlayCompletadosActivo = true;
-
-  // Si el anime sigue en emisión no se "completa": se muestra variante "Al día"
-  const { esFinalizado, enEmision } = obtenerInfoEstadoAnime();
-  const alDia = enEmision && !esFinalizado;
-
-  const overlay = document.createElement("div");
-  overlay.className = "caps-completados-card";
-  overlay.innerHTML = `
-      <div class="caps-completados-icono">${alDia ? '✨' : '🏆'}</div>
-      <div>
-        <h3>${alDia ? '¡Al día!' : '¡Felicidades!'}</h3>
-        <p>${alDia
-          ? 'Has visto todos los capítulos disponibles. ¡Estás al día!'
-          : 'Has visto todos los episodios disponibles.'}</p>
-      </div>
-  `;
-
-  // La tarjeta y las píldoras son sistemas distintos: sin esto una pildora
-  // (ej. "Episodio X Visto") puede seguir visible y solaparse con la tarjeta.
-  document.querySelector('.pildora')?.remove();
-
-  // Va en document.body (no en capContenedor): es position:fixed y así sobrevive
-  // a los re-renders de crearBotonesEpisodios que limpian capContenedor.innerHTML
-  document.body.appendChild(overlay);
-
-  // Forzar el recálculo de estilos con el estado inicial (opacity 0) antes de
-  // activar .show. Sin este reflow, si appendChild y el rAF caen en el mismo
-  // frame el navegador aplica .show en el primer pintado y la transición no
-  // llega a ejecutarse: la tarjeta aparece de golpe.
-  void overlay.offsetWidth;
-  requestAnimationFrame(() => overlay.classList.add("show"));
-
-  setTimeout(() => {
-    overlay.classList.remove("show");
-    // transitionend tampoco se dispara con .animaciones-off (transition: none),
-    // así que la eliminación va por tiempo: 450ms = duración de la transición.
-    setTimeout(() => {
-      overlay.remove();
-      overlayCompletadosActivo = false;
-    }, 500);
-  }, 3000);
-
-  return true;
-}
-
-// Celebración "Al día"/"Felicidades": se llama una sola vez desde cargarAnime
-// cuando la API ya confirmó la lista de episodios. Con datos de caché o
-// Firestore podría faltar el capítulo recién estrenado.
-async function celebrarCapitulosCompletados(anime, targetId) {
-  if (!primeraCarga || filtroActual !== 'todos') return;
-  const episodios = Array.isArray(anime?.episodios) ? anime.episodios : [];
-  if (!episodios.length) return;
-
-  const vistos = (vistosCargados ? vistosCache : await obtenerCapitulosVistos(targetId)) || [];
-  if (targetId !== id) return; // el usuario navegó a otro anime mientras tanto
-
-  const vistosSet = new Set(vistos.map(String));
-  if (episodios.every(ep => vistosSet.has(String(ep.number))) &&
-      mostrarOverlayCapitulosCompletados()) {
-    primeraCarga = false;
-  }
-}
-
 // ==========================================
 // 1. FUNCIONES AUXILIARES GLOBALES
 // ==========================================
@@ -879,8 +804,6 @@ async function crearBotonesEpisodios(anime, resetPagina = true) {
     // DOM, vistosCache ni Firestore con datos viejos.
     const targetId = id;
     const esObsoleto = () => targetId !== id || animeActual !== anime;
-
-    overlayCompletadosActivo = false; // Reset flag al limpiar contenedor
 
     // Limpiar paginación al inicio para evitar saltos visuales
     const paginationContainer = document.getElementById('pagination-container');
@@ -1300,19 +1223,7 @@ async function toggleCapituloVisto(animeId, titulo, episodio, esVisto) {
     // Lógicas de UI post-confirmación
     actualizarBotonVerAhora(animeActual?.episodios || [], vistosCache);
 
-    // Si el capítulo marcado completa el anime, se muestra la tarjeta de
-    // felicitación en lugar de la píldora "Episodio X Visto". Se comprueba
-    // contra la lista real de episodios: los botones del DOM solo incluyen
-    // la página visible, así que contarlos daría falsos positivos.
-    const episodiosAnime = Array.isArray(animeActual?.episodios) ? animeActual.episodios : [];
-    const vistosSet = new Set(vistosCache);
-    const todosVistos = episodiosAnime.length > 0 &&
-      episodiosAnime.every(ep => vistosSet.has(String(ep.number)));
-    const overlayMostrado = esVisto && todosVistos && mostrarOverlayCapitulosCompletados();
-
-    if (!overlayMostrado) {
-      mostrarPildora("capvisto", esVisto, null, episodio);
-    }
+    mostrarPildora("capvisto", esVisto, null, episodio);
 
   } catch (error) {
     console.error("Error guardando en Firestore:", error);
@@ -1617,8 +1528,6 @@ async function cargarAnime(idauxiliar) {
 
       if (firestoreData && firestoreData.manual === true) {
         renderAnime(firestoreData);
-        // La API ya respondió (404): para un anime manual Firestore es la fuente.
-        celebrarCapitulosCompletados(firestoreData, targetId);
         return;
       }
 
@@ -1647,7 +1556,6 @@ async function cargarAnime(idauxiliar) {
     if (!anime || !anime.id || !anime.titulo) {
       if (firestoreData && firestoreData.manual === true) {
         renderAnime(firestoreData);
-        celebrarCapitulosCompletados(firestoreData, targetId);
       } else {
         mostrarResultadosBusqueda(targetId);
       }
@@ -1682,12 +1590,6 @@ async function cargarAnime(idauxiliar) {
       // confirmación de la API; actualizarlo ahora que ya está verificado.
       actualizarBotonVerAhora(animeActual.episodios || [], vistosCache);
     }
-
-    // "Al día"/"Completado" solo se celebra cuando la API ya confirmó los
-    // episodios: con caché/Firestore podría faltar el recién estrenado.
-    // Si los datos no cambiaron no hubo re-render, pero la celebración
-    // igual aplica porque la lista ya está verificada.
-    celebrarCapitulosCompletados(animeConDatosGuardados, targetId);
   }
   catch (err) {
     if (esObsoleto()) return;
@@ -2322,10 +2224,9 @@ window.addEventListener('scroll', () => {
 // Formateador local: traduce las opciones de esta página a la firma única
 // de utils.js mostrarPildora(mensaje, tipo, onClick).
 function mostrarPildora(opcion, estado = true, anime = null, cap = null) {
-  // Igual que la tarjeta de completados: acciones async (favorito, estado,
-  // capítulo visto) que terminan después de salir de la ficha no deben
-  // mostrar su píldora sobre index. En anime.html standalone la clase
-  // siempre está presente.
+  // Acciones async (favorito, estado, capítulo visto) que terminan después
+  // de salir de la ficha no deben mostrar su píldora sobre index. En
+  // anime.html standalone la clase siempre está presente.
   if (!document.body.classList.contains('pagina-anime')) return;
   const accion = estado ? "Agregado a" : "Eliminado de";
 
@@ -2357,15 +2258,6 @@ function mostrarPildora(opcion, estado = true, anime = null, cap = null) {
   const onClick = opcion === "no-user"
     ? () => document.getElementById("confirm-login")?.click()
     : null;
-
-  // Píldoras y tarjeta de completados son excluyentes: al salir una píldora
-  // se retira la tarjeta si sigue visible (y se libera el flag para que una
-  // nueva celebración pueda aparecer sin esperar al timeout de la anterior).
-  const tarjetaCompletados = document.querySelector('.caps-completados-card');
-  if (tarjetaCompletados) {
-    tarjetaCompletados.remove();
-    overlayCompletadosActivo = false;
-  }
 
   mostrarPildoraUtil(mensaje, tipo, onClick);
 }
@@ -2604,13 +2496,11 @@ async function iniciarAnimeSPA(nuevoId) {
 
   animeActual = null;
   ordenInvertido = false;
-  overlayCompletadosActivo = false;
   filtroActual = 'todos';
   paginaActual = 0;
   episodiosFiltrados = [];
   vistosCache = [];
   vistosCargados = false;
-  primeraCarga = true;
   skipScrollAlPrimerNoVisto = false;
   ultimoIdSugerencias = null;
   if (sugerenciasController) {
