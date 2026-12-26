@@ -1322,7 +1322,7 @@ body.pagina-ver .recomendaciones-ia-busqueda {
 } 
 @media (max-width: 387px) {
   .botones-reproductor span {
-    font-size: clamp(0.7rem, 2vw, 0.8rem); 
+    font-size: .75rem; 
   }
   .btn-selector-episodio {
     min-width: unset !important;
