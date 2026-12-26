@@ -214,29 +214,10 @@ body.pagina-ver .title {
 #main-ver #btn-volver-anime-ver {
   text-transform: capitalize;
 }
-#main-ver #btn-volver-inicio::before,
-#main-ver #btn-volver-inicio-ver::before {
-  transition: background-color .3s;
-  content: "";
-  width: 16px;
-  height: 16px;
-  display: inline-block;
-  margin-inline-end: 5px;
-  margin-bottom: -1.5px;
-  background-color: var(--t1);
-  -webkit-mask: url('/icons/home.svg') no-repeat center;
-  -webkit-mask-size: contain;
-  mask: url('/icons/home.svg') no-repeat center;
-  mask-size: contain;
-}
 
 #main-ver .btn-volver:hover {
   color: var(--btn);
   opacity: 1;
-}
-#main-ver #btn-volver-inicio:hover::before,
-#main-ver #btn-volver-inicio-ver:hover::before {
-  background-color: var(--btn);
 }
 #main-ver .btn-volver:active {
   transform: scale(.95);
@@ -492,9 +473,7 @@ body.pagina-ver .title {
 }
 /* Servidores: #btn-toggle-servidores (dentro de #controles-switch) abre y
    cierra #controles, la lista que queda bajo los controles del episodio. */
-#btn-toggle-servidores {
-  min-width: 161px;
-}
+
 #btn-toggle-servidores .icon-chevron,
 #btn-toggle-preferencias .icon-chevron {
   width: 16px;
@@ -526,34 +505,35 @@ body.pagina-ver .title {
   border-radius: 14px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
-/* Menú de servidores: popup hacia arriba sobre el reproductor, igual que
-   .dropdown-capitulos. #btn-toggle-servidores lo abre/cierra. */
-#controles.lista-servidores,
-.drawer-preferencias {
+/* Los tres paneles (capítulos, servidores y preferencias) son popups que
+   abren hacia arriba sobre los controles: misma posición, superficie
+   (ver arriba) y animación; cada uno solo define su lado y tamaño. */
+:is(#controles.lista-servidores, .drawer-preferencias, .dropdown-capitulos) {
   position: absolute;
   bottom: calc(100% + 30px);
-  right: 1rem;
   z-index: 8;
   display: flex;
   flex-direction: column;
   opacity: 0;
   pointer-events: none;
+  transform: translateY(8px) scale(.98);
   transition: opacity .25s ease, transform .25s ease;
 }
-:is(#controles.lista-servidores, .drawer-preferencias):not(.oculto) {
+:is(#controles.lista-servidores, .drawer-preferencias, .dropdown-capitulos):not(.oculto) {
   opacity: 1;
   pointer-events: auto;
   transform: none;
+}
+:is(#controles.lista-servidores, .drawer-preferencias) {
+  right: 1rem;
 }
 #controles.lista-servidores {
   width: 160px;
   max-width: calc(100vw - 2rem);
   gap: 6px;
-  z-index: 7;
   padding: 8px;
   max-height: 270px;
   overflow-y: auto;
-  transform: translateY(8px) scale(.98);
 }
 #controles.lista-servidores.oculto {
   display: flex;
@@ -1097,12 +1077,11 @@ html.video-fs-simulado #video.video--mini {
 }
 
 /* Drawer de preferencias (Doblado, Maratón, AdBlock). Comparte posición,
-   superficie y animación con #controles.lista-servidores (ver arriba). */
+   superficie y animación con los otros paneles (ver arriba). */
 .drawer-preferencias {
   gap: 8px;
   padding: 10px;
   min-width: 150px;
-  transform: translateY(8px);
 }
 
 .drawer-preferencias .switch-btn {
@@ -1122,25 +1101,7 @@ html.video-fs-simulado #video.video--mini {
 /* Botón toggle de preferencias */
 #btn-toggle-preferencias {
   flex: 1;
-  min-width: 100px;
   gap:1rem
-}
-
-#btn-toggle-preferencias::before {
-  content: "";
-  display: inline-block;
-  width: 18px;
-  height: 18px;
-  vertical-align: middle;
-  background-color: currentColor;
-  -webkit-mask-image: url('/icons/preffer.svg');
-  -webkit-mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-image: url('/icons/preffer.svg');
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  mask-position: center;
 }
 
 .btn-selector-episodio {
@@ -1162,26 +1123,15 @@ html.video-fs-simulado #video.video--mini {
   height: 16px;
   transition: transform 0.3s ease;
 }
+/* Selector de capítulos: mismo popup que los paneles de arriba, solo
+   define lado y tamaño (posición y animación vienen del grupo :is). */
 .dropdown-capitulos {
-  position: absolute !important;
-  bottom: calc(100% + 30px);
   left: 1rem;
-  max-height: 350px;
   width: 100%;
   max-width: 485px;
+  max-height: 350px;
   overflow-y: auto;
-  z-index: 9;
   padding: 10px;
-  opacity: 1;
-  pointer-events: auto;
-  transform: scale(1);
-  transition: opacity 0.3s ease, bottom 0.3s ease, transform 0.3s ease,
-    width 0.3s ease, max-width 0.3s ease, left 0.3s ease;
-}
-.dropdown-capitulos.oculto {
-    bottom: calc(100% + 15px);
-  opacity: 0;
-  pointer-events: none;
 }
 .dropdown-titulo {
   display: flex;
@@ -1252,77 +1202,61 @@ mask: url('/icons/check-alt.svg') no-repeat center / contain;
   #botones-reproductor1 span, #botones-reproductor1 svg {
     display: none;
   }
-
-#btn-anterior-episodio::before, 
-#btn-selector-episodio::before, 
-#btn-siguiente-episodio::before {
-  content: "";
-  display: block;
-  width: 20px;
-  height: 20px;
-  background-color: var(--t1); 
-  
-  -webkit-mask-size: contain;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  mask-position: center;
 }
-
-#btn-anterior-episodio::before {
-  -webkit-mask-image: url('/icons/prev.svg');
-  mask-image: url('/icons/prev.svg');
-}
-
-#btn-selector-episodio::before {
-  -webkit-mask-image: url('/icons/list.svg');
-  mask-image: url('/icons/list.svg');
-}
-
-#btn-siguiente-episodio::before {
-  -webkit-mask-image: url('/icons/next.svg');
-  mask-image: url('/icons/next.svg');
-}
-}
-/* Iconos de los switches del drawer de preferencias y del toggle de
-   servidores: misma base para todos; solo cambia la máscara de cada botón. */
-:is(.drawer-preferencias .switch-btn, #btn-toggle-servidores)::before {
+/* Iconos ::before de los controles: una sola base de máscara para todos;
+   cada botón solo define --icono con su svg (y tamaño si no es 20px). */
+:is(#btn-volver-inicio, #btn-volver-inicio-ver,
+    #btn-toggle-preferencias, #btn-toggle-servidores,
+    #btn-cambio-servers, #btn-modo-maraton,
+    #btn-bloquear-anuncios, #btn-modo-cine,
+    #btn-anterior-episodio, #btn-selector-episodio,
+    #btn-siguiente-episodio)::before {
   content: "";
   display: inline-block;
   width: 20px;
   height: 20px;
-  vertical-align: middle;
+  min-height: 18px;
+  min-width: 18px;
   background-color: currentColor;
+  -webkit-mask-image: var(--icono);
   -webkit-mask-size: contain;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-position: center;
+  mask-image: var(--icono);
   mask-size: contain;
   mask-repeat: no-repeat;
   mask-position: center;
 }
-
-#btn-bloquear-anuncios::before {
-  -webkit-mask-image: url('/icons/shield.svg');
-  mask-image: url('/icons/shield.svg');
+/* Los botones de episodio solo muestran su ::before en pantallas angostas
+   (≤400px), donde se ocultan el texto y el svg de #botones-reproductor1. */
+@media (min-width: 401px) {
+  #btn-anterior-episodio::before,
+  #btn-selector-episodio::before,
+  #btn-siguiente-episodio::before {
+    content: none;
+  }
 }
-#btn-modo-maraton::before {
-  -webkit-mask-image: url('/icons/marathon.svg');
-  mask-image: url('/icons/marathon.svg');
+#main-ver #btn-volver-inicio::before,
+#main-ver #btn-volver-inicio-ver::before {
+  --icono: url('/icons/home.svg');
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 5px;
+  margin-bottom: -1.5px;
 }
-#btn-modo-cine::before {
-  -webkit-mask-image: url('/icons/movie.svg');
-  mask-image: url('/icons/movie.svg');
+#btn-toggle-preferencias::before {
+  --icono: url('/icons/preffer.svg');
+  width: 18px;
+  height: 18px;
 }
-#btn-cambio-servers::before {
-  -webkit-mask-image: url('/icons/language.svg');
-  mask-image: url('/icons/language.svg');
-}
-
-#btn-toggle-servidores::before {
-  -webkit-mask-image: url('/icons/servers.svg');
-  mask-image: url('/icons/servers.svg');
-}
+#btn-toggle-servidores::before { --icono: url('/icons/servers.svg'); }
+#btn-cambio-servers::before { --icono: url('/icons/language.svg'); }
+#btn-modo-maraton::before { --icono: url('/icons/marathon.svg'); }
+#btn-bloquear-anuncios::before { --icono: url('/icons/shield.svg'); }
+#btn-modo-cine::before { --icono: url('/icons/movie.svg'); }
+#btn-anterior-episodio::before { --icono: url('/icons/prev.svg'); }
+#btn-selector-episodio::before { --icono: url('/icons/list.svg'); }
+#btn-siguiente-episodio::before { --icono: url('/icons/next.svg'); }
 
 
 @media screen and (max-width:1100px) {
@@ -1364,12 +1298,17 @@ mask: url('/icons/check-alt.svg') no-repeat center / contain;
     gap: 8px;
   }
 
-  .dropdown-capitulos {
+  /* #main-ver duplica el id para ganar en especificidad al grupo :is()
+     de los paneles, que traería transform sin el centrado horizontal. */
+  #main-ver #dropdown-capitulos {
     width: 253px;
     max-height: 250px;
     max-width: calc(100vw - 2rem);
     left: 50%;
-    transform: translateX(-50%);
+    transform: translate(-50%, 8px) scale(.98);
+  }
+  #main-ver #dropdown-capitulos:not(.oculto) {
+    transform: translate(-50%, 0) scale(1);
   }
 }
 
