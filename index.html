@@ -79,9 +79,11 @@
 
     <link rel="stylesheet" href="styles/style.css">
     <link rel="stylesheet" href="styles/style_index.css">
-    <link rel="stylesheet" href="styles/style_anime.css" id="css-pagina-anime">
-    <link rel="stylesheet" href="styles/style_ver.css" id="css-pagina-ver">
-    <link rel="stylesheet" href="styles/amigos.css" id="css-pagina-amigos">
+    <!-- Estas hojas se habilitan antes del primer paint en accesos directos
+         y al entrar a cada sección desde la SPA. Así Inicio no las descarga. -->
+    <link rel="stylesheet" href="styles/style_anime.css" id="css-pagina-anime" disabled>
+    <link rel="stylesheet" href="styles/style_ver.css" id="css-pagina-ver" disabled>
+    <link rel="stylesheet" href="styles/amigos.css" id="css-pagina-amigos" disabled>
 </head>
 <body>
   <script>
@@ -315,7 +317,10 @@ if (indexpagination) {
       }
     </script>
   <main>
-    <img src="img/fondo.png" id="fondo-main" alt="Fondo">
+    <picture>
+      <source srcset="img/fondo.avif" type="image/avif">
+      <img src="img/fondo.png" id="fondo-main" alt="Fondo">
+    </picture>
     <!-- Permanece fuera de las secciones ocultables: MorphSVG solo transforma este path. -->
     <section class="content-section" id="content-section-svg-dynamic">
     <svg class="dynamic-header-icon hidden" viewBox="0 0 65 65" width="52" height="52" aria-hidden="true" focusable="false">
