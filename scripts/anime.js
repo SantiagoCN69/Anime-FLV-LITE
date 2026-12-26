@@ -2,7 +2,7 @@ import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from "https://www
 
 import { auth, db } from "./firebase-login.js";
 import { obtenerDatosAnimeCache, guardarDatosAnimeCache, normalizarDatosAnime } from "./cache-animes.js";
-import { observerAnimeCards, mostrarPildora as mostrarPildoraUtil, attachWheelScrollHorizontal, setMetaTag } from "./utils.js";
+import { observerAnimeCards, mostrarPildora as mostrarPildoraUtil, attachWheelScrollHorizontal, setMetaTag, scrollFilaUnaTarjeta } from "./utils.js";
 import { pintarSkeletonsSugerencias, cargarSugerenciasIaEnSeccion } from "./ai-recommendations.js";
 import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos, guardarVistosAnonimos } from "./progreso.js";
 import { asegurarEstados, fijarEstado, fijarFavorito } from "./estados.js";
@@ -322,6 +322,19 @@ function renderRelacionados(anime) {
 
 // CÓDIGO CORREGIDO
       attachWheelScrollHorizontal(timelineContainer);
+
+      // Flechas del carrusel: se insertan en cada render porque
+      // relacionadosContainer.innerHTML = '' las elimina. Quedan como
+      // hermanos de .timeline-container dentro de .scroll-carousel.
+      ['prev', 'next'].forEach(dir => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `scroll-btn-${dir} scroll-btn`;
+        btn.setAttribute('aria-label', dir === 'prev' ? 'Anterior' : 'Siguiente');
+        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${dir === 'prev' ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'}"/></svg>`;
+        btn.onclick = () => scrollFilaUnaTarjeta(timelineContainer, dir);
+        relacionadosContainer.appendChild(btn);
+      });
 
       if (typeof observerAnimeCards === 'function') {
         observerAnimeCards(relacionadosContainer.querySelectorAll('.anime-card:not(.show)'));
