@@ -1366,6 +1366,7 @@ mask: url('/icons/check-alt.svg') no-repeat center / contain;
 
   .dropdown-capitulos {
     width: 253px;
+    max-height: 250px;
     max-width: calc(100vw - 2rem);
     left: 50%;
     transform: translateX(-50%);
