@@ -1867,6 +1867,9 @@ z-index: 0;
     gap: 1rem;
     /* !important: .btn-estado fija height:40px !important. */
     height: 50px !important;
+    /* Misma sombra profunda que el input de mensaje del chat
+       (.chat-form en amigos.css) para que el fondo no se cuele. */
+    box-shadow: 0 20px 20px -4px color-mix(in srgb, var(--b) 70%, transparent);
   }
   /* Hueco al final del contenido para que la barra no tape lo último. */
   #PaginaAnime {
@@ -1893,7 +1896,9 @@ z-index: 0;
     background: color-mix(in srgb, var(--br) 45%, var(--p));
     border-radius: 24px;
     overflow: hidden;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    /* Misma sombra que el input de mensaje del chat (.chat-form):
+       la anterior (0 6px 18px) era muy corta y se veía el fondo. */
+    box-shadow: 0 20px 20px -4px color-mix(in srgb, var(--b) 70%, transparent);
   }
   #botones-estado-movil .btn-estado {
     flex: 0 0 auto;
