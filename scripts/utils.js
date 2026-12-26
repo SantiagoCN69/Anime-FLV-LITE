@@ -40,13 +40,127 @@ export function observerAnimeCards(target) {
   target.forEach?.(marcar);
 }
 
-function escapeHtml(str) {
+export function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+export function setMetaTag(attr, key, content) {
+  let el = document.head.querySelector(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+// ---------- Helpers de amigos (compartidos por la página /amigos y el
+// popover del header) ----------
+
+export function avatarHtml(foto) {
+  return `<img src="${escapeHtml(foto || 'icons/user.svg')}" alt="" loading="lazy" onerror="this.src='icons/user.svg'">`;
+}
+
+export function avatarConEstadoHtml(foto, online) {
+  return `
+    <span class="amigo-avatar-wrap">
+      ${avatarHtml(foto)}
+      <span class="estado-punto${online ? ' online' : ''}" aria-hidden="true"></span>
+    </span>`;
+}
+
+export function claveCacheAmigos(uid) {
+  return `azAmigosCache:${uid || 'anon'}`;
+}
+
+export function leerCacheAmigos(uid) {
+  try {
+    const data = JSON.parse(localStorage.getItem(claveCacheAmigos(uid)));
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+export function guardarCacheAmigos(uid, lista) {
+  try {
+    const minimo = lista.map(a => ({ uid: a.uid, nombre: a.nombre, foto: a.foto, codigo: a.codigo }));
+    localStorage.setItem(claveCacheAmigos(uid), JSON.stringify(minimo));
+  } catch {}
+}
+
+// La bandeja llega por suscripción en cada archivo: se pasa como parámetro
+// para que el helper sea puro y compartible.
+export function ordenarAmigosPorReciente(lista, bandeja) {
+  return [...lista].sort((a, b) => {
+    const tsA = bandeja?.get(a.uid)?.actualizado || 0;
+    const tsB = bandeja?.get(b.uid)?.actualizado || 0;
+    return tsB - tsA;
+  });
+}
+
+// ---------- Paginación y grids de listado ----------
+// Compartidos por directorioav1, directoriojk y populares.
+
+// Centra en el scroll el botón .active de una barra de paginación.
+// Versión con getBoundingClientRect (robusta ante transforms/escala).
+export function centrarBotonActivo(contenedor) {
+  const activo = contenedor?.querySelector('.page-button.active, button.active');
+  if (!activo) return;
+  requestAnimationFrame(() => {
+    const left =
+      activo.getBoundingClientRect().left -
+      contenedor.getBoundingClientRect().left +
+      contenedor.scrollLeft -
+      (contenedor.clientWidth - activo.offsetWidth) / 2;
+    contenedor.scrollTo({ left, behavior: 'smooth' });
+  });
+}
+
+// Flechas laterales (.pagination-wrapper > .scroll-btn) de una barra de
+// paginación: se ocultan cuando no hay botones y hacen scroll de una
+// tarjeta. El MutationObserver recalcula al repintar la paginación.
+export function vincularBotonesPaginacion(paginacionEl) {
+  const wrapper = paginacionEl?.closest('.pagination-wrapper');
+  if (!paginacionEl || !wrapper) return;
+  const actualizar = () => {
+    const hayPaginas = !!paginacionEl.children.length;
+    wrapper.querySelectorAll('.scroll-btn').forEach(btn => {
+      btn.hidden = !hayPaginas;
+    });
+  };
+  ['prev', 'next'].forEach(dir => {
+    const btn = wrapper.querySelector(`.paginacion-scroll-${dir}`);
+    if (btn) btn.onclick = () => scrollFilaUnaTarjeta(paginacionEl, dir);
+  });
+  new MutationObserver(actualizar).observe(paginacionEl, { childList: true });
+  actualizar();
+}
+
+// Renderiza una grilla de anime-cards con estado vacío y reveal
+// (observerAnimeCards). `opcionesCard` se reenvía a crearAnimeCard
+// (p. ej. { variant: 'jk' }); `vacioHtml` permite variar el markup.
+export function renderizarGridAnimes(contenedor, animes, { opcionesCard = {}, vacioHtml = null } = {}) {
+  if (!contenedor) return;
+  contenedor.innerHTML = '';
+  if (!animes || animes.length === 0) {
+    contenedor.innerHTML = vacioHtml || '<span class="span-carga">No se encontraron resultados</span>';
+    return;
+  }
+  const cards = [];
+  animes.forEach(anime => {
+    const card = crearAnimeCard(anime, opcionesCard);
+    if (card) {
+      contenedor.appendChild(card);
+      cards.push(card);
+    }
+  });
+  observerAnimeCards(cards);
 }
 
 function normalizarEstado(estado) {

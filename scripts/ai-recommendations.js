@@ -1,4 +1,4 @@
-import { attachWheelScrollHorizontal } from './utils.js';
+import { attachWheelScrollHorizontal, scrollFilaUnaTarjeta, crearAnimeCard, observerAnimeCards } from './utils.js';
 
 const IA_CHAT_URL = 'https://backend-ia-anime.onrender.com/api/chat';
 const SEARCH_URL = 'https://backend-animeflv-lite.onrender.com/api/search';
@@ -450,4 +450,58 @@ export function attachSugerenciasInfiniteScroll({
     if (grid.scrollLeft + grid.clientWidth < grid.scrollWidth - umbralCarga(grid, est)) return;
     cargarMasSugerencias(grid, est);
   }, { passive: true });
+}
+
+// Núcleo compartido de las sugerencias IA de la ficha (/anime) y del
+// reproductor (/ver): mismos skeletons, fetch con caché por id y scroll
+// infinito. Cada página conserva su propio guard de "ya cargado" y su
+// AbortController; aquí solo va el flujo de pintado.
+export async function cargarSugerenciasIaEnSeccion({
+  section,
+  grid,
+  tituloActual,
+  signal,
+  isStale = () => false,
+  cacheKey,
+  cantidad = 15,
+  cantidadMas = 10
+}) {
+  if (!section || !grid || !tituloActual) return;
+
+  // Mismo patrón que "Continuar Viendo": botones que desplazan la fila.
+  // La rueda no se captura: el scroll vertical sigue moviendo la página.
+  ['prev', 'next'].forEach(dir => {
+    const btn = section.querySelector(`.scroll-btn-${dir}`);
+    if (btn) btn.onclick = () => scrollFilaUnaTarjeta(grid, dir);
+  });
+
+  const prompt = buildFavoritesAnimePrompt([tituloActual], [tituloActual], '', cantidad);
+
+  // En lugar de quedar las tarjetas del anime anterior (o vacío), se
+  // muestran skeletons de carga; loadIaRecommendationsIntoGrid las
+  // reemplaza al llegar la respuesta (o con el mensaje de error).
+  pintarSkeletonsSugerencias(grid, cantidad);
+
+  await loadIaRecommendationsIntoGrid({
+    prompt,
+    grid,
+    isStale,
+    signal,
+    crearAnimeCard,
+    observerAnimeCards,
+    max: cantidad,
+    cacheKey
+  });
+
+  // Al llegar al borde derecho de la fila se piden más animes (con
+  // skeletons .carga) excluyendo los títulos que ya están visibles.
+  attachSugerenciasInfiniteScroll({
+    grid,
+    favoritos: [tituloActual],
+    crearAnimeCard,
+    observerAnimeCards,
+    isStale,
+    getSignal: () => signal,
+    cantidadMas
+  });
 }

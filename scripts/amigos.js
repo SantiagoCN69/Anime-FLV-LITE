@@ -19,7 +19,11 @@ import {
   idConversacion,
   activarNotificacionesPush
 } from './amigos-api.js';
-import { mostrarPildora, mostrarFondoHoja, ocultarFondoHoja } from './utils.js';
+import {
+  mostrarPildora, mostrarFondoHoja, ocultarFondoHoja,
+  escapeHtml as escaparHtml, avatarHtml, avatarConEstadoHtml,
+  leerCacheAmigos, guardarCacheAmigos, ordenarAmigosPorReciente
+} from './utils.js';
 import {
   refrescarBadgeAmigos,
   suscribirNoLeidos,
@@ -94,25 +98,6 @@ let timerBusqueda = null;
 let versionBusqueda = 0;
 let timerBusquedaAnime = null;
 
-function escaparHtml(texto) {
-  return String(texto ?? '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-
-function avatarHtml(foto) {
-  const src = foto || 'icons/user.svg';
-  return `<img src="${escaparHtml(src)}" alt="" loading="lazy" onerror="this.src='icons/user.svg'">`;
-}
-
-function avatarConEstadoHtml(foto, online) {
-  return `
-    <span class="amigo-avatar-wrap">
-      ${avatarHtml(foto)}
-      <span class="estado-punto${online ? ' online' : ''}" aria-hidden="true"></span>
-    </span>`;
-}
-
 // ---------- Tabs ----------
 
 function activarTab(tab) {
@@ -165,22 +150,6 @@ async function iniciarPerfil() {
 
 // ---------- Amigos ----------
 
-function leerCacheAmigos(uid) {
-  try {
-    const data = JSON.parse(localStorage.getItem(`azAmigosCache:${uid}`));
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
-
-function guardarCacheAmigos(uid, lista) {
-  try {
-    const minimo = lista.map(a => ({ uid: a.uid, nombre: a.nombre, foto: a.foto, codigo: a.codigo }));
-    localStorage.setItem(`azAmigosCache:${uid}`, JSON.stringify(minimo));
-  } catch {}
-}
-
 // Destino de chat recordado por código AZ-XXXXXX: permite abrir el chat
 // de un deep link al instante aunque la lista de amigos cacheada ya no
 // lo tenga. Se reconcilia contra la lista fresca al cargar, así que si
@@ -201,14 +170,6 @@ function leerDestinoChat(codigo) {
   } catch {
     return null;
   }
-}
-
-function ordenarAmigosPorReciente(lista) {
-  return [...lista].sort((a, b) => {
-    const tsA = bandejaMapa.get(a.uid)?.actualizado || 0;
-    const tsB = bandejaMapa.get(b.uid)?.actualizado || 0;
-    return tsB - tsA;
-  });
 }
 
 function htmlSkeletonMensajes() {
@@ -334,7 +295,7 @@ function renderAmigos() {
     return;
   }
   const uid = usuarioActual()?.uid;
-  const ordenados = ordenarAmigosPorReciente(amigosCache);
+  const ordenados = ordenarAmigosPorReciente(amigosCache, bandejaMapa);
   els.listaAmigos.innerHTML = '';
 
   ordenados.forEach(amigo => {

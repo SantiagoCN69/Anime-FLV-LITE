@@ -1,5 +1,5 @@
 import { mostrarSeccionDesdesearch } from './index.js';
-import { observerAnimeCards, crearAnimeCard, scrollFilaUnaTarjeta, attachWheelScrollHorizontal } from './utils.js';
+import { attachWheelScrollHorizontal, vincularBotonesPaginacion, centrarBotonActivo, renderizarGridAnimes } from './utils.js';
 
 let paginaActual = 1;
 let totalPaginas = 1;
@@ -307,41 +307,14 @@ const renderPagination = () => {
     c.appendChild(btn);
   }
 
-requestAnimationFrame(() => {
-  const active = c.querySelector(".page-button.active");
-  if (!active) return;
-
-  const left =
-    active.getBoundingClientRect().left -
-    c.getBoundingClientRect().left +
-    c.scrollLeft -
-    (c.clientWidth - active.offsetWidth) / 2;
-
-  c.scrollTo({
-    left,
-    behavior: "smooth"
-  });
-});
+  centrarBotonActivo(c);
 };
 
 const renderAnime = (animes) => {
-  const c = $('contenedor-animes');
-  if (!c) return;
-  c.innerHTML = "";
-  
-  if (!animes || animes.length === 0) {
-    c.innerHTML = "<p class='span-carga'>No se encontraron resultados.</p>";
-    return;
-  }
-
-  const cards = [];
-  animes.forEach(a => {
-    const card = crearAnimeCard(a, { variant: 'jk' });
-    c.appendChild(card);
-    cards.push(card);
+  renderizarGridAnimes($('contenedor-animes'), animes, {
+    opcionesCard: { variant: 'jk' },
+    vacioHtml: "<p class='span-carga'>No se encontraron resultados.</p>"
   });
-
-  observerAnimeCards(cards);
 };
 
 const actualizarFiltrosSeleccionados = () => {
@@ -414,17 +387,5 @@ document.querySelector('#btnfiltrosjk').addEventListener('click', function() {
 
 // Flechas de la paginación: mismo patrón que los botones de "Continuar Viendo"
 const paginacionEl = $('pagination-directorio');
-const paginacionWrapper = paginacionEl?.closest('.pagination-wrapper');
-const actualizarBotonesPaginacion = () => {
-  const hayPaginas = !!paginacionEl?.children.length;
-  paginacionWrapper?.querySelectorAll('.scroll-btn').forEach(btn => {
-    btn.hidden = !hayPaginas;
-  });
-};
-['prev', 'next'].forEach(dir => {
-  const btn = paginacionWrapper?.querySelector(`.paginacion-scroll-${dir}`);
-  if (btn && paginacionEl) btn.onclick = () => scrollFilaUnaTarjeta(paginacionEl, dir);
-});
-if (paginacionEl) new MutationObserver(actualizarBotonesPaginacion).observe(paginacionEl, { childList: true });
-actualizarBotonesPaginacion();
+vincularBotonesPaginacion(paginacionEl);
 attachWheelScrollHorizontal(paginacionEl);

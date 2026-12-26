@@ -1,4 +1,4 @@
-import { observerAnimeCards, crearAnimeCard, attachWheelScrollHorizontal, scrollFilaUnaTarjeta } from './utils.js';
+import { attachWheelScrollHorizontal, centrarBotonActivo, vincularBotonesPaginacion, renderizarGridAnimes } from './utils.js';
 import { mostrarSeccionDesdesearch } from './index.js';
 
 // --- CONSTANTES GLOBALES ---
@@ -157,18 +157,7 @@ const timerInterval = setInterval(() => {
 // --- RENDERIZADO DEL DOM ---
 
 function renderizarResultados(animes) {
-    DOM.resultados.innerHTML = '';
-    if (!animes || animes.length === 0) {
-        DOM.resultados.innerHTML = '<span class="span-carga">No se encontraron resultados</span>';
-        return;
-    }
-    const cards = [];
-    animes.forEach(anime => {
-        const card = crearAnimeCard(anime);
-        DOM.resultados.appendChild(card);
-        cards.push(card);
-    });
-    observerAnimeCards(cards);
+    renderizarGridAnimes(DOM.resultados, animes);
 }
 
 function actualizarTotalResultados(totalResults) {
@@ -191,15 +180,7 @@ function updatePagination({ PaginasTotales, totalResults }) {
         button.addEventListener('click', () => cambiarPagina(i));
         DOM.paginacion.appendChild(button);
     }
-    centrarPaginacion();
-}
-
-function centrarPaginacion() {
-    const botonActual = DOM.paginacion.querySelectorAll('button')[currentPage - 1];
-    if (botonActual) {
-        const scrollLeft = botonActual.offsetLeft - (DOM.paginacion.offsetWidth / 2) + (botonActual.offsetWidth / 2);
-        DOM.paginacion.scrollTo({ left: scrollLeft, behavior: 'smooth' });
-    }
+    centrarBotonActivo(DOM.paginacion);
 }
 
 async function cambiarPagina(page) {
@@ -423,19 +404,7 @@ function bindFilterEvents() {
     });
 
     // Flechas de la paginación: mismo patrón que los botones de "Continuar Viendo"
-    const paginacionWrapper = DOM.paginacion?.closest('.pagination-wrapper');
-    const actualizarBotonesPaginacion = () => {
-        const hayPaginas = !!DOM.paginacion?.children.length;
-        paginacionWrapper?.querySelectorAll('.scroll-btn').forEach(btn => {
-            btn.hidden = !hayPaginas;
-        });
-    };
-    ['prev', 'next'].forEach(dir => {
-        const btn = paginacionWrapper?.querySelector(`.paginacion-scroll-${dir}`);
-        if (btn && DOM.paginacion) btn.onclick = () => scrollFilaUnaTarjeta(DOM.paginacion, dir);
-    });
-    if (DOM.paginacion) new MutationObserver(actualizarBotonesPaginacion).observe(DOM.paginacion, { childList: true });
-    actualizarBotonesPaginacion();
+    vincularBotonesPaginacion(DOM.paginacion);
 }
 
 async function cargarAnimesConCache() {

@@ -12,7 +12,7 @@
 // que quedaron sin confirmar para reintentarlas en la próxima carga.
 
 import { doc, getDoc, setDoc, deleteDoc, serverTimestamp, arrayUnion, runTransaction } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
-import { auth, db } from "./firebase-login.js";
+import { auth, db, uidActual } from "./firebase-login.js";
 
 // stores: `${uid}|${animeId}` -> { uid, animeId, vistos:Set, estado, promesa }
 //   estado: 'semilla' (hay espejo local, fetch en curso/reintentable),
@@ -34,11 +34,6 @@ const TTL_PENDIENTE = 30 * 60 * 1000;
 
 function clave(uid, animeId) {
   return `${uid}|${animeId}`;
-}
-
-function uidActual(userOverride) {
-  const uid = userOverride || auth.currentUser?.uid || localStorage.getItem('userID');
-  return uid && uid !== 'null' ? uid : null;
 }
 
 function leerEspejo(uid, animeId) {

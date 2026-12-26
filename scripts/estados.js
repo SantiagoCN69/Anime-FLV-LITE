@@ -15,7 +15,7 @@
 //   arrayUnion/arrayRemove con merge, nunca el array completo.
 
 import { doc, getDoc, setDoc, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
-import { auth, db } from "./firebase-login.js";
+import { auth, db, uidActual } from "./firebase-login.js";
 
 const CLAVES_ESTADO = ['viendo', 'pendiente', 'visto'];
 const EVENTO_CAMBIO = 'estados-listas-cambio';
@@ -29,11 +29,6 @@ const TIEMPO_REINTENTO_ERROR = 30000;
 const tiendas = new Map();
 // Escrituras en cola por usuario para que toggles rápidos no se pisen
 const colas = new Map();
-
-function uidActual(userOverride) {
-  const uid = userOverride || auth.currentUser?.uid || localStorage.getItem('userID');
-  return uid && uid !== 'null' ? uid : null;
-}
 
 function normalizarMapa(datos) {
   const mapa = { viendo: [], pendiente: [], visto: [], favoritos: [] };

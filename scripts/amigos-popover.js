@@ -16,7 +16,11 @@ import {
   enviarSolicitudAMigo,
   rutaChatAmigo
 } from './amigos-api.js';
-import { mostrarPildora, mostrarFondoHoja, ocultarFondoHoja } from './utils.js';
+import {
+  mostrarPildora, mostrarFondoHoja, ocultarFondoHoja,
+  escapeHtml as escaparHtml, avatarHtml, avatarConEstadoHtml,
+  leerCacheAmigos, guardarCacheAmigos, ordenarAmigosPorReciente
+} from './utils.js';
 import { loginConGoogle } from './firebase-login.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -304,26 +308,12 @@ export function htmlActividadAmigo(estado, corto = false) {
 
 const ICONO_PLAY_ACTIVIDAD = '<svg class="actividad-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 
-function ordenarAmigosPorReciente(lista) {
-  return [...lista].sort((a, b) => {
-    const tsA = bandejaMapa.get(a.uid)?.actualizado || 0;
-    const tsB = bandejaMapa.get(b.uid)?.actualizado || 0;
-    return tsB - tsA;
-  });
-}
-
 let animeContexto = null;
 let animeCargando = null;
 let swipeTimeoutGlobal = null;
 // Envíos en curso desde el popover, por uid de amigo: los repintados de
 // la lista (cada update de bandeja) no deben permitir un segundo envío.
 const enviosPopoverEnCurso = new Set();
-
-function escaparHtml(texto) {
-  return String(texto ?? '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
 
 function detectarAnimeEnUrl() {
   const params = new URLSearchParams(location.search);
@@ -807,18 +797,6 @@ function cerrarPopover() {
   popover.classList.remove('show');
 }
 
-function avatarHtml(foto) {
-  return `<img src="${escaparHtml(foto || 'icons/user.svg')}" alt="" loading="lazy" onerror="this.src='icons/user.svg'">`;
-}
-
-function avatarConEstadoHtml(foto, online) {
-  return `
-    <span class="amigo-avatar-wrap">
-      ${avatarHtml(foto)}
-      <span class="estado-punto${online ? ' online' : ''}" aria-hidden="true"></span>
-    </span>`;
-}
-
 function pintarBadgeHeader() {
   const btnAmigos = $('#btn-amigos');
   if (!btnAmigos) return;
@@ -873,28 +851,6 @@ export async function refrescarBadgeAmigos(pendientesConocidos = null) {
   return solicitudesPendEnCurso;
 }
 
-// ---------- Caché de amigos ----------
-
-function claveCacheAmigos(uid) {
-  return `azAmigosCache:${uid || 'anon'}`;
-}
-
-function leerCacheAmigos(uid) {
-  try {
-    const data = JSON.parse(localStorage.getItem(claveCacheAmigos(uid)));
-    return Array.isArray(data) ? data : [];
-  } catch {
-    return [];
-  }
-}
-
-function guardarCacheAmigos(uid, lista) {
-  try {
-    const minimo = lista.map(a => ({ uid: a.uid, nombre: a.nombre, foto: a.foto, codigo: a.codigo }));
-    localStorage.setItem(claveCacheAmigos(uid), JSON.stringify(minimo));
-  } catch {}
-}
-
 // La barra vive dentro de #amigos-popover-cuerpo, pero pintarContenido
 // reemplaza ese innerHTML y la eliminaría: el flag decide si se
 // re-agrega tras cada pintado, así el pulso no parpadea a mitad de carga.
@@ -938,7 +894,7 @@ function pintarContenido(pendientes) {
   const textoEnviar = esCapitulo ? 'Enviar Ep' : 'Enviar anime';
   const textoEnviado = esCapitulo ? 'Episodio' : 'Anime';
   const uid = usuarioActual()?.uid;
-  const ordenados = ordenarAmigosPorReciente(amigosCache);
+  const ordenados = ordenarAmigosPorReciente(amigosCache, bandejaMapa);
   cuerpo.innerHTML = `<div class="amigos-popover-lista"></div>`;
 
   const lista = cuerpo.querySelector('.amigos-popover-lista');

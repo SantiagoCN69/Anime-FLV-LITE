@@ -562,4 +562,11 @@ function iniciarOneTap() {
   document.head.appendChild(script);
 }
 
-export { app, auth, db, fusionarVistosAnonimos, loginConGoogle, logoutConGoogle };
+// uid efectivo del usuario: override explícito, sesión Firebase o el
+// userID cacheado de invitado. Compartido por progreso.js y estados.js.
+function uidActual(userOverride) {
+  const uid = userOverride || auth.currentUser?.uid || localStorage.getItem('userID');
+  return uid && uid !== 'null' ? uid : null;
+}
+
+export { app, auth, db, uidActual, fusionarVistosAnonimos, loginConGoogle, logoutConGoogle };

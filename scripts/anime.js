@@ -2,8 +2,8 @@ import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from "https://www
 
 import { auth, db } from "./firebase-login.js";
 import { obtenerDatosAnimeCache, guardarDatosAnimeCache, normalizarDatosAnime } from "./cache-animes.js";
-import { observerAnimeCards, mostrarPildora as mostrarPildoraUtil, crearAnimeCard, scrollFilaUnaTarjeta, attachWheelScrollHorizontal } from "./utils.js";
-import { loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeletonsSugerencias, attachSugerenciasInfiniteScroll } from "./ai-recommendations.js";
+import { observerAnimeCards, mostrarPildora as mostrarPildoraUtil, attachWheelScrollHorizontal, setMetaTag } from "./utils.js";
+import { pintarSkeletonsSugerencias, cargarSugerenciasIaEnSeccion } from "./ai-recommendations.js";
 import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos, guardarVistosAnonimos } from "./progreso.js";
 import { asegurarEstados, fijarEstado, fijarFavorito } from "./estados.js";
 import { actualizarBusquedaPC } from "./header.js";
@@ -157,16 +157,6 @@ const formatTitleFromSlug = (slug) => {
 };
 
 const SITE_URL = 'https://ani.zenlite.workers.dev';
-
-const setMetaTag = (attr, key, content) => {
-  let el = document.head.querySelector(`meta[${attr}="${key}"]`);
-  if (!el) {
-    el = document.createElement('meta');
-    el.setAttribute(attr, key);
-    document.head.appendChild(el);
-  }
-  el.setAttribute('content', content);
-};
 
 const actualizarMetadatosSEO = anime => {
   const tituloFormateado = formatTitleFromSlug(anime.titulo);
@@ -371,44 +361,15 @@ async function cargarSugerenciasIA(anime) {
   sugerenciasController = new AbortController();
   const signal = sugerenciasController.signal;
 
-  // Mismo patrón que "Continuar Viendo": botones que desplazan la fila.
-  // La rueda no se captura: el scroll vertical sigue moviendo la página.
-  ['prev', 'next'].forEach(dir => {
-    const btn = section.querySelector(`.scroll-btn-${dir}`);
-    if (btn) btn.onclick = () => scrollFilaUnaTarjeta(grid, dir);
-  });
-
-  const tituloActual = formatTitleFromSlug(slugActual);
-  const prompt = buildFavoritesAnimePrompt([tituloActual], [tituloActual], '', 15);
-
-  // En lugar de quedar las tarjetas del anime anterior (o vacío), se
-  // muestran skeletons de carga; loadIaRecommendationsIntoGrid las
-  // reemplaza al llegar la respuesta (o con el mensaje de error).
-  pintarSkeletonsSugerencias(grid, 15);
-
-  await loadIaRecommendationsIntoGrid({
-    prompt,
+  await cargarSugerenciasIaEnSeccion({
+    section,
     grid,
-    isStale: () => ultimoIdSugerencias !== slugActual,
+    tituloActual: formatTitleFromSlug(slugActual),
     signal,
-    crearAnimeCard,
-    observerAnimeCards,
-    max: 15,
+    isStale: () => ultimoIdSugerencias !== slugActual,
     // Misma clave que usa la sección de ver: si se navega anime → ver del
     // mismo id, las sugerencias se comparten sin repetir la llamada.
     cacheKey: id || slugActual
-  });
-
-  // Al llegar al borde derecho de la fila se piden 10 más (con skeletons
-  // .carga) excluyendo los títulos que ya están visibles.
-  attachSugerenciasInfiniteScroll({
-    grid,
-    favoritos: [tituloActual],
-    crearAnimeCard,
-    observerAnimeCards,
-    isStale: () => ultimoIdSugerencias !== slugActual,
-    getSignal: () => signal,
-    cantidadMas: 10
   });
 }
 

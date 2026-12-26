@@ -1,4 +1,4 @@
-import { observerAnimeCards } from './utils.js';
+import { observerAnimeCards, escapeHtml } from './utils.js';
 
 let scheduleData = [];
 let currentDay = '';
@@ -18,12 +18,6 @@ const DOM = {
 };
 
 const getTodayName = () => DIAS_SEMANA[new Date().getDay()];
-
-const escapeHtml = (value = '') => String(value)
-  .replace(/&/g, '&amp;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;');
 
 const getAnimeId = (anime, titleText) => {
   if (anime.id) return anime.id;

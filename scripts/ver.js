@@ -1901,8 +1901,8 @@ function actualizarEstadoBotonDoblado(servidores) {
 
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/11.8.0/firebase-firestore.js";
 import { db, auth } from "./firebase-login.js";
-import { mostrarPildora as mostrarPildoraUtil, crearAnimeCard, observerAnimeCards, scrollFilaUnaTarjeta, scrollContenedorUnaTarjeta, attachWheelScrollHorizontal } from "./utils.js";
-import { loadIaRecommendationsIntoGrid, buildFavoritesAnimePrompt, pintarSkeletonsSugerencias, attachSugerenciasInfiniteScroll } from "./ai-recommendations.js";
+import { mostrarPildora as mostrarPildoraUtil, scrollContenedorUnaTarjeta, attachWheelScrollHorizontal, setMetaTag } from "./utils.js";
+import { pintarSkeletonsSugerencias, cargarSugerenciasIaEnSeccion } from "./ai-recommendations.js";
 import { obtenerVistos, fijarVisto, suscribirVistos, desuscribirVistos } from "./progreso.js";
 import { asegurarEstados, fijarEstado, obtenerEstadoDe } from "./estados.js";
 import { abrirPopoverAmigos } from "./amigos-popover.js";
@@ -1946,16 +1946,6 @@ function marcarAnimeComoViendo() {
 // La página canónica indexable es ver.html; en la SPA (?ver=) estos
 // metadatos apuntan a la misma URL para unificar señales.
 const SEO_SITE_URL = 'https://ani.zenlite.workers.dev';
-
-const setMetaTag = (attr, key, content) => {
-  let el = document.head.querySelector(`meta[${attr}="${key}"]`);
-  if (!el) {
-    el = document.createElement('meta');
-    el.setAttribute(attr, key);
-    document.head.appendChild(el);
-  }
-  el.setAttribute('content', content);
-};
 
 const tituloFormateadoVer = () => {
   const base = (tituloAnime || animeId || '').replaceAll('-', ' ').trim();
@@ -2792,43 +2782,15 @@ async function cargarSugerenciasIA() {
   sugerenciasController = new AbortController();
   const signal = sugerenciasController.signal;
 
-  // Mismo patrón que "Continuar Viendo": botones que desplazan la fila.
-  // La rueda no se captura: el scroll vertical sigue moviendo la página.
-  ['prev', 'next'].forEach(dir => {
-    const btn = section.querySelector(`.scroll-btn-${dir}`);
-    if (btn) btn.onclick = () => scrollFilaUnaTarjeta(grid, dir);
-  });
-
-  const tituloActual = tituloAnime || animeId.replaceAll('-', ' ');
-  const prompt = buildFavoritesAnimePrompt([tituloActual], [tituloActual], '', 15);
-
-  // Skeletons de carga en lugar de las tarjetas del anime anterior;
-  // loadIaRecommendationsIntoGrid las reemplaza al llegar la respuesta.
-  pintarSkeletonsSugerencias(grid, 15);
-
-  await loadIaRecommendationsIntoGrid({
-    prompt,
+  await cargarSugerenciasIaEnSeccion({
+    section,
     grid,
-    isStale: () => ultimoIdSugerencias !== idSugerencias,
+    tituloActual: tituloAnime || animeId.replaceAll('-', ' '),
     signal,
-    crearAnimeCard,
-    observerAnimeCards,
-    max: 15,
+    isStale: () => ultimoIdSugerencias !== idSugerencias,
     // Misma clave que usa la ficha de anime: con el mismo id las
     // sugerencias salen de la caché compartida sin otra llamada.
     cacheKey: idSugerencias
-  });
-
-  // Al llegar al borde derecho de la fila se piden 10 más (con skeletons
-  // .carga) excluyendo los títulos que ya están visibles.
-  attachSugerenciasInfiniteScroll({
-    grid,
-    favoritos: [tituloActual],
-    crearAnimeCard,
-    observerAnimeCards,
-    isStale: () => ultimoIdSugerencias !== idSugerencias,
-    getSignal: () => signal,
-    cantidadMas: 10
   });
 }
 // cargarSugerenciasIA() se invoca desde iniciarVer() por cada anime.
