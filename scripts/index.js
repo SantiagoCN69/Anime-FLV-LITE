@@ -215,6 +215,43 @@ function crearTarjetaDeLista(anime) {
 const scrollPorRuta = new Map();
 let rutaVisibleActual = null;
 
+const CSS_POR_PAGINA = {
+  PaginaAnime: 'css-pagina-anime',
+  PaginaVer: 'css-pagina-ver',
+  PaginaAmigos: 'css-pagina-amigos'
+};
+
+// En Inicio estas hojas permanecen desactivadas para que el navegador no las
+// descargue. Al abrir una página esperamos a que su CSS esté disponible antes
+// de hacer visible su HTML: evita un flash sin estilos en la primera visita.
+function cargarCssPaginaAntesDeMostrar(id) {
+  const cssId = CSS_POR_PAGINA[id];
+  if (!cssId) return false;
+
+  const css = document.getElementById(cssId);
+  if (!css || !css.disabled) return false;
+
+  if (css.dataset.cargando === 'true') return true;
+
+  css.dataset.cargando = 'true';
+  const reanudarNavegacion = () => {
+    delete css.dataset.cargando;
+    mostrarSeccionDesdesearch();
+  };
+
+  css.addEventListener('load', reanudarNavegacion, { once: true });
+  css.addEventListener('error', () => {
+    console.error(`No se pudo cargar ${css.href}`);
+    reanudarNavegacion();
+  }, { once: true });
+
+  // Los listeners se registran antes de habilitar la hoja: si ya está en la
+  // caché, no se puede perder el evento load entre ambas operaciones.
+  css.disabled = false;
+
+  return true;
+}
+
 // ===== Barra de acciones de la ficha (solo móvil <=700px) =====
 // Dentro de la card (#PaginaAnime tiene transform + overflow) un hijo
 // position:fixed se desplaza con el scroll del contenedor, no se queda
@@ -294,6 +331,11 @@ export function mostrarSeccionDesdesearch() {
     id = 'Ultimos-Episodios';
     history.replaceState(null, '', '?Ultimos-Episodios');
   };
+
+  // No mostrar el contenido específico hasta que su hoja esté lista. En un
+  // acceso directo el script temprano de index.html ya la habilitó antes de
+  // pintar, por lo que esta ruta continúa sin espera.
+  if (cargarCssPaginaAntesDeMostrar(id)) return;
 
   // La sección inicial puede venir visible desde el HTML. Aun así debemos
   // completar su inicialización (cargas, menú e icono) al arrancar.
@@ -430,18 +472,6 @@ if (config && !config.flag()) {
     if (/^AZ-[A-Z0-9]{6}$/.test(codigoChat)) {
       document.querySelector('.amigos-layout')?.classList.add('chat-abierto');
     }
-  }
-
-  // Los CSS de página se cargan bajo demanda la primera vez que se entra.
-  if (id === 'PaginaAnime') {
-    const cssAnime = document.getElementById('css-pagina-anime');
-    if (cssAnime) cssAnime.disabled = false;
-  } else if (id === 'PaginaVer') {
-    const cssVer = document.getElementById('css-pagina-ver');
-    if (cssVer) cssVer.disabled = false;
-  } else if (id === 'PaginaAmigos') {
-    const cssAmigos = document.getElementById('css-pagina-amigos');
-    if (cssAmigos) cssAmigos.disabled = false;
   }
 
   // Al salir del reproductor el mini-reproductor ya se activó antes de
