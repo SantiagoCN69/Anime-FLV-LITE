@@ -65,7 +65,7 @@ firebase.messaging().onBackgroundMessage(async (payload) => {
   await self.registration.showNotification(data.titulo || 'AniZen', opciones);
 });
 
-const CACHE_VERSION = 'v8.7.105';
+const CACHE_VERSION = 'v8.7.106';
 
 const STATIC_CACHE = `anizenlite-static-${CACHE_VERSION}`;
 const PAGE_CACHE = `anizenlite-pages-${CACHE_VERSION}`;
@@ -113,6 +113,7 @@ const STATIC_ASSETS = [
   '/styles/style_horarios.css',
   '/styles/style_directorioav1.css',
   '/styles/style_404.css',
+  '/scripts/game-404.js',
 
   '/scripts/tema.js',
   '/scripts/theme-dots.js',
@@ -154,6 +155,10 @@ const STATIC_ASSETS = [
   '/icons/temas/relleno-anizen-512.png',
   '/icons/temas/relleno-ambar-192.png',
   '/icons/temas/relleno-ambar-512.png',
+  '/icons/temas/relleno-nocturno.png',
+  '/icons/temas/relleno-sakura.png',
+  '/icons/temas/relleno-anizen.png',
+  '/icons/temas/relleno-ambar.png',
 
   '/img/loading.png',
   '/img/fondo.avif',
