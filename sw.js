@@ -65,7 +65,7 @@ firebase.messaging().onBackgroundMessage(async (payload) => {
   await self.registration.showNotification(data.titulo || 'AniZen', opciones);
 });
 
-const CACHE_VERSION = 'v8.7.108';
+const CACHE_VERSION = 'v8.7.109';
 
 const STATIC_CACHE = `anizenlite-static-${CACHE_VERSION}`;
 const PAGE_CACHE = `anizenlite-pages-${CACHE_VERSION}`;
@@ -403,14 +403,20 @@ async function networkFirstPage(request) {
     return response;
 
   } catch (error) {
+    const url = new URL(request.url);
+    // La portada necesita datos en línea para sus tarjetas y diapositivas.
+    if (url.pathname === '/' || url.pathname === '/index.html') {
+      const offlinePage = await caches.match(OFFLINE_URL);
+      if (offlinePage) return offlinePage;
+    }
+
     const cachedResponse = await caches.match(request);
 
     if (cachedResponse) {
       return cachedResponse;
     }
 
-    // Si no existe la página solicitada,
-    // utilizar index.html como fallback.
+    // Si la página solicitada no está guardada, mostrar la página sin conexión.
     const offlineResponse = await caches.match(
       OFFLINE_URL
     );

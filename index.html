@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>
+  // Si se pierde la conexión mientras se muestra la portada, abrir la página offline.
+  window.addEventListener('offline', () => {
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      try {
+        sessionStorage.setItem('anizenOfflineReturn', location.pathname + location.search + location.hash);
+      } catch {}
+      location.replace('/offline.html');
+    }
+  });
+</script>
 <meta charset="UTF-8">
 <title>AniZen - Anime Online Sin Anuncios | Streaming Gratis HD</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">

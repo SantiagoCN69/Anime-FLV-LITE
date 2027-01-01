@@ -116,7 +116,19 @@
     </main>
     <script src="/scripts/game-404.js"></script>
     <script>
-        document.getElementById('btnRetry').addEventListener('click', () => location.reload());
+        document.getElementById('btnRetry').addEventListener('click', () => {
+            if (location.pathname !== '/offline.html') {
+                location.reload();
+                return;
+            }
+            let destination = '/';
+            try {
+                const saved = sessionStorage.getItem('anizenOfflineReturn');
+                if (saved && saved.startsWith('/') && !saved.startsWith('//')) destination = saved;
+                sessionStorage.removeItem('anizenOfflineReturn');
+            } catch {}
+            location.replace(destination);
+        });
     </script>
 </body>
 </html>
