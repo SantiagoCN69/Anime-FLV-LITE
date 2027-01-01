@@ -65,7 +65,7 @@ firebase.messaging().onBackgroundMessage(async (payload) => {
   await self.registration.showNotification(data.titulo || 'AniZen', opciones);
 });
 
-const CACHE_VERSION = 'v8.7.106';
+const CACHE_VERSION = 'v8.7.108';
 
 const STATIC_CACHE = `anizenlite-static-${CACHE_VERSION}`;
 const PAGE_CACHE = `anizenlite-pages-${CACHE_VERSION}`;

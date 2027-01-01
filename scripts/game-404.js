@@ -214,7 +214,7 @@
         ctx.restore();
         ctx.textAlign = 'center';
         ctx.fillStyle = text;
-        ctx.font = '700 27px Oxanium, sans-serif';
+        ctx.font = '700 27px system-ui, sans-serif';
         if (state === 'playing') ctx.fillText(String(score), W / 2, 36);
         else {
             ctx.fillStyle = base;
@@ -223,7 +223,7 @@
             ctx.fill();
             ctx.fillStyle = text;
             ctx.fillText(state === 'ready' ? 'Flappy AniZen' : 'Fin del juego', W / 2, 73);
-            ctx.font = '500 14px Manrope, sans-serif';
+            ctx.font = '500 14px system-ui, sans-serif';
             ctx.fillText(state === 'ready' ? 'Toca para empezar' : `Puntos: ${score} · Reintentar`, W / 2, 96);
         }
     }

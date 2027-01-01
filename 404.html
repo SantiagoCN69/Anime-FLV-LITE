@@ -92,11 +92,6 @@
         window.AniZenThemes = { themes, applyTheme, DEFAULT_THEME };
     })();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700;800&family=Manrope:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700;800&family=Manrope:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"></noscript>
-    <link rel="stylesheet" href="/styles/style.css">
     <link rel="stylesheet" href="/styles/style_404.css">
 </head>
 <body>
@@ -108,14 +103,12 @@
             <div class="error-head">
                 <p class="error-kicker">// error 404</p>
                 <div class="error-actions">
-                <a class="home-link" href="/">Inicio</a>
-                <button type="button" class="btn-retry" id="btnRetry">
+                <a class="btn-retry" href="/">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M20 12a8 8 0 1 1-2.34-5.66" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-                        <path d="M20 4v5h-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M3 10l9-7 9 7v10h-6v-7H9v7H3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
                     </svg>
-                    Reintentar
-                </button>
+                    Ir al inicio
+                </a>
                 </div>
             </div>
             <h1 class="error-title">esta página no existe</h1>
@@ -135,10 +128,5 @@
 
     <script src="/scripts/game-404.js"></script>
 
-    <script>
-        document.getElementById('btnRetry').addEventListener('click', () => {
-            location.reload();
-        });
-    </script>
 </body>
 </html>
