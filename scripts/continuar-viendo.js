@@ -90,7 +90,9 @@ async function construirContinuarViendoParaUsuario(userID) {
 
     const datos = await Promise.all(marcas.map(async (m) => {
       const animeDetails = await obtenerDatosAnimeFirestore(m.animeId);
-      if (!animeDetails) return null;
+      // Sin conexión el fetch falla: se reutiliza la última tarjeta
+      // cacheada para que la sección no desaparezca offline.
+      if (!animeDetails) return cachedData.find(d => d.id === m.animeId) || null;
 
       const episodios = Array.isArray(animeDetails.episodios)
         ? animeDetails.episodios
@@ -133,7 +135,15 @@ async function construirContinuarViendoParaUsuario(userID) {
       q = query(q, startAfter(lastDoc));
     }
 
-    const snap = await getDocs(q);
+    // Sin conexión la consulta a Firestore falla: se devuelve la última
+    // lista cacheada para que "continuar viendo" no desaparezca offline.
+    let snap;
+    try {
+      snap = await getDocs(q);
+    } catch (error) {
+      console.warn('[continuar-viendo] Firestore no disponible, usando caché:', error);
+      return { datos: cachedData, state: cachedState };
+    }
 
     if (snap.empty) {
       hasMore = false;
@@ -225,7 +235,14 @@ async function construirContinuarViendoParaUsuario(userID) {
     const animeDocsData = await Promise.all(promesasFetch);
 
     animeDocsData.forEach((animeDetails, i) => {
-      if (animeDetails) {
+      // Si el detalle del anime no se pudo obtener (sin conexión), se
+      // reutiliza la tarjeta cacheada para no perder la entrada.
+      if (!animeDetails) {
+        const cacheado = (cachedData || []).find(d => d.id === currentState[indicesFetch[i]].id);
+        if (cacheado) freshData[indicesFetch[i]] = cacheado;
+        return;
+      }
+      {
         const originalIndex = indicesFetch[i];
         const cap = currentState[originalIndex];
 
