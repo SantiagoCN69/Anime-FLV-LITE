@@ -778,6 +778,7 @@ videoContenedorGlobal?.addEventListener('play', marcarAnimeComoViendo, true);
 let miniReproductor = null;
 let miniReproductorPausado = false;
 let animacionesActivas = [];
+let timeoutAnimacionMini = null;
 let handlerClickMini = null;
 let timeoutClickMini = null;
 
@@ -807,7 +808,6 @@ function suprimirProximoClickMini() {
 
 const mqMovil = window.matchMedia("(max-width: 600px)");
 const mqSinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)");
-const EASING_SUAVE = "cubic-bezier(.22, .8, .25, 1)";
 
 const ICONOS = {
   play: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.4v13.2c0 .8.9 1.3 1.6.8l10-6.6a1 1 0 0 0 0-1.7l-10-6.6A1 1 0 0 0 8 5.4Z" fill="currentColor"/></svg>`,
@@ -819,6 +819,11 @@ const ICONOS = {
 function cancelarAnimacionMini() {
   animacionesActivas.forEach((a) => a.cancel());
   animacionesActivas = [];
+  const raiz = document.documentElement;
+  raiz.classList.remove("mini-anim");
+  delete raiz.dataset.miniDir;
+  delete raiz.dataset.miniModo;
+  clearTimeout(timeoutAnimacionMini);
 }
 
 // ---------- Posición del mini reproductor ----------
@@ -924,31 +929,21 @@ function animarTransicionVideo(modo) {
   const video = videoContenedorGlobal;
   if (!video || mqSinMovimiento.matches) return;
 
+  // La dirección la resuelve el CSS a partir de la esquina y el modo:
+  // aquí solo se marca el estado en <html> y se reinicia la animación.
+  const raiz = document.documentElement;
   cancelarAnimacionMini();
-  const esMinimizar = modo === "minimizar";
-  const movil = mqMovil.matches;
-
-  // El translate apunta hacia la esquina activa del mini (4 variantes:
-  // tl/tr/bl/br). Al minimizar el video VIAJA hacia la esquina (el
-  // offset inicial queda del lado contrario, como si saliera del
-  // reproductor grande); al expandirse viene DESDE la esquina hacia el
-  // reproductor, manteniendo la continuidad entre ambos estados.
-  // En móvil el horizontal está bloqueado (la tarjeta va centrada).
-  const esquina = posMini?.esquina || "br";
-  const signo = esMinimizar ? -1 : 1;
-  const distX = movil ? 0 : (esquina[1] === "r" ? 14 : -14) * signo;
-  const distY = (esquina[0] === "b" ? 10 : -10) * signo;
-  const offsetInicial = `translate3d(${distX}px, ${distY}px, 0)`;
-
-  const opciones = { duration: 160, easing: EASING_SUAVE };
-
-  animacionesActivas = [
-    video.animate(
-      [{ transform: offsetInicial }, { transform: "translate3d(0, 0, 0)" }],
-      { ...opciones, composite: "add" }
-    ),
-    video.animate([{ opacity: esMinimizar ? 0 : 0.35 }, { opacity: 1 }], opciones)
-  ];
+  raiz.dataset.miniDir = posMini?.esquina || "br";
+  raiz.dataset.miniModo = modo === "minimizar" ? "in" : "out";
+  raiz.classList.remove("mini-anim");
+  void video.offsetWidth;
+  raiz.classList.add("mini-anim");
+  clearTimeout(timeoutAnimacionMini);
+  timeoutAnimacionMini = setTimeout(() => {
+    raiz.classList.remove("mini-anim");
+    delete raiz.dataset.miniDir;
+    delete raiz.dataset.miniModo;
+  }, 180);
 }
 
 function cerrarMiniReproductorConDesliz(direccion, inicioX = 0) {
@@ -1319,6 +1314,7 @@ function minimizarReproductor() {
   sinTransicionPos(contenedor);
   sinTransicionPos(video);
   aplicarPosicionMini();
+  void contenedor.offsetWidth;
   [contenedor, video].forEach((el) => el?.style.removeProperty("transition"));
   animarTransicionVideo("minimizar");
   return true;

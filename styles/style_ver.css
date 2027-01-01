@@ -721,6 +721,49 @@ body.pagina-ver .title {
   }
 }
 
+/* Entrada/salida del mini: JS solo marca data-mini-dir (esquina) y
+   data-mini-modo (in/out) en <html>; el vector de origen vive aquí.
+   En móvil el eje X siempre es 0 (la tarjeta va centrada), así que solo
+   se nota la componente vertical: si está arriba viene de abajo y si
+   está abajo viene de arriba. En PC el offset apunta a la esquina
+   contraria. Se anima `translate` (propiedad independiente) para no
+   pisar el `transform` del shift/drag. */
+:root {
+  --mini-desde-x: 0px;
+  --mini-desde-y: 0px;
+}
+
+html[data-mini-dir="tl"][data-mini-modo="in"]  { --mini-desde-y: 10px; }
+html[data-mini-dir="tr"][data-mini-modo="in"]  { --mini-desde-y: 10px; }
+html[data-mini-dir="bl"][data-mini-modo="in"]  { --mini-desde-y: -10px; }
+html[data-mini-dir="br"][data-mini-modo="in"]  { --mini-desde-y: -10px; }
+html[data-mini-dir="tl"][data-mini-modo="out"] { --mini-desde-y: -10px; }
+html[data-mini-dir="tr"][data-mini-modo="out"] { --mini-desde-y: -10px; }
+html[data-mini-dir="bl"][data-mini-modo="out"] { --mini-desde-y: 10px; }
+html[data-mini-dir="br"][data-mini-modo="out"] { --mini-desde-y: 10px; }
+
+/* El componente horizontal solo existe fuera del breakpoint móvil:
+   ahí la tarjeta va centrada y no debe haber desplazamiento en X. */
+@media (min-width: 601px) {
+  html[data-mini-dir="tl"][data-mini-modo="in"]  { --mini-desde-x: 14px; }
+  html[data-mini-dir="tr"][data-mini-modo="in"]  { --mini-desde-x: -14px; }
+  html[data-mini-dir="bl"][data-mini-modo="in"]  { --mini-desde-x: 14px; }
+  html[data-mini-dir="br"][data-mini-modo="in"]  { --mini-desde-x: -14px; }
+  html[data-mini-dir="tl"][data-mini-modo="out"] { --mini-desde-x: -14px; }
+  html[data-mini-dir="tr"][data-mini-modo="out"] { --mini-desde-x: 14px; }
+  html[data-mini-dir="bl"][data-mini-modo="out"] { --mini-desde-x: -14px; }
+  html[data-mini-dir="br"][data-mini-modo="out"] { --mini-desde-x: 14px; }
+}
+
+@keyframes mini-llegada {
+  from { translate: var(--mini-desde-x) var(--mini-desde-y); opacity: .35; }
+  to   { translate: 0px 0px; opacity: 1; }
+}
+
+html.mini-anim :is(#mini-reproductor, #PaginaVer #video) {
+  animation: mini-llegada .16s cubic-bezier(.22, .8, .25, 1);
+}
+
 #PaginaVer.mini-reproductor-activo {
   &.hidden,
   & #main-ver,
@@ -887,6 +930,9 @@ body.pagina-amigos:has(.amigos-layout.chat-abierto) #mini-reproductor {
 @media (prefers-reduced-motion: reduce) {
   :is(#mini-reproductor, #PaginaVer.mini-reproductor-activo #video.video--mini) {
     transition: none !important;
+  }
+  html.mini-anim :is(#mini-reproductor, #PaginaVer #video) {
+    animation: none !important;
   }
 }
 
