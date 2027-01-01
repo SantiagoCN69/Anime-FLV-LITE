@@ -842,15 +842,18 @@ body.sin-transicion :is(#mini-reproductor, #PaginaVer.mini-reproductor-activo #v
     --mini-shift-y: 0px;
   }
 
-  body.pagina-index:has(#indexpagination.bottom) {
+  body.pagina-index:has(#indexpagination.bottom),
+  body.pagina-amigos:not(:has(.amigos-layout.chat-abierto)):has(#indexpagination.bottom) {
     --mini-shift-y: calc(-68px);
   }
 
-  body.pagina-index:has(#indexpagination.floating) {
+  body.pagina-index:has(#indexpagination.floating),
+  body.pagina-amigos:not(:has(.amigos-layout.chat-abierto)):has(#indexpagination.floating) {
     --mini-shift-y: calc(-76px - 14px);
   }
 
   body.pagina-index:has(#indexpagination.top),
+  body.pagina-amigos:not(:has(.amigos-layout.chat-abierto)):has(#indexpagination.top),
   body.pagina-anime {
     --mini-shift-y: 0px;
   }
@@ -869,11 +872,16 @@ body.sin-transicion :is(#mini-reproductor, #PaginaVer.mini-reproductor-activo #v
   .mini-reproductor__episodio { font-size: .7rem; }
 }
 
-/* En Amigos (lista y chat abierto) el mini-reproductor sube lo justo
-   para no tapar el input de mensaje; en esquinas superiores el factor
-   es 0 y no se mueve. */
-body.pagina-amigos {
-  --mini-shift-y: calc(-76px);
+/* Con el chat de Amigos abierto el mini-reproductor sube lo justo para
+   no tapar el input de mensaje (~56px de alto); con la lista de amigos
+   sigue la paginación como en la sección inicial. En esquinas
+   superiores el factor es 0 y no se mueve. */
+body.pagina-amigos:has(.amigos-layout.chat-abierto) {
+  --mini-shift-y: calc(-56px);
+}
+
+body.pagina-amigos:has(.amigos-layout.chat-abierto) #mini-reproductor {
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

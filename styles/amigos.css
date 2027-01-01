@@ -1282,7 +1282,7 @@ color-mix(in srgb, var(--br) 40%, var(--p));
     height: 100%;
     min-height: 0;
     max-height: none;
-    background: var(--b);
+    background: transparent;
   }
     .chat-form {
     background: var(--p);
