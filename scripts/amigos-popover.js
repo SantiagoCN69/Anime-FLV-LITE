@@ -657,6 +657,9 @@ function construirPopover() {
 
   popover.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch' || !esMovil()) return;
+    // Los items "Viendo..." tienen long-press con preview: un deslize
+    // desde ahí no debe mover la hoja (swipe-to-dismiss).
+    if (e.target.closest?.('.amigo-actividad.viendo[data-preview-portada]')) return;
     const { enTope, enFondo } = estadoScroll(e.target);
     puedeBajar = enTope;
     puedeSubir = enFondo;
