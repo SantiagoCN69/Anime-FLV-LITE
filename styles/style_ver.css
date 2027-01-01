@@ -219,9 +219,7 @@ body.pagina-ver .title {
   color: var(--btn);
   opacity: 1;
 }
-#main-ver .btn-volver:active {
-  transform: scale(.95);
-}
+
 .noticia-titulo {
   display: -webkit-box;
   -webkit-box-orient: vertical;
