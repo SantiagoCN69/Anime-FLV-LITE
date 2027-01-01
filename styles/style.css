@@ -1375,19 +1375,6 @@ a.btn-buscar-ia:hover {
   object-fit: cover;
   transition: transform .3s ease, filter .3s ease, transform-origin .3s ease;
 }
-.container-img::after {
-  content: '';
-  position: absolute;
-  bottom: -15px;
-  left: 0;
-  width: 100%;
-  height: 50%; 
-
-  background: linear-gradient(to top, rgba(var(--bgti), 1), transparent);
-  pointer-events: none;
-  z-index: 1;
-  transition: bottom 0.3s ease, height 0.3s ease;
-}
 @media (hover: hover) {
   .anime-card:hover img {
     transform: scale(1.1);
@@ -1414,11 +1401,6 @@ a.btn-buscar-ia:hover {
   .anime-card.continue-card:hover:not(.sin-link) .play-icon {transform: translate(50%, 50%);bottom: 50%;right: 50%;width: 50px;height: 50px;padding: 9px;padding-right: 6px;}
   .anime-card:not(.sin-link):hover .play-icon {
     opacity: 1;
-  }
-
-  .anime-card:hover .container-img::after {
-    bottom: -50%;
-    height: 60%;
   }
 
   /* ===== Tarjetas sin enlace (.anime-card.sin-link) =====

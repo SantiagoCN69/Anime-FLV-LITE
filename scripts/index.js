@@ -950,7 +950,6 @@ function crearTarjetaContinuarViendo(data) {
     <div class="card-thumbnail container-img">
       <img src="${data.portada}" alt="${data.titulo}" onerror="this.src='/icons/poster.png'">
       ${PLAY_ICON_SVG}
-      <span class="chapter ep-badge">EP ${data.siguienteCapitulo}</span>
     </div>
     <div class="card-info">
       <div class="progress-track"><div class="progress-fill" style="width: ${Math.min((capsVistos/total)*100, 100)}%">
@@ -958,7 +957,7 @@ function crearTarjetaContinuarViendo(data) {
       </div>
       </div>
       <strong>${data.titulo}</strong>
-      <span class="card-meta">${capsVistos}/${total} Eps</span>
+      <span class="card-meta">Ver ${data.siguienteCapitulo}/${total} Eps</span>
     </div>`;
 
   return card;
@@ -980,9 +979,6 @@ function actualizarTarjetaContinuarViendo(card, data) {
     img.alt = data.titulo;
   }
 
-  const badge = card.querySelector('.ep-badge');
-  if (badge) badge.textContent = `EP ${data.siguienteCapitulo}`;
-
   const fill = card.querySelector('.progress-fill');
   if (fill) fill.style.width = `${Math.min((capsVistos / total) * 100, 100)}%`;
 
@@ -990,7 +986,7 @@ function actualizarTarjetaContinuarViendo(card, data) {
   if (titulo) titulo.textContent = data.titulo;
 
   const meta = card.querySelector('.card-meta');
-  if (meta) meta.textContent = `${capsVistos}/${total} Eps`;
+  if (meta) meta.textContent = `Ver ${data.siguienteCapitulo}/${total} Eps`;
 }
 
 async function cargarUltimosCapsVistos() {

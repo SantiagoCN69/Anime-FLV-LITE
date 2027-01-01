@@ -1628,13 +1628,6 @@ color: var(--t1);
   visibility: visible !important; */
 }
 @media (hover: hover) {
-
-  .continue-card:hover .container-img::after {
-    bottom: -50% !important;
-    height: 60%;
-    border-radius: 0px;
-  }
-  
   .anime-card:hover .card-thumbnail.container-img,
 #populares-preview .anime-card:hover .container-img {
   transform: translate(0) !important;
@@ -1654,30 +1647,11 @@ color: var(--t1);
   object-fit: cover;
   border-radius: calc(var(--border-card) + 2px);
 }
-.continue-card .container-img::after {
-  bottom: 0 !important;
-}
-
-/* Badge del Episodio */
-.ep-badge {
-  bottom: 10px !important; /* Espacio para que no pise la barra */
-  left: 4px !important;
-  bottom: 4px !important;
-  font-family: monospace, sans-serif;
-  font-size: .8rem !important;
-  color: #ffffff;
-  font-weight: 600;
-  background: none !important;
-  backdrop-filter: unset !important;
-}
-
 /* Barra de progreso */
 .progress-track {
-  z-index: 3;
-  position: absolute;
-  left: 0;
   width: 100%;
   height: 4px;
+  margin: 0;
   border-radius: 99px;
   overflow: hidden;
   background-color: rgba(var(--bgt), .5);
@@ -1685,7 +1659,6 @@ color: var(--t1);
 
 .progress-fill {
   height: 100%;
-  /* border-radius: 0 2px 2px 0; */
   overflow: hidden;
 }
 .progress-fill-background {
@@ -1702,7 +1675,7 @@ color: var(--t1);
 
 .continue-card strong {
   margin: 0;
-  margin-top: 12px;
+  margin-top: 6px;
   overflow: hidden;
   max-height: 17px;
   height: 17px !important;
