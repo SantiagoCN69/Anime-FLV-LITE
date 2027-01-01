@@ -1586,10 +1586,10 @@ z-index: 0;
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--b) 95%, transparent) 5%,
-    color-mix(in srgb, var(--b) 8%, transparent) 50%,
-    color-mix(in srgb, var(--b) 75%, transparent) 71%,
-    var(--b) 90%
+    color-mix(in srgb, var(--b) 55%, transparent) 5%,
+    color-mix(in srgb, var(--b) 5%, transparent) 45%,
+    color-mix(in srgb, var(--b) 60%, transparent) 70%,
+    var(--b) 88%
   );
   z-index: 1;
 }
