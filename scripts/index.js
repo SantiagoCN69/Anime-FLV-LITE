@@ -742,7 +742,6 @@ document.addEventListener('click', (e) => {
       if (!hoverTimer) {
         hoverTimer = setTimeout(() => {
           sidebar.classList.add('active');
-          document.getElementById('menu-toggle')?.classList.add('active');
           hoverTimer = null;
         }, 200);
       }
@@ -772,8 +771,7 @@ document.addEventListener('click', (e) => {
   // Click fuera del sidebar lo cierra.
   document.addEventListener('click', (e) => {
     if (esSeccionDrawer() && sidebar.classList.contains('active')
-        && !sidebar.contains(e.target)
-        && !e.target.closest('#menu-toggle')) {
+        && !sidebar.contains(e.target)) {
       cerrarSidebar();
     }
   });
@@ -796,7 +794,6 @@ document.addEventListener('click', (e) => {
     titleEl.addEventListener('mouseenter', () => {
       if (esSeccionDrawer() && window.innerWidth > 600) {
         sidebar.classList.add('active');
-        document.getElementById('menu-toggle')?.classList.add('active');
       }
     });
     titleEl.addEventListener('mouseleave', () => {
@@ -2125,7 +2122,6 @@ function actualizarIndicadorNav() {
 
 function cerrarSidebar() {
   document.querySelector(".sidebar")?.classList.remove("active");
-  document.getElementById("menu-toggle")?.classList.remove("active");
   document.body.style.overflow = "";
 }
 
@@ -2225,7 +2221,6 @@ document.addEventListener("DOMContentLoaded", () => {
     navPagination.addEventListener('touchcancel', terminarNavDrag, { passive: true });
   }
 
-  const menuBtn = document.getElementById("menu-toggle");
   const sidebar = document.querySelector(".sidebar");
   const sections = document.querySelectorAll(".content-section");
 
@@ -2266,12 +2261,6 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       window.__spaNav?.('/?Ultimos-Episodios');
     }
-  });
-
-  // --- EVENTOS BÁSICOS ---
-  menuBtn.addEventListener("click", () => {
-    sidebar.classList.toggle("active");
-    menuBtn.classList.toggle("active");
   });
 
   // Reutilizamos la función global en lugar de repetir código
@@ -2397,7 +2386,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!g.isActive && deltaX > 50) {
         sidebar.classList.add("active");
-        menuBtn.classList.add("active");
         document.body.style.overflow = "hidden";
       } else if (g.isActive && deltaX < -50) {
         cerrarSidebar();
