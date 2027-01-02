@@ -217,7 +217,6 @@ async function ejecutarAccion() {
   const textoAccion = accionEl.textContent;
 
   accionEl.disabled = true;
-  accionEl.textContent = 'Un momento…';
 
   try {
     if (ctx.tipo === 'continuar') {
