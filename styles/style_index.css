@@ -122,8 +122,8 @@
   justify-content: center;
   border-radius: 99px;
   background-color: rgba(var(--bgti), .8);
-  backdrop-filter: blur(30px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(5px);
   animation: aparecer2 .3s;
 }
 
@@ -784,8 +784,8 @@ nav.filtros {
 .filtro-opciones {
   position: absolute;
   top: 45px;
-  -webkit-backdrop-filter: blur(30px);
-  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
   background: rgba(var(--bgti), .7) !important;
   border-radius: 14px;
   z-index: 8;
@@ -1741,7 +1741,7 @@ color: var(--t1);
 .custom-tooltip {
     position: fixed;
     background: color-mix(in srgb, var(--br) 80%, transparent);
-    backdrop-filter: blur(10px);
+    backdrop-filter: blur(5px);
     color: var(--t1); /* Texto principal de tu tema */
     padding: 8px 14px;
     border-radius: 6px;
@@ -1874,8 +1874,8 @@ body.pagina-amigos .active-indicator {
 body.pagina-ver:has(.sidebar.active) header {
   background: rgba(var(--bgti), .7);
   border-color: var(--br);
-  backdrop-filter: blur(30px);
-  -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
 }
 
 /* ===== Anti-flash en carga directa ?anime= / ?ver= =====
