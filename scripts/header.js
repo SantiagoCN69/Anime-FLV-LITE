@@ -123,7 +123,6 @@ const busquedasContainer = document.getElementById('busquedas');
 const animeDetails = document.querySelector('.anime-details');
 const verAnime = document.getElementById('main-ver');
 const sidebar = document.querySelector('.sidebar');
-const menuBtn = document.getElementById('menu-toggle');
 const disqusThread = document.getElementById('disqus_thread');
 
 // === SEARCH UI ===
@@ -169,7 +168,6 @@ if (btnSearch) {
     actualizarBusquedaPC();
     document.getElementById('busqueda')?.focus();
     if (sidebar) sidebar.classList.remove('active');
-    if (menuBtn) menuBtn.classList.remove('active');
   });
 }
 

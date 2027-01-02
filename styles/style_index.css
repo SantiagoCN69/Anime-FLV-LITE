@@ -1899,10 +1899,7 @@ html.spa-amigos #PaginaAmigos {
    header fijo), así que se anulan los de .content-section y el sidebar
    funciona como drawer igual que en anime/ver. */
 /* En amigos la navegación es #indexpagination (como en index): el
-   sidebar queda como drawer oculto y el toggle del header no aplica. */
-body.pagina-amigos #menu-toggle {
-  display: none;
-}
+   sidebar queda como drawer oculto. */
 body.pagina-amigos #Busqueda-Resultados {
   margin-left: 2rem;
   margin-top: 1rem;

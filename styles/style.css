@@ -407,7 +407,7 @@ header div {
     top: 0;
     z-index: 10 !important;
   }
-.title, #btn-login, #btn-amigos, #btn-listas, #btn-search, #menu-toggle, #btn-directorio {
+.title, #btn-login, #btn-amigos, #btn-listas, #btn-search, #btn-directorio {
   transition: transform .2s ease-in-out, width .2s ease-in-out, margin-left .2s ease-in-out;
 }
   .busquedas-recientes-dropdown {
@@ -439,8 +439,7 @@ header.search-active #btn-directorio,
 header.search-active #btn-search,
 header.search-active #btn-amigos,
 header.search-active #btn-listas,
-header.search-active #btn-login,
-header.search-active #menu-toggle {
+header.search-active #btn-login {
   transform: translateY(-100px);
 }
 
@@ -527,39 +526,6 @@ body:has(header.search-active) .logout-modal {
     height: 24px;
   }
 }
-
-/* Esconde el botón de menú en PC */
-#menu-toggle {
-  width: 25px;
-  display: block;
-  font-size: 1.5rem;
-  color: var(--t1);
-}
-@media (hover: hover) and (pointer: fine) and (min-width: 601px) {
-  #menu-toggle {
-    width: 0;
-    overflow: hidden;
-    margin-left: -1rem;
-  }
-}
-.pagina-index #menu-toggle, .pagina-anime #menu-toggle {
-  width: 0;
-  overflow: hidden;
-  margin-left: -1rem;
-}
-
-#menu-toggle span {
-  border-radius: 5px;
-  display: block;
-  width: 25px;
-  height: 1.5px;
-  background-color: var(--t1);
-  margin: 6px 0;
-  transition: transform .2s, opacity .2s;
-}
-#menu-toggle.active span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
-#menu-toggle.active span:nth-child(2) { opacity: 0; }
-#menu-toggle.active span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
 
 /* Sidebar (barra lateral izquierda) */
 .sidebar {
@@ -4109,9 +4075,6 @@ body.nav-pc #btn-close-search::after {
   body.nav-pc .sidebar {
     width: 0 !important;
     border: none !important;
-  }
-  body.nav-pc #menu-toggle {
-    display: none !important;
   }
   body.nav-pc .content-section {
     margin-left: 2rem !important;
