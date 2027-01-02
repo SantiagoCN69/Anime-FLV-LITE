@@ -2010,15 +2010,15 @@ z-index: 0;
     height: min(140vw, 300px);
     max-height: none;
     aspect-ratio: auto;
-    clip-path: inset(0);
+    clip-path: inset(-2px);
   }
 
   body.pagina-anime .anime-container1 img {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: min(140vw, 300px);
+    top: -2px;
+    left: -2px;
+    width: calc(100vw + 4px);
+    height: calc(min(140vw, 300px) + 4px);
     object-fit: cover;
     object-position: center center;
     transform: none;
