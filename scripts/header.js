@@ -451,7 +451,7 @@ function ocultarSugerenciasSinResultados() {
   const sugerenciasSection = document.getElementById('sugerencias-sin-resultados');
   if (sugerenciasSection) sugerenciasSection.style.display = 'none';
   const texto = document.getElementById('text-sin-resultados');
-  if (texto) texto.style.setProperty('grid-row', 'span 2', 'important');
+  if (texto) texto.style.setProperty('grid-row', '1 / span 2', 'important');
 }
 
 // Acorta el término para buscar sugerencias cuando no hay resultados exactos.

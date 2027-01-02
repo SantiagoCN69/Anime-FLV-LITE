@@ -2007,6 +2007,7 @@ h4 {
 
 #text-sin-resultados {
   grid-area: container2 !important;
+  align-self: center !important;
   color: var(--t1) !important;
   display: flex !important;
   flex-direction: column !important;
