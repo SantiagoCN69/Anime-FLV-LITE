@@ -2000,3 +2000,43 @@ z-index: 0;
   .estado-item[data-estado="visto"].activo { background: #15803d; color: #fff; }
   .estado-item[data-accion="favorito"].activo { background: #e11d48; color: #fff; }
 }
+
+/* En móvil, la portada queda fija mientras la ficha sube sobre ella. */
+@media screen and (max-width: 700px) {
+  body.pagina-anime .anime-container1 {
+    height: min(140vw, 300px);
+    max-height: none;
+    aspect-ratio: auto;
+    clip-path: inset(0);
+  }
+
+  body.pagina-anime .anime-container1 img {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: min(140vw, 300px);
+    object-fit: cover;
+    object-position: center top;
+    transform: none;
+  }
+
+  /* Esta capa se desplaza con la ficha y va cubriendo la portada. */
+  body.pagina-anime .anime-container1::before {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    background: linear-gradient(
+      to bottom,
+      transparent 20%,
+      color-mix(in srgb, var(--b) 5%, transparent) 35%,
+      color-mix(in srgb, var(--b) 15%, transparent) 47%,
+      color-mix(in srgb, var(--b) 32%, transparent) 59%,
+      color-mix(in srgb, var(--b) 55%, transparent) 71%,
+      color-mix(in srgb, var(--b) 78%, transparent) 82%,
+      color-mix(in srgb, var(--b) 94%, transparent) 92%,
+      var(--b) 100%
+    );
+  }
+}
