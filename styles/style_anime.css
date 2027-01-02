@@ -978,6 +978,9 @@ svg.cta__play {
   border-radius: var(--border-card);
   overflow: hidden;
   position: relative;
+  background: var(--p);
+}
+.no-thumb .episode-thumb-wrap {
 }
 .episode-thumb {
   width: 100%;
@@ -996,12 +999,12 @@ svg.cta__play {
   opacity: 0;
 }
 .no-thumb {
-  background: var(--p);
   border-radius: 12px;
 }
 .no-thumb .play-icon-anime {
   width: 60px;
   height: 60px;
+  top: calc((125px - 60px) / 2);
   opacity: 1;
 }
 

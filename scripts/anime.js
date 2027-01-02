@@ -737,10 +737,11 @@ const createEpisodeButton = (ep, vistos = new Set(), internalId) => {
   btn.className = `episode-btn ${visto ? 'ep-visto' : 'ep-no-visto'}`;
   btn.dataset.capitulo = String(ep.number);
   
-  if (internalId) {
-    const thumbWrap = document.createElement('div');
-    thumbWrap.className = 'episode-thumb-wrap';
+  const thumbWrap = document.createElement('div');
+  thumbWrap.className = 'episode-thumb-wrap';
+  btn.appendChild(thumbWrap);
 
+  if (internalId) {
     const img = document.createElement('img');
     img.className = 'episode-thumb';
     img.src = `https://cdn.animeav1.com/screenshots/${internalId}/${ep.number}.jpg`;
@@ -748,11 +749,11 @@ const createEpisodeButton = (ep, vistos = new Set(), internalId) => {
     img.alt = `Episodio ${ep.number}`;
 
     img.onerror = () => {
+      img.remove();
       btn.classList.add('no-thumb');
     };
 
     thumbWrap.appendChild(img);
-    btn.appendChild(thumbWrap);
   }
   else {
     btn.classList.add('no-thumb');
