@@ -1909,9 +1909,15 @@ body.pagina-amigos:has(.sidebar.active) header {
   border-color: var(--br);
 }
 @media screen and (max-width: 600px) {
-  body.pagina-anime #Busqueda-Resultados,
   body.pagina-ver #Busqueda-Resultados {
     margin-top: calc(70px + 1rem);
+  }
+}
+/* La ficha de anime es una card sin header hasta 700px (se cierra con
+   #btn-cerrar-anime): los resultados no reservan los 70px del header. */
+@media screen and (max-width: 700px) {
+  body.pagina-anime #Busqueda-Resultados {
+    margin-top: 1rem;
   }
 }
 
