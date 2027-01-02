@@ -980,8 +980,7 @@ svg.cta__play {
   position: relative;
   background: var(--p);
 }
-.no-thumb .episode-thumb-wrap {
-}
+
 .episode-thumb {
   width: 100%;
   height: 100%;
