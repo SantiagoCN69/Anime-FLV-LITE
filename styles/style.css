@@ -2318,11 +2318,21 @@ h4 {
   opacity: 0;
 }
 
-@media (max-width: 370px) {
-  .scroll-btn {
-    display: none;
+/* Solo en móvil: los carruseles llegan hasta el borde derecho de la
+   pantalla (la tarjeta final queda cortada e invita al scroll) y la
+   pista conserva 1rem de aire al final. En PC todo queda como antes:
+   el carrusel respeta el margen del contenedor y las flechas van
+   pegadas al borde del contenido. */
+@media screen and (max-width: 600px) {
+  .scroll-carousel {
+    margin-right: -1rem;
   }
+  .scroll-carousel > :not(.scroll-btn) {
+    padding-right: 1rem;
+  }
+  /* #noticias_container gana por ID: se ajusta en style_ver.css. */
 }
+
 #anime-grid-ia-busqueda .anime-card,
 #sugerencias .anime-card,
 #sugerencias-ver .anime-card {

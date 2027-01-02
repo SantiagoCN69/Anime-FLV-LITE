@@ -1348,6 +1348,12 @@ mask: url('/icons/check-alt.svg') no-repeat center / contain;
     padding-top: calc(70px + 1rem);
    }
 
+  /* Carrusel de noticias en móvil: la fila llega al borde derecho de la
+     pantalla y la última tarjeta conserva 1rem de aire al final. */
+  #noticias_container {
+    padding-right: 1rem;
+  }
+
 
 
   .botones-reproductor,  .botones-reproductor > div{
