@@ -3,8 +3,9 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const W = canvas.width, H = canvas.height, floor = H - 28;
-    const pipeWidth = 56, gap = 125, spacing = 195, speed = 2.65;
+    const W = 480;
+    let H = 300, floor = H - 28, gap = 125;
+    const pipeWidth = 56, spacing = 195, speed = 2.65;
     const gravity = 0.46, jump = -6.3, radius = 13;
     const bird = { x: 96, y: 130, velocity: 0, angle: 0 };
     const status = document.getElementById('gameStatus');
@@ -57,7 +58,7 @@
             state = 'ready';
         }
         if (state === 'ready') {
-            bird.y = 130;
+            bird.y = H * 0.48 + 15;
             bird.angle = 0;
             score = 0;
             pipes = [];
@@ -109,7 +110,7 @@
     function step() {
         elapsed++;
         if (state === 'ready') {
-            bird.y = 130 + Math.sin(elapsed * 0.055) * 6;
+            bird.y = H * 0.48 + 15 + Math.sin(elapsed * 0.055) * 6;
             return;
         }
         if (state === 'dead') {
@@ -247,5 +248,31 @@
         lastTime = 0;
         accumulator = 0;
     });
+
+    function resizeGame() {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const nextHeight = Math.max(220, Math.round(W * rect.height / rect.width));
+        const scale = Math.min(window.devicePixelRatio || 1, 2);
+        if (H === nextHeight && canvas.width === Math.round(W * scale)) return;
+        const oldFloor = floor, oldGap = gap;
+        H = nextHeight;
+        floor = H - 28;
+        gap = Math.min(190, Math.max(85, Math.round(125 * H / 300)));
+        bird.y = Math.max(radius, Math.min(floor - radius, bird.y * floor / oldFloor));
+        for (const pipe of pipes) {
+            const fraction = (pipe.top - 28) / Math.max(1, oldFloor - oldGap - 56);
+            pipe.top = 28 + Math.max(0, Math.min(1, fraction)) * Math.max(0, floor - gap - 56);
+        }
+        canvas.width = Math.round(W * scale);
+        canvas.height = Math.round(H * scale);
+        ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+    }
+    resizeGame();
+    if ('ResizeObserver' in window) {
+        new ResizeObserver(resizeGame).observe(canvas);
+    } else {
+        addEventListener('resize', resizeGame);
+    }
     requestAnimationFrame(tick);
 })();
