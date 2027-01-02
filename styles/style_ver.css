@@ -1367,10 +1367,6 @@ mask: url('/icons/check-alt.svg') no-repeat center / contain;
   }
 }
 
-body.pagina-ver #menu-toggle {
-  display: block;
-}
-
 body.pagina-ver .recomendaciones-ia-busqueda {
   margin: 1rem;
   margin-bottom: 1.5rem;
