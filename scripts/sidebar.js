@@ -17,14 +17,12 @@ const SIDEBAR_CONFIG = {
 /**
  * Inicializa el comportamiento del sidebar encapsulando su propio estado.
  * @param {string} sidebarSelector - Selector CSS para el sidebar (ej. '.sidebar')
- * @param {string} toggleId - ID del botón del menú (sin el '#')
  */
-function inicializarSidebar(sidebarSelector = '.sidebar', toggleId = 'menu-toggle') {
+function inicializarSidebar(sidebarSelector = '.sidebar') {
   const sidebar = document.querySelector(sidebarSelector);
-  const menuToggle = document.getElementById(toggleId);
 
-  if (!sidebar || !menuToggle) {
-    console.error(`Error: Elementos no encontrados. Verifica que exista un elemento con el selector '${sidebarSelector}' y un ID '${toggleId}'.`);
+  if (!sidebar) {
+    console.error(`Error: Elemento no encontrado. Verifica que exista un elemento con el selector '${sidebarSelector}'.`);
     return;
   }
 
@@ -72,7 +70,6 @@ function inicializarSidebar(sidebarSelector = '.sidebar', toggleId = 'menu-toggl
           if (!hoverTimer) {
             hoverTimer = setTimeout(() => {
               sidebar.classList.add('active');
-              menuToggle.classList.add('active');
               hoverTimer = null;
             }, SIDEBAR_CONFIG.HOVER_DELAY);
           }
@@ -93,10 +90,8 @@ function inicializarSidebar(sidebarSelector = '.sidebar', toggleId = 'menu-toggl
 
     if (isSwipeRight && !sidebar.classList.contains('active') && isValidVertical && !touchStartedOnRestrictedArea) {
       sidebar.classList.add('active');
-      menuToggle.classList.add('active');
     } else if (isSwipeLeft && sidebar.classList.contains('active') && isValidVertical) {
       sidebar.classList.remove('active');
-      menuToggle.classList.remove('active');
     }
   };
 
@@ -114,7 +109,6 @@ function inicializarSidebar(sidebarSelector = '.sidebar', toggleId = 'menu-toggl
     clearTimeout(cerrarSidebarTimer);
     cerrarSidebarTimer = setTimeout(() => {
       sidebar.classList.remove('active');
-      menuToggle.classList.remove('active');
       cerrarSidebarTimer = null;
     }, 300);
   });
@@ -126,7 +120,6 @@ function inicializarSidebar(sidebarSelector = '.sidebar', toggleId = 'menu-toggl
     titleEl.addEventListener('mouseenter', () => {
       if (window.innerWidth > SIDEBAR_CONFIG.MIN_WIDTH) {
         sidebar.classList.add('active');
-        menuToggle.classList.add('active');
       }
     });
     titleEl.addEventListener('mouseleave', () => {
@@ -134,24 +127,16 @@ function inicializarSidebar(sidebarSelector = '.sidebar', toggleId = 'menu-toggl
       cerrarHoverTitle = setTimeout(() => {
         if (!sidebar.matches(':hover')) {
           sidebar.classList.remove('active');
-          menuToggle.classList.remove('active');
         }
       }, 300);
     });
   }
 
-  menuToggle.addEventListener('click', () => {
-    sidebar.classList.toggle('active');
-    menuToggle.classList.toggle('active');
-  });
-
   document.addEventListener('click', (event) => {
     const isClickInsideSidebar = sidebar.contains(event.target);
-    const isClickOnMenuToggle = menuToggle.contains(event.target);
 
-    if (!isClickInsideSidebar && !isClickOnMenuToggle && sidebar.classList.contains('active')) {
+    if (!isClickInsideSidebar && sidebar.classList.contains('active')) {
       sidebar.classList.remove('active');
-      menuToggle.classList.remove('active');
     }
   });
 
@@ -308,6 +293,6 @@ window.addEventListener('progreso-vistos-cambio', () => {
 
 document.addEventListener('DOMContentLoaded', () => {
   // Se llama a la función asegurando que mapea con los atributos exactos de tu HTML
-  inicializarSidebar('.sidebar', 'menu-toggle'); 
+  inicializarSidebar('.sidebar');
   cargarUltimosCapsVistos();
 });
