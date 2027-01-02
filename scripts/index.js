@@ -215,6 +215,14 @@ function crearTarjetaDeLista(anime) {
 const scrollPorRuta = new Map();
 let rutaVisibleActual = null;
 
+// Una ruta SPA es "de ver" si su query trae el parámetro ?ver= (el
+// reproductor). rutaVisibleActual puede venir como '?Lista' o '#Inicio'.
+const rutaEsVer = (ruta) => {
+  if (!ruta) return false;
+  const query = ruta.includes('?') ? ruta.split('?')[1] : ruta.replace(/^#/, '');
+  return new URLSearchParams(query).has('ver');
+};
+
 const CSS_POR_PAGINA = {
   PaginaAnime: 'css-pagina-anime',
   PaginaVer: 'css-pagina-ver',
@@ -366,6 +374,11 @@ export function mostrarSeccionDesdesearch() {
   // Ruta de la que se viene: la usa el botón cerrar de la ficha de anime
   // (móvil) para volver atrás dentro de la SPA.
   window.__rutaPreviaSpa = rutaVisibleActual;
+  // Al entrar al reproductor se recuerda la ruta que lo precedía: el
+  // botón cerrar de la ficha la usa para saltarse la sección ver.
+  if (id === 'PaginaVer' && rutaVisibleActual && !rutaEsVer(rutaVisibleActual)) {
+    window.__rutaAntesDeVerSpa = rutaVisibleActual;
+  }
   rutaVisibleActual = rutaDestino;
 
   document.querySelectorAll('.menu-item').forEach(item =>
@@ -2252,11 +2265,24 @@ document.addEventListener("DOMContentLoaded", () => {
   // ===== Cerrar ficha de anime (solo móvil) =====
   // El header nunca se muestra en la ficha (body.pagina-anime lo oculta
   // con translateY(-100%)); este botón flotante la cierra: vuelve a la
-  // ruta anterior dentro de la SPA o a Inicio si la ficha fue la entrada.
+  // ruta anterior dentro de la SPA (saltándose la sección ver si se
+  // venía de ella) o a Inicio si la ficha fue la entrada.
   const btnCerrarAnime = document.getElementById('btn-cerrar-anime');
   btnCerrarAnime?.addEventListener('click', () => {
     if (!document.body.classList.contains('pagina-anime')) return;
-    if (window.__rutaPreviaSpa) {
+    const previa = window.__rutaPreviaSpa;
+    if (rutaEsVer(previa)) {
+      // Se llegó a la ficha desde el reproductor: se omite la sección
+      // ver y se va a la ruta que la precedía (o a Inicio si el
+      // reproductor fue la entrada).
+      let destino = window.__rutaAntesDeVerSpa || '/?Ultimos-Episodios';
+      // rutaVisibleActual puede guardarse como '#Seccion'; un pushState
+      // con solo hash conservaría el ?anime= actual y no navegaría.
+      if (destino.startsWith('#')) destino = `/?${destino.slice(1)}`;
+      window.__spaNav?.(destino);
+      return;
+    }
+    if (previa) {
       history.back();
     } else {
       window.__spaNav?.('/?Ultimos-Episodios');
