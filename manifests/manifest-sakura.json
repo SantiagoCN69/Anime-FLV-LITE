@@ -10,13 +10,13 @@
     "scope": "/",
     "icons": [
         {
-            "src": "/icons/temas/relleno-sakura-192.png",
+            "src": "/icons/temas/iconos/sakura-192.png",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "/icons/temas/relleno-sakura-512.png",
+            "src": "/icons/temas/iconos/sakura-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any"
@@ -32,7 +32,7 @@
             "url": "/index.html?DirectorioAV1",
             "icons": [
                 {
-                    "src": "/icons/temas/relleno-sakura-192.png",
+                    "src": "/icons/temas/iconos/sakura-192.png",
                     "sizes": "192x192",
                     "type": "image/png"
                 }
@@ -45,7 +45,7 @@
             "url": "/index.html?Lista",
             "icons": [
                 {
-                    "src": "/icons/temas/relleno-sakura-192.png",
+                    "src": "/icons/temas/iconos/sakura-192.png",
                     "sizes": "192x192",
                     "type": "image/png"
                 }
@@ -58,7 +58,7 @@
             "url": "/index.html?Recomendaciones",
             "icons": [
                 {
-                    "src": "/icons/temas/relleno-sakura-192.png",
+                    "src": "/icons/temas/iconos/sakura-192.png",
                     "sizes": "192x192",
                     "type": "image/png"
                 }
@@ -71,7 +71,7 @@
             "url": "/index.html?Horarios",
             "icons": [
                 {
-                    "src": "/icons/temas/relleno-sakura-192.png",
+                    "src": "/icons/temas/iconos/sakura-192.png",
                     "sizes": "192x192",
                     "type": "image/png"
                 }
@@ -84,7 +84,7 @@
             "url": "/index.html?amigos",
             "icons": [
                 {
-                    "src": "/icons/temas/relleno-sakura-192.png",
+                    "src": "/icons/temas/iconos/sakura-192.png",
                     "sizes": "192x192",
                     "type": "image/png"
                 }
