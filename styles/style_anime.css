@@ -2008,7 +2008,7 @@ z-index: 0;
     max-height: none;
     aspect-ratio: auto;
     clip-path: inset(0 0 -4px);
-    margin-bottom: calc(-2.5rem - 72px);
+    margin-bottom: calc(-2.5rem - 65px);
   }
 
   body.pagina-anime .anime-container2 {
