@@ -1875,9 +1875,7 @@ z-index: 0;
     box-shadow: 0 20px 20px -4px color-mix(in srgb, var(--b) 70%, transparent);
   }
   /* Hueco al final del contenido para que la barra no tape lo último. */
-  #PaginaAnime {
-    padding-bottom: calc(3rem + env(safe-area-inset-bottom, 0px));
-  }
+
   /* Aire extra al final de la ficha: +50px sobre el padding-bottom
      base del footer (2rem), solo en la sección de anime. */
   body.pagina-anime footer {
@@ -2007,10 +2005,16 @@ z-index: 0;
 /* En móvil, la portada queda fija mientras la ficha sube sobre ella. */
 @media screen and (max-width: 700px) {
   body.pagina-anime .anime-container1 {
-    height: min(140vw, 300px);
+    height: min(140vw, 400px);
     max-height: none;
     aspect-ratio: auto;
-    clip-path: inset(-2px);
+    clip-path: inset(0 0 -4px);
+    margin-bottom: calc(-2.5rem - 72px);
+  }
+
+  body.pagina-anime .anime-container2 {
+    position: relative;
+    z-index: 3;
   }
 
   body.pagina-anime .anime-container1 img {
@@ -2018,7 +2022,7 @@ z-index: 0;
     top: -2px;
     left: -2px;
     width: calc(100vw + 4px);
-    height: calc(min(140vw, 300px) + 4px);
+    height: calc(min(140vw, 400px) + 4px);
     object-fit: cover;
     object-position: center center;
     transform: none;
@@ -2026,9 +2030,9 @@ z-index: 0;
 
   /* Esta capa se desplaza con la ficha y va cubriendo la portada. */
   body.pagina-anime .anime-container1::before {
-    inset: 0;
+    inset: 0 0 -4px;
     width: 100%;
-    height: 100%;
+    height: auto;
     aspect-ratio: auto;
     background: linear-gradient(
       to bottom,
