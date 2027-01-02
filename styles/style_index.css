@@ -609,7 +609,7 @@ footer {
 }
 .btn-letra {
   flex: auto;
-  background-color: var(--br);
+  background-color: var(--superficie-solida);
   color: var(--t1);
   border-radius: 14px;
   aspect-ratio: 1;
@@ -662,7 +662,7 @@ footer {
     position: absolute;
     width: calc(100% - 30px);
     height: 6px;
-    background-color: var(--br);
+    background-color: var(--superficie-solida);
     border-radius: 3px;
     top: 50%;
     transform: translateY(-50%);
@@ -1740,7 +1740,7 @@ color: var(--t1);
 */
 .custom-tooltip {
     position: fixed;
-    background: color-mix(in srgb, var(--br) 80%, transparent);
+    background: var(--superficie-solida);
     backdrop-filter: blur(5px);
     color: var(--t1); /* Texto principal de tu tema */
     padding: 8px 14px;
@@ -1762,7 +1762,7 @@ color: var(--t1);
     transform: translate3d(102.333px, 323px, 0px);
 }
 .animaciones-off .custom-tooltip {
-    background: color-mix(in srgb, var(--br) 100%, transparent);
+    background: var(--superficie-solida);
 }
 /* El triangulito (flecha) del tooltip */
 .custom-tooltip::before {
@@ -1773,10 +1773,10 @@ color: var(--t1);
     transform: translateY(-50%);
     border-width: 6px 6px 6px 0;
     border-style: solid;
-    border-color: transparent color-mix(in srgb, var(--br) 80%, transparent) transparent transparent;
+    border-color: transparent var(--superficie-solida) transparent transparent;
 }
 .animaciones-off .custom-tooltip::before {
-    border-color: transparent color-mix(in srgb, var(--br) 100%, transparent) transparent transparent;
+    border-color: transparent var(--superficie-solida) transparent transparent;
 }
 /* Clase que el JS añadirá para mostrar el tooltip */
 .custom-tooltip.show {

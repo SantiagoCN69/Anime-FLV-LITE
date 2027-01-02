@@ -137,7 +137,7 @@
 }
 
 .btn-day:hover {
-  background-color: color-mix(in srgb, var(--p) 70%, var(--br));
+  background-color: color-mix(in srgb, var(--p) 70%, var(--superficie-solida));
   color: var(--t1);
 }
 

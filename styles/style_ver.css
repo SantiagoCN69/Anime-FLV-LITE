@@ -627,7 +627,7 @@ color-mix(in srgb, var(--p) 90%, #fff);
   max-width: 220px;
   padding: 6px 10px;
   border-radius: 8px;
-  background: var(--br);
+  background: var(--superficie-solida);
   color: var(--t1);
   border: 1px solid rgba(255, 255, 255, 0.08);
   font-size: 11px;
@@ -1078,7 +1078,7 @@ color-mix(in srgb, var(--p) 90%, #fff);
   background: var(--btn);
 }
 .desactivado {
-  background: var(--br);
+  background: var(--superficie-solida);
   opacity: 0.5 !important;
   cursor: not-allowed !important;
 }
@@ -1108,7 +1108,7 @@ color-mix(in srgb, var(--p) 90%, #fff);
   outline-offset: 2px;
 }
 .switch-btn.activo {
-  background-color: color-mix(in srgb, var(--btn) 12%, var(--br));
+  background-color: color-mix(in srgb, var(--btn) 12%, var(--superficie-solida));
 }
 .switch-btn.activo .switch {
   background: var(--btn);
@@ -1168,7 +1168,7 @@ color-mix(in srgb, var(--p) 90%, #fff);
   min-width: 135px;
 }
 .btn-selector-episodio.open {
-  background-color: var(--br);
+  background-color: var(--superficie-solida);
 }
 @media (hover: hover) {
   .botones-reproductor button:hover:not(.desactivado):not(:disabled),
@@ -1223,12 +1223,12 @@ color-mix(in srgb, var(--p) 90%, #fff);
   font-family: 'JetBrains Mono', monospace;
 }
 .dropdown-capitulos button:hover {
-  background-color: var(--br);
+  background-color: var(--superficie-solida);
   transform: scale(1.05);
 }
 
 .dropdown-capitulos button.visto {
-  background-color: var(--br);
+  background-color: var(--superficie-solida);
   opacity: 0.7;
   position: relative;
 }

@@ -227,7 +227,7 @@ body.pagina-anime header {
   visibility: hidden;
   transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
 
-  background: var(--br);
+  background: var(--superficie-solida);
   z-index: 10;
 }
 
@@ -890,7 +890,7 @@ svg.cta__play {
 
 @media (hover: hover) and (pointer: fine) {
   #filtro-caps2 button:hover {
-    background: var(--br);
+    background: var(--superficie-solida);
   }
 }
 
@@ -1105,7 +1105,7 @@ svg.cta__play {
 
 .btn-pagination:hover,
 .pagination-option:hover {
-  background-color: var(--br);
+  background-color: var(--superficie-solida);
 }
 
 .btn-pagination svg {
@@ -1454,7 +1454,7 @@ grid-template-columns: 1fr;
 }
 
 .episode-btn.ep-visto {
-  background: var(--br);
+  background: var(--superficie-solida);
 }
 .episodes-list li {
     min-height: 80px;
@@ -1508,7 +1508,7 @@ grid-template-columns: 1fr;
     opacity: 1;
   }
   .ep-visto .icon-eye {
-  background: var(--br);
+  background: var(--superficie-solida);
 }
   .icon-eye {
       width: 45px;
@@ -1893,7 +1893,7 @@ z-index: 0;
     flex: 0 0 auto;
     align-items: stretch;
     height: 51px;
-    background: color-mix(in srgb, var(--br) 45%, var(--p));
+    background: var(--superficie-solida);
     border-radius: 24px;
     overflow: hidden;
     /* Misma sombra que el input de mensaje del chat (.chat-form):
@@ -2017,7 +2017,7 @@ z-index: 0;
     width: 100vw;
     height: min(140vw, 300px);
     object-fit: cover;
-    object-position: center top;
+    object-position: center center;
     transform: none;
   }
 

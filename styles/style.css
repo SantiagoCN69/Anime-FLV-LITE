@@ -43,6 +43,7 @@ html {
   --t1: #F2EEF6;
   --t2: #BFA3DD;
   --br: #302838;
+  --superficie-solida: color-mix(in srgb, var(--p) 90%, var(--t1) 10%);
   --btn: #a970ff;
   --btn2: #7C9AFF;
   --bgt: 242, 238, 246;
@@ -1675,7 +1676,7 @@ h4 {
 }
 
 .busqueda-item:hover {
-  background-color: var(--br);
+  background-color: var(--superficie-solida);
   background-color: rgba(var(--bgt), .1);
 }
 
@@ -2677,7 +2678,7 @@ footer button {
 
 footer button:hover,
 .animaciones-off .filtro-opciones {
-    background: var(--br);
+    background: var(--superficie-solida);
 }
 
 footer button:active {
@@ -3273,7 +3274,7 @@ textarea {
     width: 50px;
     height: 5px;
     border-radius: 24px;
-    background: color-mix(in srgb, var(--br) 70%, white);
+    background: color-mix(in srgb, var(--superficie-solida) 70%, white);
     pointer-events: none;
   }
 
